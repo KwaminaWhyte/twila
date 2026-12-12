@@ -42,7 +42,9 @@ A `Screen` holds a column. The first row puts an icon beside a name and a city, 
 | `place` | Where it sits in its parent, such as `.topTrailing` |
 | `grow` | Take a share of the free space: `TextField(..., grow: 1)` fills the rest of a row |
 | `color`, `background`, `border` | Colors, usually [theme tokens](/docs/theming) such as `.primary`; `background:` also takes a [gradient or `.material`](/docs/theming#gradients-and-material) |
-| `radius`, `shadow` | Rounded corners and a shadow |
+| `dashed` | `true` draws the `border:` in dashes: a place to add something |
+| `radius`, `shadow` | Rounded corners and a shadow, as how far it stands off what's behind, in points. An `Image` with no `background:` casts its own shape |
+| `bleed` | Runs on under the status bar and home indicator; see [To the screen's edge](#to-the-screen-s-edge) |
 | `style` | A text style from the theme, such as `.title` or `.muted` |
 | `transition` | How it comes and goes when an `if` or `for` shows or hides it; see [Animation](/docs/animation) |
 | `opacity`, `scale`, `rotation`, `offset` | Fade, resize, turn or shift it after layout, without moving its neighbours; see [Move a view after layout](/docs/animation#move-a-view-after-layout) |
@@ -64,6 +66,10 @@ A card with a count in its corner, tags that wrap, and a banner that keeps its s
 - In a `Column`, only the side part of `place:` counts: `place: .trailing` moves the button to the column's trailing edge. In a `Row`, only the top or bottom part counts.
 
 `place:` takes a `Place`: `.topLeading`, `.top`, `.topTrailing`, `.leading`, `.center`, `.trailing`, `.bottomLeading`, `.bottom` or `.bottomTrailing`.
+
+### To the screen's edge
+
+An app's views keep clear of the status bar and home indicator. `bleed: true` runs a `List`, `Scroll`, `Image`, `CameraView`, `Map` or `Video` that reaches the edge on under them. What scrolls in it still starts and ends clear of them, and nothing else on the screen moves. Over a dark picture or the camera, the status bar's icons go light.
 
 ## Badges and links
 
@@ -97,6 +103,18 @@ The Profile tab's help rows call the bank with `Phone.call` and open WhatsApp wi
 In the Bank example, pulling Activity to refresh says how many payments came in:
 
 <<< @/snippets/bank-refresh-toast.twl
+
+## Ask yes or no
+
+`await confirm(...)` asks in the phone's own dialog and gives the answer, `true` for `yes`:
+
+```twl
+if await confirm("Delete this plan?", yes: "Delete", destructive: true) {
+  plans.removeWhere { it == plan }
+}
+```
+
+`no:` is "Cancel" unless you say. `destructive: true` draws `yes` in the platform's warning color. In a test, `tap("Delete")` answers it. To ask before the person leaves a half-filled screen, use [`confirmLeave:`](/docs/navigation#ask-before-leaving).
 
 ## Loading states
 
@@ -132,6 +150,20 @@ In the Bank example, the Forex screen shows two Skeletons while today's rates co
 - Size it with `width:` and `height:`. `radius:` rounds the corners; half the size makes a circle.
 - In dark mode an asset's dark twin shows instead, when there is one: `assets/logo~dark.png` for `Image("logo.png")`. See [A picture for dark mode](/docs/theming#a-picture-for-dark-mode).
 - It works the same on iOS, Android and the web preview.
+
+## Draw a line
+
+`Path(points)` draws a line through a `List<Point>`, as a pen would: what a person drew, a signature, a route.
+
+```twl
+Path([(4, 12), (20, 4), (36, 14), (52, 6)], thickness: 4, color: .primary)
+```
+
+- Points are from the view's top left. It's as big as its points reach, unless you size it. One point is a dot.
+- The line is smooth; `smooth: false` keeps the corners.
+- `closed: true` joins the end to the start, and `fill:` colors the inside.
+
+To draw with a finger, see [Draw, turn and size](/docs/animation#draw-turn-and-size).
 
 ## Video
 
@@ -262,7 +294,7 @@ A `component` is a reusable view with typed parameters:
 
 <<< @/snippets/todo-row.twl
 
-Use it like a built-in view: `TodoRow($todo)`. A component can have its own `state` and functions. It can also handle touches with `on tap`, `on doubleTap`, `on longPress`, `on swipe(dir)`, `on drag(d)`, `on dragEnd(d)` and `on pinch(p)`; see [Gestures](/docs/animation#gestures). `bind` parameters let it edit its caller's data; see [Bindings](/docs/bindings). Use a `screen` instead when the piece is a page you navigate to.
+Use it like a built-in view: `TodoRow($todo)`. A component can have its own `state` and functions. It can also handle touches with `on tap`, `on doubleTap`, `on longPress`, `on swipe(dir)`, `on drag(d)`, `on dragEnd(d)`, `on pinch(p)`, `on pinchEnd(p)`, `on rotate(r)` and `on rotateEnd(r)`; see [Gestures](/docs/animation#gestures). `bind` parameters let it edit its caller's data; see [Bindings](/docs/bindings). Use a `screen` instead when the piece is a page you navigate to.
 
 ## Native on every platform
 

@@ -53,14 +53,30 @@ pub fn gesture_steps(verb: &str, args: &[&str]) -> Result<Vec<Gesture>, String> 
             let scale = num(0, "a scale")?;
             vec![
                 Gesture::Pinch {
+                    end: false,
                     scale: (1.0 + scale) / 2.0,
                     velocity: 0.0,
                 },
                 Gesture::Pinch {
+                    end: false,
+                    scale,
+                    velocity: 0.0,
+                },
+                Gesture::Pinch {
+                    end: true,
                     scale,
                     velocity: 0.0,
                 },
             ]
+        }
+        "rotate" => {
+            let angle = num(0, "how many degrees")?;
+            let step = |f: f64, end: bool| Gesture::Rotate {
+                end,
+                angle: angle * f,
+                velocity: 0.0,
+            };
+            vec![step(0.5, false), step(1.0, false), step(1.0, true)]
         }
         _ => return Err(format!("no gesture `{verb}`")),
     })
@@ -73,6 +89,7 @@ pub fn gesture_event(verb: &str) -> &'static str {
         "longPress" => "longPress",
         "swipe" => "swipe",
         "pinch" => "pinch",
+        "rotate" => "rotate",
         _ => "drag",
     }
 }
@@ -335,6 +352,15 @@ impl Headless {
     pub fn scroll_to_end(&mut self) -> Result<(), String> {
         let list = self.screen().more_list()?;
         self.rt.load_more(list)?;
+        self.sync();
+        Ok(())
+    }
+
+    /// The person scrolls the list showing (`List(rows, at: $row)`) until
+    /// item `row` is at its top.
+    pub fn scroll_to(&mut self, row: i64) -> Result<(), String> {
+        let list = self.screen().placed_list()?;
+        self.rt.scroll_to(list, row)?;
         self.sync();
         Ok(())
     }
@@ -674,6 +700,18 @@ impl Screen<'_> {
             .ok_or_else(|| "no list here loads more at its end (`List(items, more: ...)`)".into())
     }
 
+    /// The list showing that says where it is (`at: $row`).
+    pub fn placed_list(&self) -> Result<NodeId, String> {
+        self.tree
+            .walk_rows(&|id| self.rows(id))
+            .into_iter()
+            .find(|id| {
+                let n = &self.tree.nodes[id];
+                n.kind == "List" && n.props.contains_key("at") && !self.hidden(*id)
+            })
+            .ok_or_else(|| "no list here has an `at:` (`List(items, at: $row)`)".into())
+    }
+
     /// The button `action` in the `menu:` of what shows `query`.
     pub fn menu_item(&self, query: &str, action: &str) -> Result<NodeId, String> {
         let menu_of = |id: NodeId| {
@@ -733,6 +771,8 @@ impl Screen<'_> {
         let event = gesture_event(verb);
         self.find(query, event).or_else(|e| match event {
             "drag" => self.find(query, "dragEnd"),
+            "pinch" => self.find(query, "pinchEnd"),
+            "rotate" => self.find(query, "rotateEnd"),
             _ => Err(e),
         })
     }
@@ -1019,6 +1059,7 @@ impl Screen<'_> {
             "longPress" => "nothing with `on longPress`",
             "swipe" => "nothing with `on swipe`",
             "pinch" => "nothing with `on pinch`",
+            "rotate" => "nothing with `on rotate`",
             _ => "nothing with `on drag`",
         };
         let note = self
@@ -1337,6 +1378,7 @@ impl Screen<'_> {
             "Banner" => push(text("message"), None, vec![]),
             "SectionHeader" => push(text("title"), Some("heading"), vec![]),
             "Video" => push(Some("Video".into()), None, vec![]),
+            "CameraView" => push(Some("Camera".into()), Some("image"), vec![]),
             "WebView" => push(Some("Web page".into()), None, vec![]),
             // The map, then each pin: "Osu, Oxford Street, button".
             "Map" => {

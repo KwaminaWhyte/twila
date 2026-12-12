@@ -1,0 +1,10 @@
+  fn mark() {
+    undone.append(layers)
+    redone = []
+  }
+
+  fn add(l: Layer) {
+    mark()
+    layers.append(l)
+    chosen = if l.kind == .ink || l.kind == .washi { none } else { l.id }
+  }

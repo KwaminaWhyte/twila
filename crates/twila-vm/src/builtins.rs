@@ -30,6 +30,7 @@ pub(crate) fn field(v: &Value, name: &str) -> Option<Value> {
         (Value::Duration(s), "hours") => Value::Float(*s / 3600.0),
         (Value::Duration(s), "days") => Value::Float(*s / 86_400.0),
         (Value::Date(t), "iso") => Value::str(&json::iso(*t)),
+        (Value::Date(t), "week") => Value::Int(crate::value::iso_week(*t)),
         (Value::Date(t), field @ ("year" | "month" | "day" | "hour" | "minute" | "weekday")) => {
             let (y, mo, d, h, mi, _, wd) = crate::value::date_parts(*t);
             Value::Int(match field {
@@ -144,6 +145,10 @@ impl Vm {
             (Value::Float(x), "abs") => Value::Float(x.abs()),
             (Value::Float(x), "min") => Value::Float(x.min(f64_arg(a, 0, *x))),
             (Value::Float(x), "max") => Value::Float(x.max(f64_arg(a, 0, *x))),
+            (Value::Float(x), "sqrt") => Value::Float(x.max(0.0).sqrt()),
+            (Value::Float(x), "pow") => Value::Float(x.powf(f64_arg(a, 0, 1.0))),
+            (Value::Float(x), "sin") => Value::Float(x.to_radians().sin()),
+            (Value::Float(x), "cos") => Value::Float(x.to_radians().cos()),
             (Value::Money(minor, cur), "format") => {
                 Value::Str(self.locale().money(*minor, cur).into())
             }
@@ -168,6 +173,28 @@ impl Vm {
                 Value::Duration(d) => Value::Date(t + d),
                 v => Value::Date(t + v.as_f64().unwrap_or(0.0)),
             },
+            (Value::Date(t), "addingDays") => {
+                let (y, m, d, h, mi, ..) = crate::value::date_parts(*t);
+                let n = arg(a, 0).as_int().unwrap_or(0);
+                let day = crate::value::date_from(y, m, d.saturating_add(n), h, mi);
+                Value::Date(day + t.rem_euclid(60.0))
+            }
+            (Value::Date(t), "addingMonths") => Value::Date(crate::value::add_months(
+                *t,
+                arg(a, 0).as_int().unwrap_or(0),
+            )),
+            (Value::Date(t), "startOfDay") => {
+                let (y, m, d, ..) = crate::value::date_parts(*t);
+                Value::Date(crate::value::date_from(y, m, d, 0, 0))
+            }
+            (Value::Point(x, y), "distance") => {
+                let (tx, ty) = point(&arg(a, 0));
+                Value::Float((tx - x).hypot(ty - y))
+            }
+            (Value::Point(x, y), "angle") => {
+                let (tx, ty) = point(&arg(a, 0));
+                Value::Float((ty - y).atan2(tx - x).to_degrees())
+            }
             (Value::Point(x, y), "offset") => {
                 let by = f64_arg(a, 0, 0.0);
                 Value::Point(x + by, y + by)
@@ -283,6 +310,10 @@ impl Vm {
             }
             (Value::List(l), "reversed") => Value::list(l.iter().rev().cloned().collect()),
             // The first `count` items, or all of them when there are fewer.
+            (Value::List(l), "drop") => {
+                let n = usize::try_from(arg(a, 0).as_int().unwrap_or(0)).unwrap_or(0);
+                Value::list(l.iter().skip(n).cloned().collect())
+            }
             (Value::List(l), "take") => {
                 let n = usize::try_from(arg(a, 0).as_int().unwrap_or(0)).unwrap_or(0);
                 Value::list(l.iter().take(n).cloned().collect())
@@ -657,6 +688,16 @@ impl Vm {
             ("id", "init") => Value::Id(str_arg(a, 0).into()),
             ("id", "new") => Value::Id(new_id().into()),
             ("date", "now") => Value::Date(now()),
+            ("date", "init") => {
+                let n = |i, or| arg(a, i).as_int().unwrap_or(or);
+                Value::Date(crate::value::date_from(
+                    n(0, 1970),
+                    n(1, 1),
+                    n(2, 1),
+                    n(3, 0),
+                    n(4, 0),
+                ))
+            }
             ("date", "parse") => match json::parse_iso(str_arg(a, 0).trim()) {
                 Some(t) => Value::Date(t),
                 None => parse_error(
@@ -764,6 +805,7 @@ impl Vm {
             ("location", "watchVisits" | "stopWatchingVisits") => Value::Unit,
             ("location", "watchingVisits") => Value::Bool(false),
             ("share", "image") => Value::Bool(false),
+            ("picture", "of") => Value::None,
             // Widgets and Live Activities are drawn by the runtime
             // (ADR-045); a `background` worker draws none.
             ("widgets", "update" | "clear") => Value::Unit,
@@ -1076,6 +1118,16 @@ pub mod json {
                 format!("{{{}}}", items.join(","))
             }
             Value::Date(t) => quote(&iso(*t)),
+            // A built-in record (a `Location`, a `Transaction`): its fields.
+            Value::Object(o) => {
+                let o = o.borrow();
+                let items: Vec<String> = o
+                    .fields
+                    .iter()
+                    .map(|(n, v)| format!("{}:{}", quote(n), encode(vm, v)))
+                    .collect();
+                format!("{{{}}}", items.join(","))
+            }
             // Seconds: what native code and most APIs take.
             Value::Duration(s) => float(*s),
             v => quote(&v.to_string()),

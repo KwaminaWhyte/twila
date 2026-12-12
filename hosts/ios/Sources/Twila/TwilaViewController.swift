@@ -346,7 +346,7 @@ open class TwilaViewController: UIViewController {
         TwilaNative.logs()?.split(separator: "\n").forEach { print("Twila: \($0)") }
         if let c = TwilaNative.crashReports() { print("TwilaCrash: \(c)") }
         if let e = TwilaNative.error() { showError(e) }
-        if TwilaNative.busy() { ticking() }
+        if TwilaNative.busy() { ticking() } else if isTicking { rest() }
     }
 
     // ----------------------------------------------------------------- time
@@ -364,7 +364,11 @@ open class TwilaViewController: UIViewController {
         // request while a long sleep waits): wake for that instead. The
         // runtime's clock stopped at the last tick; time since counts.
         let wait = TwilaNative.wakeIn()
-        if wait >= 0 { schedule(max(0, wait - (CACurrentMediaTime() - lastTick))) }
+        if wait >= 0 {
+            schedule(max(0, wait - (CACurrentMediaTime() - lastTick)))
+        } else {
+            rest()
+        }
     }
 
     /// The next tick: every frame while a request or background work is
@@ -399,12 +403,19 @@ open class TwilaViewController: UIViewController {
         TwilaNative.logs()?.split(separator: "\n").forEach { print("Twila: \($0)") }
         let wait = TwilaNative.wakeIn()
         if wait < 0 {
-            link?.invalidate()
-            link = nil
-            isTicking = false
+            rest()
         } else {
             schedule(wait)
         }
+    }
+
+    /// Nothing waits on time: no more ticks until something does.
+    private func rest() {
+        timer?.invalidate()
+        timer = nil
+        link?.invalidate()
+        link = nil
+        isTicking = false
     }
 
     // ---------------------------------------------------------------- input

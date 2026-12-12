@@ -319,7 +319,7 @@ private enum Player {
     /// A web address, a full path (a recording, a picked file) or an asset.
     static func url(_ source: String) -> URL? {
         if let u = URL(string: source), ["http", "https", "file"].contains(u.scheme?.lowercased() ?? "") { return u }
-        if source.hasPrefix("/") { return URL(fileURLWithPath: source) }
+        if source.hasPrefix("/") { return TwilaBridge.file(source) }
         return TwilaBridge.assetsDir.map { URL(fileURLWithPath: $0).appendingPathComponent(source) }
     }
 

@@ -12,9 +12,19 @@ import android.view.ViewGroup
  * (`Frame` ops, in dp, relative to this box). It does no layout of its own.
  */
 open class TwilaBox(context: Context) : ViewGroup(context) {
+    init {
+        // What's moved past its box still shows (a turned page, a shadow),
+        // as on iOS; `radius:` cuts it, with an outline.
+        clipChildren = false
+    }
+
     class Params : ViewGroup.LayoutParams(0, 0) {
         var x = 0
         var y = 0
+
+        /** How far `bleed:` takes it past what layout gave. */
+        var bledTop = 0
+        var bledBottom = 0
     }
 
     override fun generateDefaultLayoutParams() = Params()
@@ -141,5 +151,7 @@ internal fun place(v: View, x: Float, y: Float, w: Float, h: Float, density: Flo
     p.y = Math.round(y * density)
     p.width = Math.round(w * density)
     p.height = Math.round(h * density)
+    p.bledTop = 0
+    p.bledBottom = 0
     v.layoutParams = p
 }

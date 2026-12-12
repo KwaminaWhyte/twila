@@ -34,6 +34,7 @@ pub const MODULES: &[&str] = &[
     "calendar",
     "location",
     "camera",
+    "picture",
     "photos",
     "files",
     "scanner",
@@ -52,6 +53,7 @@ pub const PERMISSIONS: &[&str] = &[
     "locationAlways",
     "contacts",
     "bluetooth",
+    "calendar",
 ];
 
 /// `ESimInstall`'s cases: how a test's eSIM installs turn out (ADR-044).
@@ -239,6 +241,11 @@ pub struct StandIn {
     /// Each permission's status, when not `notAsked`.
     permissions: HashMap<String, String>,
     pub handed_off: Vec<HandOff>,
+    /// What's in the phone's calendar (`app.addEvent`): start and end in
+    /// seconds since 1970, and the event as JSON, earliest first.
+    pub(crate) events: Vec<(f64, f64, String)>,
+    /// What `Location.name` answers, as JSON (`app.setPlace`).
+    pub(crate) place: Option<String>,
     clipboard: Option<String>,
     /// The store, contact picker and calendar (ADR-036).
     pub store: crate::purchases::StoreStandIn,
@@ -376,6 +383,49 @@ impl StandIn {
 
     /// Answer `module.name` with `args` (a JSON object): the reply as JSON,
     /// or `None` when it isn't the stand-in's to answer.
+    /// The events between two moments (ISO 8601), as a JSON list.
+    fn calendar_events(&self, from: &str, to: &str) -> String {
+        let at = |s: &str| twila_vm::json::parse_iso(s).unwrap_or(0.0);
+        let (from, to) = (at(from), at(to));
+        let found: Vec<&str> = self
+            .events
+            .iter()
+            .filter(|(starts, ends, _)| *starts < to && (*ends > from || *starts >= from))
+            .map(|e| e.2.as_str())
+            .collect();
+        format!("[{}]", found.join(","))
+    }
+
+    /// A test's `app.addEvent(...)`: an event in the phone's calendar.
+    pub fn add_event(&mut self, title: &str, starts: f64, ends: f64, all_day: bool, place: &str) {
+        let json = twila_vm::json::quote;
+        let id = self.events.len() + 1;
+        let place = if place.is_empty() {
+            "null".to_string()
+        } else {
+            json(place)
+        };
+        let event = format!(
+            "{{\"id\":\"event-{id}\",\"title\":{},\"starts\":{},\"ends\":{},\"allDay\":{all_day},\"place\":{place},\"notes\":null,\"calendar\":\"Home\",\"repeats\":false}}",
+            json(title),
+            json(&twila_vm::json::iso(starts)),
+            json(&twila_vm::json::iso(ends)),
+        );
+        self.events.push((starts, ends, event));
+        self.events.sort_by(|a, b| a.0.total_cmp(&b.0));
+    }
+
+    /// A test's `app.setPlace(...)`: what `Location.name` answers.
+    pub fn set_place(&mut self, city: &str, country: &str, code: &str) {
+        let json = twila_vm::json::quote;
+        self.place = Some(format!(
+            "{{\"area\":null,\"city\":{},\"region\":null,\"country\":{},\"countryCode\":{}}}",
+            json(city),
+            json(country),
+            json(code)
+        ));
+    }
+
     pub fn answer(&mut self, module: &str, name: &str, args: &str) -> Option<String> {
         let parsed = twila_vm::json::parse(args);
         let arg = |key: &str| -> String {
@@ -461,6 +511,7 @@ impl StandIn {
                 self.handed_off.push(HandOff::Opened(arg("url")));
                 "null".into()
             }
+            ("phone", "hideKeyboard") => "null".into(),
             ("phone", "call") => {
                 self.handed_off.push(HandOff::Called(arg("number")));
                 "null".into()
@@ -476,6 +527,17 @@ impl StandIn {
                 self.handed_off.push(HandOff::Review);
                 "null".into()
             }
+            ("calendar", "events") => {
+                if self.ask("calendar") {
+                    self.calendar_events(&arg("from"), &arg("to"))
+                } else {
+                    "[]".into()
+                }
+            }
+            ("location", "name") => self.place.clone().unwrap_or_else(|| "null".into()),
+            // The same picture: tests and the browser draw none.
+            ("picture", "crop" | "cutout") => json(&arg("path")),
+            ("camera", "available") => "true".into(),
             ("store" | "contacts" | "calendar", _) => {
                 return self
                     .store
@@ -521,7 +583,7 @@ impl StandIn {
             {
                 return None;
             }
-            ("camera", "takePhoto" | "recordVideo") => {
+            ("camera", "takePhoto" | "recordVideo" | "capture") => {
                 let video = name == "recordVideo";
                 let allowed = self.ask("camera") && (!video || self.ask("microphone"));
                 let file = if allowed {

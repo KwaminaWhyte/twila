@@ -1157,6 +1157,11 @@ impl Session {
                 .h
                 .scroll_to_end()
                 .map(|()| "scrolled to the end\n".into()),
+            ["scrollTo", row] => row
+                .parse::<i64>()
+                .map_err(|_| format!("\"{row}\" isn't an item's number"))
+                .and_then(|i| self.h.scroll_to(i))
+                .map(|()| format!("scrolled to {row}\n")),
             ["swipe", q, dir @ ("left" | "right" | "up" | "down")]
                 if self.h.screen().gesture_target(q, "swipe").is_ok() =>
             {
@@ -1173,7 +1178,7 @@ impl Session {
                 .menu(q, action)
                 .map(|()| format!("chose \"{action}\" in the menu of \"{q}\"\n")),
             [
-                verb @ ("longPress" | "doubleTap" | "drag" | "pinch"),
+                verb @ ("longPress" | "doubleTap" | "drag" | "pinch" | "rotate"),
                 q,
                 rest @ ..,
             ] => self
@@ -1309,6 +1314,7 @@ impl Session {
                 self.h.pass(0.0);
                 Ok(format!("bought {product}\n"))
             }
+            words @ ["addEvent" | "setPlace", ..] => self.h.rt.stand_in_word(words),
             ["willPickContact", name, phone] => {
                 self.h.rt.set_will_pick(name, phone);
                 Ok(format!("picks {name}\n"))

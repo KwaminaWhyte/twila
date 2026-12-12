@@ -12,9 +12,9 @@ import Photos
 #if !TWILA_NO_CONTACTS
 import Contacts
 #endif
-#if !TWILA_NO_LOCATION
+// Naming a place (`Location.name`) asks for nothing; following the phone
+// is left out with TWILA_NO_LOCATION.
 import CoreLocation
-#endif
 
 /// `permissions`, `clipboard`, `link`, `phone` and `store` (core.twl,
 /// ADR-025): what the app asks the phone to allow, and what it hands to
@@ -51,6 +51,14 @@ enum DeviceServices {
             open("tel:" + dial(args["number"] as? String ?? ""))
             return .now(nil)
         }
+        TwilaBridge.register("phone", "hideKeyboard") { _, _ in
+            // Not now: the keyboard going lays the app out again, and the
+            // program is still running.
+            DispatchQueue.main.async {
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            }
+            return .now(nil)
+        }
         TwilaBridge.register("phone", "text") { args, _ in
             text(to: args["to"] as? String ?? "", body: args["body"] as? String ?? "")
             return .now(nil)
@@ -65,6 +73,23 @@ enum DeviceServices {
                     guard ok else { return reply(nil) }
                     Locating.current(precise: precise, timeout: timeout) { reply($0) }
                 }
+            }
+            return .later
+        }
+        // What's at a place, in the person's language: no permission, as the
+        // app gives the place (ADR-058).
+        TwilaBridge.register("location", "name") { args, reply in
+            let of = args["of"] as? [String: Any] ?? [:]
+            let at = CLLocation(latitude: of["latitude"] as? Double ?? 0, longitude: of["longitude"] as? Double ?? 0)
+            let g = CLGeocoder()
+            g.reverseGeocodeLocation(at) { places, _ in
+                _ = g
+                guard let p = places?.first else { return reply(nil) }
+                var out: [String: Any] = ["country": p.country ?? "", "countryCode": p.isoCountryCode ?? ""]
+                if let c = p.locality ?? p.subAdministrativeArea { out["city"] = c }
+                if let a = p.subLocality { out["area"] = a }
+                if let r = p.administrativeArea { out["region"] = r }
+                reply(out)
             }
             return .later
         }
@@ -167,6 +192,7 @@ enum Permissions {
         case "location": locationStatus(done)
         case "locationAlways": locationAlwaysStatus(done)
         case "bluetooth": TwilaBluetooth.status(done)
+        case "calendar": calendarStatus(done)
         default: done(.denied)
         }
     }
@@ -194,6 +220,7 @@ enum Permissions {
         case "location": askLocation(done)
         case "locationAlways": askLocationAlways(done)
         case "bluetooth": TwilaBluetooth.ask(done)
+        case "calendar": askCalendar(done)
         default: done(false)
         }
     }
@@ -207,7 +234,16 @@ enum Permissions {
         "location": "NSLocationWhenInUseUsageDescription",
         "locationAlways": "NSLocationAlwaysAndWhenInUseUsageDescription",
         "bluetooth": "NSBluetoothAlwaysUsageDescription",
+        "calendar": "NSCalendarsFullAccessUsageDescription",
     ]
+
+    #if TWILA_NO_CALENDAR_READING
+    static func calendarStatus(_ done: @escaping (PermissionStatus) -> Void) { done(leftOut("calendar")) }
+    static func askCalendar(_ done: @escaping (Bool) -> Void) { _ = leftOut("calendar"); done(false) }
+    #else
+    static func calendarStatus(_ done: @escaping (PermissionStatus) -> Void) { done(CalendarReader.status()) }
+    static func askCalendar(_ done: @escaping (Bool) -> Void) { CalendarReader.ask(done) }
+    #endif
 
     static func capture(_ s: AVAuthorizationStatus) -> PermissionStatus {
         switch s {

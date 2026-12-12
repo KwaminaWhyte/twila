@@ -31,6 +31,8 @@ Built-in types need no import, and every type the built-ins give can be named in
 | `format(decimals: Int? = none)` | `String`: `x.format()` gives "1,175.5"; `x.format(decimals: 2)` keeps two places, "1,175.50" ("1 175,50" in French) |
 | `floor()`, `ceil()`, `round()` | `Int` |
 | `clamp(range)`, `abs()`, `min(other)`, `max(other)` | `Float` |
+| `sqrt()`, `pow(exponent)` | `Float`; the square root of a number below 0 is 0 |
+| `sin()`, `cos()` | `Float`, of an angle in degrees, as `rotation:` takes them: `90.0.sin()` is 1 |
 | `Float.parse(text)` | `Float`, or fails with `ParseError` |
 
 `random(range)` gives a random number in a range: `random(20..340)`.
@@ -73,6 +75,7 @@ Built-in types need no import, and every type the built-ins give can be named in
 | `sorted { key }` | A new list, sorted by the key |
 | `reversed()` | A new list, last item first |
 | `take(n)` | A new list of the first `n` items, or all of them when there are fewer: `news.take(5)` |
+| `drop(n)` | A new list of what's left after the first `n` |
 | `sum(.field)` | The total of a field: `cart.sum(.price)` |
 | `min(by:)`, `max(by:)` | `T?`, the smallest or largest, `none` for an empty list; of equals, the first. `orders.max(by: .total)` is the biggest order. Without `by:`, `[3, 1, 2].max()` is 3, for numbers, text, dates, durations and money; on records it's E0204, with a fix that compares by a field |
 | `indexOf(item)` | `Int?`, where `item` first is: `["a", "b"].indexOf("b")` is 1 |
@@ -142,12 +145,12 @@ Only `start`, `end` and `contains` work on a range that isn't whole numbers. Ask
 | Type | Members |
 | --- | --- |
 | `Id` | `Id.new()` makes a fresh one; `Id("twila-01")` wraps text |
-| `Date` | `year`, `month`, `day`, `hour`, `minute`, `weekday` (1 is Monday), `iso`, `format(style: DateStyle = .date)` ("8 Dec 2026", "8 déc. 2026" in French), `adding(duration)`; `date + d` and `date - d` are dates, `later - earlier` a `Duration`; `Date.now()`, `Date.parse(text)` (fails with `ParseError`). See [Write a date for people](/docs/time-money#write-a-date-for-people) |
-| `DateStyle` | `.date` ("8 Dec 2026"), `.long` ("Tuesday, 8 December 2026"), `.weekday` ("Tuesday"), `.time` ("2:30 PM", "14:30" in French), `.dateAndTime` ("8 Dec 2026, 2:30 PM"), `.relative` ("5 min ago", "yesterday", "in 3 days"; the date when a week or more away) |
+| `Date` | `year`, `month`, `day`, `hour`, `minute`, `weekday` (1 is Monday), `week` (of the year), `iso`, `format(style: DateStyle = .date)` ("8 Dec 2026", "8 déc. 2026" in French), `adding(duration)`, `addingDays(count)`, `addingMonths(count)`, `startOfDay()`; `Date(2026, month: 8, day: 14, hour: 0, minute: 0)` makes one; `date + d` and `date - d` are dates, `later - earlier` a `Duration`; `Date.now()`, `Date.parse(text)` (fails with `ParseError`). See [Write a date for people](/docs/time-money#write-a-date-for-people) |
+| `DateStyle` | `.date` ("8 Dec 2026"), `.long` ("Tuesday, 8 December 2026"), `.weekday` ("Tuesday"), `.month` ("December"), `.time` ("2:30 PM", "14:30" in French), `.dateAndTime` ("8 Dec 2026, 2:30 PM"), `.relative` ("5 min ago", "yesterday", "in 3 days"; the date when a week or more away) |
 | `Duration` | `seconds`, `minutes`, `hours`, `days` (each a `Float`), `format()` ("1 h 5 min", "2 jours" in French); `+`, `-`, `* n`, `/ n`, compared with `<` |
 | `Money` | `amount: Float`, `currency: String`, `format()` ("GHS 1,295.50", "1 295,50 GHS" in French); `+`, `-`, `* n`, `/ n`, compared with `<`, in one currency. See [Money](/docs/time-money#money) |
 | `Color` | `Color.rgb(red:, green:, blue:)`, or `#RRGGBB` in a theme |
-| `Point` | `x`, `y`, `offset(by:)`; written `(180, 560)` |
+| `Point` | `x`, `y`, `offset(by:)`, `distance(to:) -> Float`, `angle(to:) -> Float` (degrees clockwise from straight right); written `(180, 560)` |
 | `Location` | `latitude`, `longitude` (each a `Float`, in degrees; north and east are positive), `accuracy` (how far off a reading from the phone may be, in metres; 0 for a place the app made), `distance(to: Location) -> Float` (metres over the Earth's surface); `Location(latitude: 5.6037, longitude: -0.187)` is Accra. `Location.current(precise: Bool = true, timeout: Float = 15) async -> Location?` asks the phone; see [Where the phone is](/docs/location-media#where-the-phone-is) |
 | `Credential` | `provider`, `user`, `email: String?`, `name: String?`, `idToken: String?`, `accessToken`, `refreshToken: String?`, `expires: Date?`, `code: String?`; what `Auth.signIn` gives. See [Sign-in](/docs/sign-in#what-comes-back) |
 | `AuthError` | `message`; why a sign-in or refresh failed |
@@ -162,7 +165,7 @@ Only `start`, `end` and `contains` work on a range that isn't whole numbers. Ask
 | --- | --- | --- |
 | `http` | `get(url)`, `post(url, json:)`, `put(url, json:)`, `patch(url, json:)`, `delete(url)`, each taking `query:`, `headers:`, `timeout:` and `retries:`, with `cache:` on `get` and `queue:` on the writes; `upload(url, files:, fields:, progress:)`, `download(url, to:, progress:)`; all `async`. `client(base:, headers:, timeout:, retries:, refresh:)`. `socket(url, headers:, receive:) -> Socket`, `events(url, headers:, receive:) -> EventStream`, `queued() -> Int` | `HttpError` (`message`, `status`, 0 when no answer came); `Response` (`status`, `headers` with lowercase names, `cached`, `queued`, `text()`, `json<T>()`); `HttpClient` (`base`, `headers`, the same calls with paths after `base`, and `events(path)`); `Socket`, `EventStream`, `Message` and `Connection`, below |
 | `json` | `encode(value) -> String`, `decode<T>(text) -> T` | `JsonError` (`message`) |
-| `files` | `read(path) async -> String`, `write(path, text:) async`, `pick(types: List<FileKind> = [.any], limit: Int = 1) async -> List<String>` (the phone's document picker; see [Photos, files and the camera](/docs/location-media#photos-files-and-the-camera)) | `FileError` (`message`); `FileKind` (`.any`, `.pdf`, `.image`, `.video`, `.audio`, `.text`) |
+| `files` | `read(path) async -> String`, `write(path, text:) async`, `delete(path) async`, `pick(types: List<FileKind> = [.any], limit: Int = 1) async -> List<String>` (the phone's document picker; see [Photos, files and the camera](/docs/location-media#photos-files-and-the-camera)) | `FileError` (`message`); `FileKind` (`.any`, `.pdf`, `.image`, `.video`, `.audio`, `.text`) |
 | `storage` | `clear() async` | `StorageError` (`message`) |
 | `time` | `sleep(seconds) async`, `seconds(n)`, `minutes(n)`, `hours(n)`, `days(n)` | Durations |
 | `money` | `GHS`, `NGN`, `KES`, `ZAR`, `XOF`, `USD`, `EUR`, `GBP`, each `(amount) -> Money` | |
@@ -231,7 +234,8 @@ What a component's gesture handlers receive; see [Gestures](/docs/animation#gest
 | Type | Members |
 | --- | --- |
 | `Drag` | `translation` (how far the finger has moved since the drag began), `location` (where the finger is, from the component's top left), `velocity` (points per second); each a `Point`. `on drag(d)` and `on dragEnd(d)` receive one |
-| `Pinch` | `scale: Float` (1 at the start; above 1 the fingers spread, below they close), `velocity: Float` (scale per second). `on pinch(p)` receives one |
+| `Pinch` | `scale: Float` (1 at the start; above 1 the fingers spread, below they close), `velocity: Float` (scale per second). `on pinch(p)` and `on pinchEnd(p)` receive one |
+| `Rotate` | `angle: Float` (degrees turned since the fingers went down, clockwise), `velocity: Float` (degrees per second). `on rotate(r)` and `on rotateEnd(r)` receive one |
 | `Direction` | `.left`, `.right`, `.up`, `.down`. `on swipe(dir)` receives one, and a test's `swipe(to:)` takes one |
 
 ## Device and games
@@ -244,9 +248,10 @@ Built in, with no import (`files.pick` needs `use files`). The phone answers eac
 
 | Module | Functions |
 | --- | --- |
-| `Location` | `current(precise: Bool = true, timeout: Float = 15) async -> Location?`; and `on location(here)` on the `app` or a screen |
+| `Location` | `current(precise: Bool = true, timeout: Float = 15) async -> Location?`, `name(of: Location) async -> PlaceName?` (`area`, `city`, `region`, `country`, `countryCode`); and `on location(here)` on the `app` or a screen |
 | `Photos` | `pick(kind: Media = .images, limit: Int = 1) async -> List<String>` |
-| `Camera` | `takePhoto() async -> String?`, `recordVideo() async -> String?` |
+| `Camera` | `takePhoto() async -> String?`, `recordVideo() async -> String?`, `capture() async -> String?` (what the [`CameraView`](/docs/device-apis#a-camera-in-your-own-screen) shows), `available() -> Bool` |
+| `Picture` | `of(content: fn() -> View) async -> String?`, `crop(path: String, x: Float = 0, y: Float = 0, width: Float = 1, height: Float = 1, radius: Float = 0) async -> String?`, `cutout(path: String, border: Float = 0) async -> String?`. See [Pictures your app makes](/docs/device-apis#pictures-your-app-makes) |
 | `Scanner` | `scan(kinds: List<CodeKind> = [.qr]) async -> String?` |
 | `Audio` | `play(source: String)`, `pause()`, `resume()`, `stop()`, `seek(to: Float)`, `position() -> Float`, `duration() -> Float`, `record() async -> Bool`, `stopRecording() async -> String?` |
 
@@ -265,10 +270,10 @@ Built in, with no import. The phone answers each call; tests stand in for it. Se
 | `Permissions` | `status(kind: Permission) async -> PermissionStatus`, `ask(kind: Permission) async -> Bool`, `openSettings()` |
 | `Clipboard` | `copy(text: String)`, `text() async -> String?` |
 | `Link` | `open(url: String)`, `parse(url: String) -> Link` |
-| `Phone` | `call(number: String)`, `text(to: String, body: String = "")` |
+| `Phone` | `call(number: String)`, `text(to: String, body: String = "")`, `hideKeyboard()` |
 | `Store` | `askForReview()`, `products(ids: List<String>) async -> List<Product>`, `buy(product: Product) async -> Purchase`, `entitlements() async -> List<Transaction>`, `restore() async -> List<Transaction>` |
 | `Contacts` | `pick() async -> Contact?` (`none` when the person closed the picker) |
-| `Calendar` | `add(title: String, starts: Date, ends: Date? = none, allDay: Bool = false, notes: String? = none) async -> Bool` (`true` when saved; on Android, once the editor opened) |
+| `Calendar` | `add(title: String, starts: Date, ends: Date? = none, allDay: Bool = false, notes: String? = none) async -> Bool` (`true` when saved; on Android, once the editor opened), `events(from: Date, to: Date) async -> List<CalendarEvent>`. See [Read the calendar](/docs/purchases#read-the-calendar) |
 | `Biometrics` | `kind() -> Biometry?`, `check(reason: String) async -> Bool` |
 | `Auth` | `signIn(provider: String) async -> Credential? ! AuthError` (`none` when the person closed the page), `refresh(credential: Credential) async -> Credential ! AuthError`, `available(provider: String) -> Bool`. A provider is an `[auth.<name>]` in twila.toml |
 | `Browser` | `open(url: String) async`, `checkout(url: String, returnsTo: String) async -> Link?` (`none` when the person closed it). See [Card payments and the in-app browser](/docs/payments) |
@@ -280,7 +285,7 @@ Built in, with no import. The phone answers each call; tests stand in for it. Se
 
 | Enum | Cases |
 | --- | --- |
-| `Permission` | `.camera`, `.photos`, `.notifications`, `.microphone`, `.location`, `.contacts` |
+| `Permission` | `.camera`, `.photos`, `.notifications`, `.microphone`, `.location`, `.locationAlways`, `.contacts`, `.bluetooth`, `.calendar` |
 | `PermissionStatus` | `.granted`, `.denied`, `.notAsked`, `.restricted` |
 | `Biometry` | `.face`, `.fingerprint` |
 | `BiometricOutcome` | `.pass`, `.reject`, `.unavailable`; for a test's `biometrics(...)` |
@@ -306,6 +311,7 @@ Built in, with no import. The phone answers each call; tests stand in for it. Se
 | `random(range)` | A random value in the range |
 | `gradient(from: Color, to: Color, toward: Place = .bottom) -> Color` | A color that runs from one color to another: `background: gradient(.primary, to: .gold)`; see [Gradients and material](/docs/theming#gradients-and-material) |
 | `plural(count: Int, one: String, other: String, zero: String? = none) -> String` | Words for a count, in the forms the app's language has: `plural(n, one: "{n} account", other: "{n} accounts")`. See [Plurals](/docs/localization#plurals) |
+| `confirm(title: String, yes: String, no: String = "Cancel", destructive: Bool = false) async -> Bool` | Asks in the phone's own dialog; `true` for `yes`. See [Ask yes or no](/docs/views#ask-yes-or-no) |
 | `toast(message: String)` | A short message near the bottom of the screen that goes away by itself; a newer one replaces it. See [Toasts](/docs/views#toasts) |
 | `log(message: String)` | A line for the app's log: `twila dev` shows it, every build keeps the last 100, and a crash report carries them. See [Crash reports and logs](/docs/crashes) |
 | `track(event: String, props: Map<String, String> = [:])` | Hands an event to the app's `on track(event)`. See [Analytics and flags](/docs/analytics-flags) |
@@ -333,7 +339,8 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | `doubleTap(label)` | Taps what shows the text twice (its `on doubleTap`) |
 | `longPress(label)` | Presses and holds what shows the text (its `on longPress`) |
 | `drag(label, by: Point)` | Drags what shows the text by that many points and lets go (its `on drag` and `on dragEnd`) |
-| `pinch(label, scale: Float)` | Pinches what shows the text to that scale (its `on pinch`) |
+| `pinch(label, scale: Float)` | Pinches what shows the text to that scale (its `on pinch`, then `on pinchEnd`) |
+| `rotate(label, by: Float)` | Turns what shows the text that many degrees clockwise (its `on rotate`, then `on rotateEnd`) |
 | `menu(label, action:)` | Opens the `menu:` of what shows the text and taps its button `action` |
 | `goBack()`, `dismiss()` | Leaves the screen as the person would |
 | `open(url)` | Opens the app with a link |
@@ -356,6 +363,9 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | `willBuy(outcome: PurchaseStatus)` | How each `Store.buy` turns out from now on; `.purchased` until a test says |
 | `completePurchase(product: String)` | Bought outside `Store.buy`: the person owns it, and the app's `on purchase(t)` runs. See [In-app purchases](/docs/purchases#test-it) |
 | `willPickContact(name: String, phone: String)` | Who the person picks the next time the app shows the contact picker; until then, they close it |
+| `addEvent(title: String, starts: Date, ends: Date, allDay: Bool = false, place: String = "")` | An event in the phone's calendar, for `Calendar.events` |
+| `setPlace(city: String, country: String, countryCode: String = "")` | What `Location.name` answers from now on |
+| `scrollTo(row: Int)` | Scrolls the list showing, one with `at:`, until that item is at its top |
 | `scrollToEnd()` | Scrolls the list showing to its end: its `more:` loads the next page. See [Load more](/docs/lists#load-more-at-the-end) |
 | `willPay(outcome: PayOutcome = .pass, token: String = "tok_test")` | How each `Pay.request` sheet turns out from now on; a sheet a test doesn't answer is closed. See [Card payments](/docs/payments#test-it) |
 | `willCheckout(returning: String?)` | Where each `Browser.checkout` page comes back to from now on; `none`, as when a test doesn't say, closes it |

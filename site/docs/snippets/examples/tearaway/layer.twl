@@ -1,0 +1,15 @@
+// One thing on a page. `x`, `y` (its middle) and `size` are shares of the
+// page's width and height, so a page looks the same at any size.
+pub type Layer {
+  id: Id = Id.new()
+  kind: Kind
+  x: Float = 0.5
+  y: Float = 0.5
+  size: Float = 0.3
+  angle: Float = 0
+  // A sticker's or tape's picture, or the words.
+  source: String = ""
+  face: Int = 0
+  tint: Int = 0
+  points: List<Spot> = []
+}

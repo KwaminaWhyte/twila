@@ -1,0 +1,13 @@
+  fn tear() async {
+    flying = true
+    Haptics.impact(.medium)
+    let side = if pull.x > 0 { 120.0 } else { -260.0 }
+    animate(.smooth, duration: 0.3) {
+      pull = (side, -780)
+      turned = -16
+    }
+    await time.sleep(0.3)
+    app.day += 1
+    settle()
+    flying = false
+  }

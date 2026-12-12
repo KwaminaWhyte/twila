@@ -1,0 +1,93 @@
+use "./app" { Tearaway }
+use time
+use "./screens/settings" { Settings }
+use "./screens/main" { Main }
+
+test "a second search goes out while the first is on its way" {
+  let t = launch(Settings())
+  t.enter(text: "Ac", into: "Search for a town")
+  t.wait(1)
+  t.enter(text: "Accra", into: "Search for a town")
+  t.wait(1)
+  expect(t.sees("Greater Accra, Ghana"))
+}
+
+fn setUp(t: TestApp) {
+  t.tap("Next")
+  t.tap("Next")
+  t.tap("Next")
+  t.tap("Done")
+}
+
+test "a page tears off, and comes back" {
+  let t = launch(Main())
+  setUp(t)
+  let today = Date.now().format(style: .long)
+  let tomorrow = Date.now().addingDays(1).format(style: .long)
+  expect(t.sees(today))
+  t.drag(today, by: (-20, -200))
+  t.wait(1)
+  expect(t.sees(tomorrow))
+  t.drag(tomorrow, by: (200, 0))
+  t.wait(1)
+  expect(t.sees(today))
+}
+
+test "a sticker goes on the page, turns, and is kept" {
+  let t = launch(Main())
+  setUp(t)
+  t.tap("Decorate this page")
+  t.tap("Add cat sticker")
+  expect(t.sees("Delete it"))
+  t.tap("Undo")
+  expect(!t.sees("Delete it"))
+  t.tap("Redo")
+  t.tap("Save the page")
+  t.wait(1)
+  expect(t.sees("Saved to {Date.now().format(style: .weekday)}'s page"))
+}
+
+test "leaving a changed page asks first" {
+  let t = launch(Main())
+  setUp(t)
+  t.tap("Decorate this page")
+  t.tap("Add cat sticker")
+  t.tap("Close")
+  expect(t.sees("Discard what you added?"))
+  t.tap("Keep editing")
+  expect(t.sees("Stickers"))
+  t.tap("Close")
+  t.tap("Discard")
+  expect(t.sees("Nothing planned today"))
+}
+
+test "the phone's own plans show under the page" {
+  let t = launch(Main())
+  setUp(t)
+  let nine = Date.now().startOfDay() + time.hours(9)
+  t.addEvent("Choir practice", starts: nine, ends: nine + time.hours(1), place: "Osu")
+  t.tap("Settings")
+  t.tap("Show my phone's plans")
+  t.wait(1)
+  t.goBack()
+  expect(t.sees("Choir practice"))
+}
+
+test "a plan is added, changed, removed and brought back" {
+  let t = launch(Main())
+  setUp(t)
+  expect(t.sees("Nothing planned today"))
+  t.tap("Add a plan")
+  t.enter(text: "Dentist", into: "What's planned?")
+  t.tap("Save")
+  expect(t.sees("Dentist"))
+  t.wait(8)
+  t.tap("Dentist")
+  t.wait(4)
+  t.tap("Delete plan")
+  t.wait(3)
+  expect(t.sees("Deleted Dentist"))
+  expect(t.sees("Nothing planned today"))
+  t.tap("Undo")
+  expect(!t.sees("Nothing planned today"))
+}

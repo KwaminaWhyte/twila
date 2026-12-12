@@ -1,0 +1,21 @@
+component PenPad(width: Float, pen: Int, thick: Float, draw: fn(Layer)) {
+  state points: List<Point> = []
+  on drag(d) {
+    if points.isEmpty {
+      points.append((d.location.x - d.translation.x, d.location.y - d.translation.y))
+    }
+    points.append(d.location)
+  }
+  on dragEnd(_d) {
+    let line = points.map { p in Spot(x: p.x / width, y: p.y / (width * tall)) }
+    points = []
+    if line.count > 1 {
+      draw(Layer(kind: .ink, size: thick, tint: pen, points: line))
+    }
+  }
+  view {
+    Stack(width: width, height: width * tall, place: .topLeading, says: "Page. Drag to draw") {
+      Path(points: points, thickness: thick * width, color: inkColour(pen), place: .topLeading)
+    }
+  }
+}

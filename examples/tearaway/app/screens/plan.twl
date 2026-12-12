@@ -1,0 +1,119 @@
+// One plan: new, or one there already to change or delete.
+
+use time
+use "../model" { Event, Repeat }
+use "../dates" { dateOf, dayNumber }
+use "../style" { tint, bar, tintNames }
+use "../components/controls" { BigButton, Dot }
+
+let repeatNames = ["Never", "Every day", "Every week", "Every month", "Every year"]
+let repeats: List<Repeat> = [.never, .daily, .weekly, .monthly, .yearly]
+
+pub screen EditPlan(day: Int, id: Id? = none) {
+  state title = ""
+  state venue = ""
+  state allDay = false
+  state starts = Date.now()
+  state ends = Date.now()
+  state live = dateOf(day)
+  state colour = 0
+  state again = "Never"
+  state touched = false
+  state ready = false
+
+  derived late = !allDay && minutes(ends) <= minutes(starts)
+
+  view {
+    Screen(title: if id == none { "New plan" } else { "Plan" }, presentation: .modal, confirmLeave: if touched && !title.trim().isEmpty { "Discard your changes?" } else { none }) {
+      Scroll {
+        Column(gap: 16, padding: 18) {
+          TextField("What's planned?", text: $title, submit: { save() })
+          TextField("Where (optional)", text: $venue)
+          Toggle("All day", on: $allDay)
+          DatePicker("Day", date: $live)
+          if !allDay {
+            DatePicker("Starts", date: $starts, shows: .time)
+            DatePicker("Ends", date: $ends, shows: .time)
+            if late {
+              Text("It ends before it starts. Pick a later end.", color: .danger, style: .label)
+            }
+          }
+          Picker("Repeats", selection: $again, options: repeatNames)
+          Row(gap: 2) {
+            for i, n in tintNames {
+              Dot(colour: bar(i), label: n, chosen: colour == i, act: { colour = i })
+            }
+          }
+          BigButton(label: "Save", enabled: !title.trim().isEmpty && !late, act: { save() })
+          if id != none {
+            Button(if again == "Never" { "Delete plan" } else { "Delete every one" }, style: .destructive) { delete() }
+          }
+        }
+      }
+    }
+  }
+
+  on appear {
+    if ready {
+      return
+    }
+    let now = Date.now()
+    let hour = (now.hour + 1).min(22)
+    starts = now.startOfDay().adding(time.hours(hour.toFloat()))
+    ends = starts.adding(time.hours(1))
+    if let i = id {
+      if let e = Event.get(i) {
+        title = e.title
+        venue = e.place
+        allDay = e.allDay
+        starts = now.startOfDay().adding(time.minutes(e.starts.toFloat()))
+        ends = now.startOfDay().adding(time.minutes(e.ends.toFloat()))
+        live = dateOf(e.day)
+        colour = e.tint
+        again = repeatNames[repeats.indexOf(e.repeats) ?? 0]
+      }
+    }
+    ready = true
+  }
+
+  on change(title, venue, allDay, starts, ends, live, colour, again) {
+    if ready {
+      touched = true
+    }
+  }
+
+  fn minutes(d: Date) -> Int {
+    return d.hour * 60 + d.minute
+  }
+
+  fn save() {
+    if title.trim().isEmpty || late {
+      return
+    }
+    let e = Event(
+      id: id ?? Id.new(),
+      day: dayNumber(live),
+      title: title.trim(),
+      place: venue.trim(),
+      allDay: allDay,
+      starts: minutes(starts),
+      ends: minutes(ends),
+      tint: colour,
+      repeats: repeats[repeatNames.indexOf(again) ?? 0],
+    )
+    Event.insert(e)
+    app.day = e.day
+    app.drawWidgets()
+    Haptics.notify(.success)
+    back
+  }
+
+  fn delete() {
+    if let i = id {
+      if let e = Event.get(i) {
+        app.remove(e)
+      }
+    }
+    back
+  }
+}

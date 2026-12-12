@@ -1,0 +1,22 @@
+  // What's in the phone's calendars, from two months back to a year on.
+  fn readPhone() async {
+    if !phonePlansOn {
+      return
+    }
+    let from = dateOf(today() - 62)
+    let found = await Calendar.events(from: from, to: from.addingDays(430))
+    var days: Map<Int, List<Plan>> = [:]
+    for e in found {
+      let first = dayNumber(e.starts)
+      let end = e.ends.adding(time.seconds(-1))
+      let last = if end > e.starts { dayNumber(end) } else { first }
+      for d in first..<(last.min(first + 31) + 1) {
+        let whole = e.allDay || (d > first && d < last)
+        let starts = if d == first { e.starts.hour * 60 + e.starts.minute } else { 0 }
+        let ends = if d == last { e.ends.hour * 60 + e.ends.minute } else { 1440 }
+        let plan = Plan(id: "{e.id}-{d}", title: e.title, place: e.place ?? "", allDay: whole, starts: starts, ends: ends, tint: e.calendar.count % 6, repeats: e.repeats)
+        days[d] = (days[d] ?? []) + [plan]
+      }
+    }
+    phonePlans = days
+  }

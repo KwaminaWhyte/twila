@@ -109,6 +109,8 @@ struct Content {
     extra: (f32, f32),
     /// `Text(lines:)`: at most this many lines, the last cut short.
     lines: Option<u32>,
+    /// Extra room after each letter (`tracking:`).
+    tracking: f32,
     /// A theme font: a file in the app's `assets` folder; "" for the system's.
     family: String,
 }
@@ -687,6 +689,7 @@ impl Layout {
                 bold: false,
                 extra: (0.0, 0.0),
                 lines: None,
+                tracking: 0.0,
                 family: String::new(),
             });
             if n.field.is_some() {
@@ -988,7 +991,21 @@ fn measure_leaf(
         );
         let (w, h) = *cache.entry(key).or_insert_with(|| {
             *measured += 1;
-            m.font_text(&c.text, font, c.bold, &c.family, max)
+            if c.tracking == 0.0 {
+                return m.font_text(&c.text, font, c.bold, &c.family, max);
+            }
+            // Hosts measure without it: the letters' extra room makes the
+            // text wider, so it wraps as it would in a narrower space.
+            let (w, h) = m.font_text(&c.text, font, c.bold, &c.family, None);
+            let wide = (w + c.tracking * c.text.chars().count() as f32).max(1.0);
+            match max {
+                Some(m_) if wide > m_ => {
+                    let room = m_ * w / wide;
+                    let (_, h) = m.font_text(&c.text, font, c.bold, &c.family, Some(room));
+                    (m_, h)
+                }
+                _ => (wide, h),
+            }
         });
         // `lines:`: no taller than that many lines.
         match c.lines {
@@ -1019,7 +1036,9 @@ fn measure_leaf(
 
 /// A text's cache key: its family too, when it has one.
 fn keyed(c: &Content) -> String {
-    if c.family.is_empty() {
+    if c.tracking != 0.0 {
+        format!("{}\0{}\0{}", c.tracking, c.family, c.text)
+    } else if c.family.is_empty() {
         c.text.clone()
     } else {
         format!("{}\0{}", c.family, c.text)
@@ -1156,6 +1175,7 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
             bold: font >= 18.0,
             extra,
             lines: None,
+            tracking: 0.0,
             family: String::new(),
         })
     };
@@ -1180,6 +1200,7 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
                 bold,
                 extra: (0.0, 0.0),
                 lines: num(props, "lines").filter(|n| *n >= 1.0).map(|n| n as u32),
+                tracking: num(props, "tracking").unwrap_or(0.0),
                 family: text(props, "fontFamily").to_string(),
             })
         }
@@ -1264,6 +1285,18 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
         // As wide as it's given; the labels under the values are inside.
         "Chart" => c("", 16.0, (0.0, CHART_HEIGHT)),
         "QRCode" => c("", 16.0, (QR_SIZE, QR_SIZE)),
+        // As far as its points reach.
+        "Path" => {
+            let far = text(props, "points")
+                .lines()
+                .filter_map(|l| {
+                    let (x, y) = l.split_once(' ')?;
+                    Some((x.parse::<f32>().ok()?, y.parse::<f32>().ok()?))
+                })
+                .filter(|p| p.0.is_finite() && p.1.is_finite())
+                .fold((0.0f32, 0.0f32), |a, p| (a.0.max(p.0), a.1.max(p.1)));
+            c("", 16.0, far)
+        }
         "Image" => c("", 16.0, (100.0, 100.0)),
         "Divider" => c("", 16.0, (0.0, 1.0)),
         _ => None,
@@ -1338,8 +1371,22 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
             s.align_items = AlignItems::CENTER;
         }
         "Stack" => {
-            // Children on top of each other, in one grid cell.
+            // Children on top of each other, in one grid cell. Given a
+            // size, the cell is that size whatever is in it: a bigger
+            // child is placed over its edges, not from its top corner.
             s.display = Display::Grid;
+            let cell = || {
+                vec![taffy::style_helpers::minmax(
+                    length(0.0),
+                    taffy::style_helpers::fr(1.0),
+                )]
+            };
+            if num(props, "width").is_some() {
+                s.grid_template_columns = cell();
+            }
+            if num(props, "height").is_some() {
+                s.grid_template_rows = cell();
+            }
         }
         "Grid" => {
             let n = num(props, "columns").unwrap_or(2.0).max(1.0) as u16;
@@ -1500,7 +1547,7 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
         s.flex_grow = 1.0;
     }
     // A map takes the space left, and at least some, unless given a height.
-    if kind == "Map" && num(props, "height").is_none() {
+    if matches!(kind, "Map" | "CameraView") && num(props, "height").is_none() {
         s.flex_grow = 1.0;
         s.min_size.height = length(200.0);
     }

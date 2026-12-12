@@ -42,6 +42,12 @@ interface Float {
   fn abs() -> Float
   fn min(other: Float) -> Float
   fn max(other: Float) -> Float
+  // 0 for a number below 0, which has no square root.
+  fn sqrt() -> Float
+  fn pow(exponent: Float) -> Float
+  // Of an angle in degrees, as `rotation:` takes them: 90.0.sin() is 1.
+  fn sin() -> Float
+  fn cos() -> Float
 }
 
 extern module float {
@@ -85,11 +91,21 @@ interface Date {
   minute: Int
   // 1 is Monday, 7 Sunday.
   weekday: Int
+  // The week of the year, 1 to 53: weeks start on Monday, and week 1 has
+  // the year's first Thursday (ISO 8601).
+  week: Int
   iso: String
   // "4 Dec 2026" ("Dec 4, 2026" in the US, "4 déc. 2026" in French);
   // `.long`, `.time`, `.relative`: see `DateStyle`.
   fn format(style: DateStyle = .date) -> String
   fn adding(duration: Duration) -> Date
+  // The same time `count` days on (back, below 0).
+  fn addingDays(count: Int) -> Date
+  // The same day and time `count` months on (back, below 0); a month too
+  // short for the day gives its last: 31 January and one is 28 February.
+  fn addingMonths(count: Int) -> Date
+  // Midnight, as the day began.
+  fn startOfDay() -> Date
 }
 
 // How `date.format(style)` writes a date, as the app's language does.
@@ -100,6 +116,8 @@ enum DateStyle {
   long
   // "Tuesday"
   weekday
+  // "August"
+  month
   // "2:30 PM", "14:30" in French
   time
   // "8 Dec 2026, 2:30 PM"
@@ -110,6 +128,10 @@ enum DateStyle {
 }
 
 extern module date {
+  // A day in the phone's time zone: `Date(2026, month: 8, day: 14)`, at
+  // midnight unless given a time. What's past the end carries over: month
+  // 13 is the next January, day 0 the last day of the month before.
+  fn init(year: Int, month: Int, day: Int, hour: Int = 0, minute: Int = 0) -> Date
   fn now() -> Date
   fn parse(text: String) -> Date ! ParseError
 }
@@ -142,6 +164,10 @@ interface Point {
   x: Float
   y: Float
   fn offset(by: Float) -> Point
+  fn distance(to: Point) -> Float
+  // Which way `to` is, in degrees clockwise from straight right, as
+  // `rotation:` turns: -180 to 180, 90 straight down.
+  fn angle(to: Point) -> Float
 }
 
 // A place on Earth, in degrees: `Location(latitude: 5.6037, longitude: -0.187)`
@@ -169,6 +195,9 @@ extern module location {
   // `timeout` seconds. `precise: false` is quicker and kinder to the
   // battery: within a few hundred metres.
   fn current(precise: Bool = true, timeout: Float = 15) async -> Location?
+  // What's there, in the person's language. No permission: the app says
+  // where. `none` out at sea or offline.
+  fn name(of: Location) async -> PlaceName?
   // Watch a region: the app's `on region(crossing)` runs each time the
   // phone goes in or out of it, the app open, behind or closed (ADR-037).
   // The phone keeps watching after the app closes and after a restart.
@@ -191,6 +220,18 @@ extern module location {
   fn stopWatchingVisits()
   // `watchVisits()` is on.
   fn watchingVisits() -> Bool
+}
+
+// What `Location.name` says is somewhere.
+interface PlaceName {
+  // The part of the city: "Osu".
+  area: String?
+  city: String?
+  // "Greater Accra Region".
+  region: String?
+  country: String
+  // The country's ISO code: "GH".
+  countryCode: String
 }
 
 // Where the phone arrived, for the app's `on visit(place)`: the city and
@@ -267,6 +308,8 @@ interface List<T> {
   fn reversed() -> List<T>
   // The first `count` items, or all of them when there are fewer.
   fn take(count: Int) -> List<T>
+  // What's left after the first `count`.
+  fn drop(count: Int) -> List<T>
   // The smallest and the largest, or `none` for an empty list:
   // `[3, 1, 2].min()` is 1, `txns.max(by: .amount)` the biggest payment.
   // Without `by:` the items are numbers, text, dates, durations or money.
@@ -510,6 +553,8 @@ enum FileKind {
 extern module files {
   fn read(path: String) async -> String ! FileError
   fn write(path: String, text: String) async ! FileError
+  // Takes the file away; one that isn't there is fine.
+  fn delete(path: String) async ! FileError
   // The phone's document picker (Files on iOS, the system picker on
   // Android), showing `types`. The picked files are copied into the app's
   // folder, each keeping its name: their full paths, for `files.read`,
@@ -664,11 +709,22 @@ interface Drag {
   velocity: Point
 }
 
-// A pinch on a component: `on pinch(p)`.
+// A pinch on a component: `on pinch(p)` as the fingers move, `on pinchEnd(p)`
+// when they lift (keep the size then: the next pinch starts from 1 again).
 interface Pinch {
   // 1 at the start; above 1 the fingers spread, below they close.
   scale: Float
   // How fast the scale changes, per second.
+  velocity: Float
+}
+
+// Two fingers turning on a component: `on rotate(r)` as they turn,
+// `on rotateEnd(r)` when they lift.
+interface Rotate {
+  // How far they've turned since they went down, in degrees, clockwise:
+  // add it to where the view was, and give that to `rotation:`.
+  angle: Float
+  // How fast they turn, in degrees per second.
   velocity: Float
 }
 
@@ -894,6 +950,14 @@ interface ViewArgs {
   background_: Color
   radius: Float
   border: Color
+  // At the app's edge, a List, Scroll, Image, CameraView, Map or Video runs on
+  // under the status bar and home indicator; its rows stay clear of them.
+  bleed: Bool
+  // `border:` drawn in dashes: a place to add something.
+  dashed: Bool
+  // How far it stands off what's behind it, in points. A rounded box with
+  // a shadow lets what's inside reach past its corners; without one, it
+  // cuts them. An `Image` without a background casts its own shape.
   shadow: Float
   style: TextStyle
   // How it comes and goes when an `if` or `for` shows or hides it.
@@ -935,15 +999,18 @@ extern module views {
   // only builds the ones on screen.
   fn Grid(columns: Int = 2, content: fn() -> View) -> View
   fn Scroll(axis: Axis = .vertical, paging: Bool = false, content: fn() -> View) -> View
+  // `at: $row` is the first row showing: it follows the person as they
+  // scroll, and setting it scrolls the list there. It opens at that row.
   // `more:` loads the next page: it runs when the last rows come near the
   // screen, never twice at once, with a spinner under the rows meanwhile.
-  fn List<T>(items: List<T>, swipeToDelete: Bool = false, swipeActions: (fn(T) -> View)? = none, refresh: (fn() async)? = none, more: (fn() async)? = none, anchor: ListAnchor = .top, sections: (fn(T) -> String)? = none, columns: Int = 1, row: fn(T) -> View) -> View
+  fn List<T>(items: List<T>, swipeToDelete: Bool = false, swipeActions: (fn(T) -> View)? = none, refresh: (fn() async)? = none, more: (fn() async)? = none, anchor: ListAnchor = .top, sections: (fn(T) -> String)? = none, columns: Int = 1, at: Binding<Int>? = none, row: fn(T) -> View) -> View
   fn Spacer() -> View
   fn Divider() -> View
   // `lines:` at most that many lines, the last cut short with "…".
   // `markdown: true`: **bold**, *italic*, ~~struck~~, `code` and
-  // [links](https://twila.dev) in the text.
-  fn Text(value: String, strike: Bool = false, lines: Int? = none, markdown: Bool = false, at: Point? = none) -> View
+  // [links](https://twila.dev) in the text. `tracking:` is extra room
+  // after each letter, in points.
+  fn Text(value: String, strike: Bool = false, lines: Int? = none, markdown: Bool = false, tracking: Float = 0, at: Point? = none) -> View
   // An article's HTML in the app's own fonts and colors, not a web page:
   // paragraphs, headings, bold, italic and underlined words, links, quotes,
   // lists, images, figures, tables and YouTube or Vimeo videos (a card that
@@ -1003,6 +1070,17 @@ extern module views {
   // 200 points square unless given a `width:`; black on white unless
   // given `color:` and `background:`.
   fn QRCode(value: String) -> View
+  // What the camera sees, live, filling its box: the app's own camera
+  // screen. `Camera.capture()` takes the photo it shows. It asks for
+  // `.camera` when it first shows, and is black until the camera is on.
+  fn CameraView(front: Bool = false) -> View
+  // A line through `points` in `color:`, as a pen draws it: what a person
+  // drew with `on drag(d)` (add each `d.location`), a signature, a route.
+  // Points are from the view's top left. One point is a dot. `smooth:
+  // false` keeps the corners; `closed: true` joins the end to the start;
+  // `fill:` colors the inside. It's as big as its points reach, unless
+  // sized; the points stay where they are.
+  fn Path(points: List<Point>, thickness: Float = 2, smooth: Bool = true, closed: Bool = false, fill: Color? = none) -> View
   fn Banner(message: String, kind: BannerKind = .info, actions: (fn() -> View)? = none) -> View
   fn Button(label: String, style: ButtonStyle = .standard, enabled: Bool = true, action: fn() async) -> View
   // `error:` shows under the field in red (none: it's fine). `autofill:`
@@ -1175,6 +1253,32 @@ extern module camera {
   // `none` if the person cancelled or didn't allow the camera. Needs
   // `camera` and `microphone` reasons in twila.toml.
   fn recordVideo() async -> String?
+  // The phone has a camera (a simulator has none).
+  fn available() -> Bool
+  // What the `CameraView` on the screen shows now, as a photo's file path;
+  // `none` without one, or before the camera is on.
+  fn capture() async -> String?
+}
+
+interface Picture {
+}
+
+// Pictures the app makes: each is a new PNG file in the app's folder, by
+// its path, or `none` if it couldn't be made. They show in an `Image`, in
+// widgets too, and go with `files.delete`.
+extern module picture {
+  // A view drawn as the phone draws it, see-through where nothing is:
+  // `Picture.of { Page(day: today) }`. As big as `Share.image` draws it.
+  fn of(content: fn() -> View) async -> String?
+  // A piece of a picture: where it starts and how big, as shares of the
+  // picture (0 to 1). `radius:` rounds it, as a share of its shorter side:
+  // 0.5 is a circle.
+  fn crop(path: String, x: Float = 0, y: Float = 0, width: Float = 1, height: Float = 1, radius: Float = 0) async -> String?
+  // What the picture is of, without its background; `none` when nothing
+  // stands out. `border: 0.03` adds a white edge, as a share of its longer
+  // side, like a die-cut sticker. An iPhone finds people, animals and things
+  // anywhere; Android needs a plain background.
+  fn cutout(path: String, border: Float = 0) async -> String?
 }
 
 // What `Photos.pick` offers.
@@ -1283,6 +1387,9 @@ enum Permission {
   contacts
   // Finding and talking to Bluetooth devices nearby (ADR-056).
   bluetooth
+  // Reading the phone's calendars (`Calendar.events`); `Calendar.add`
+  // needs none.
+  calendar
 }
 
 enum PermissionStatus {
@@ -1325,6 +1432,8 @@ extern module phone {
   fn call(number: String)
   // A new text message to `to`, with `body` written in; the person sends it.
   fn text(to: String, body: String = "")
+  // Put the keyboard away.
+  fn hideKeyboard()
 }
 
 interface Store {
@@ -1436,6 +1545,25 @@ extern module calendar {
   // calendar they choose. True when they saved it (Android doesn't say:
   // there it's true once the calendar opened).
   fn add(title: String, starts: Date, ends: Date? = none, allDay: Bool = false, notes: String? = none) async -> Bool
+  // What's in the phone's calendars between two moments, earliest first,
+  // asking for `.calendar` the first time. Empty if the person says no:
+  // `Permissions.status(.calendar)` tells the two apart.
+  fn events(from: Date, to: Date) async -> List<CalendarEvent>
+}
+
+interface CalendarEvent {
+  // Each time a repeating event happens has an id of its own.
+  id: String
+  title: String
+  starts: Date
+  ends: Date
+  // It takes the whole day: `starts` is that day's midnight.
+  allDay: Bool
+  place: String?
+  notes: String?
+  // The calendar it's in: "Work".
+  calendar: String
+  repeats: Bool
 }
 
 // How an `ESim.install` turned out (ADR-044).
@@ -1739,6 +1867,9 @@ interface TestApp {
   fn refresh()
   // Scroll the list showing to its end: its `more` loads the next page.
   fn scrollToEnd()
+  // Scrolls the list showing (`List(rows, at: $row)`) until item `row` is
+  // at its top.
+  fn scrollTo(row: Int)
   // Swipe the list row showing `row` and tap its button `action`; with no
   // action, swipe what shows `row` the way `to` says (its `on swipe`).
   fn swipe(row: String, action: String = "", to: Direction = .left)
@@ -1751,6 +1882,8 @@ interface TestApp {
   // and `on dragEnd`.
   fn drag(label: String, by: Point)
   fn pinch(label: String, scale: Float)
+  // Turns it by `by` degrees, clockwise (`on rotate`, `on rotateEnd`).
+  fn rotate(label: String, by: Float)
   // Go back as the person would: a `Screen(confirmLeave:)` asks first.
   fn goBack()
   // The window as this size, as on a tablet or a turned phone.
@@ -1851,6 +1984,10 @@ interface TestApp {
   // The person picks this contact the next time the app shows the contact
   // picker. Until a test says, they close it.
   fn willPickContact(name: String, phone: String)
+  // An event in the phone's calendar, for `Calendar.events`.
+  fn addEvent(title: String, starts: Date, ends: Date, allDay: Bool = false, place: String = "")
+  // What `Location.name` answers from now on, wherever it's asked about.
+  fn setPlace(city: String, country: String, countryCode: String = "")
   // A push notification comes from the app's server. The app is open, so
   // its `on push(message)` runs; with `tap: true` the person taps the
   // notification instead, which opens `data["link"]` through `on open(link)`.
@@ -1930,6 +2067,8 @@ extern module global {
   // A short message near the bottom of the screen that goes away by
   // itself: `toast("Copied")`. A newer one takes its place.
   fn toast(message: String)
+  // A question in the phone's own dialog: true for `yes`.
+  fn confirm(title: String, yes: String, no: String = "Cancel", destructive: Bool = false) async -> Bool
   // Words for a count, in the forms the language has:
   // `plural(n, one: "{n} account", other: "{n} accounts")`. `zero:`, if
   // given, is for none. A translation gives a form per category (ADR-024).

@@ -1259,7 +1259,8 @@ impl<'p> Checker<'p> {
                             "found" => "BluetoothDevice",
                             "reading" => "BluetoothReading",
                             "drag" | "dragEnd" => "Drag",
-                            "pinch" => "Pinch",
+                            "pinch" | "pinchEnd" => "Pinch",
+                            "rotate" | "rotateEnd" => "Rotate",
                             "swipe" => "Direction",
                             _ => "",
                         };

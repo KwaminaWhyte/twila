@@ -1,0 +1,173 @@
+// A calendar page: paper, the day's drawing, the date, and what the person
+// stuck on it. Used big on Day, in the editor and in Customize, and drawn
+// into a picture for the month, the week, sharing and the widget.
+
+use "../model" { Page, Part, Look, Layer, Kind, Sky, Town, partNames }
+use "../dates" { dateOf, clock, sunAt }
+use "../style" { paperColour, textures, inkColour, softInk, numberFace, wordFace, smallFace, miniFace, artOf }
+use "../weather" { skyIcon, skyWords }
+
+// A page is a little wider than it is tall.
+pub let tall = 0.95
+// How wide tape is, as a share of the page's width.
+pub let tapeWidth = 0.085
+
+// A box with its middle at (x, y) on the page.
+pub fn corner(x: Float, y: Float, page: Float, width: Float, height: Float) -> Point {
+  return (x * page - width / 2, y * page * tall - height / 2)
+}
+
+pub component PaperPage(day: Int, width: Float, look: Look, layers: List<Layer> = [], sky: Sky? = none, town: Town? = none, lifted: Bool = true, art: Bool = true, parts: Bool = true) {
+  derived drawing: Int? = if art { artOf(day) } else { none }
+  view {
+    Stack(width: width, height: width * tall, background: paperColour(look.colour), radius: 16, shadow: if lifted { 7 } else { 0 }) {
+      Image("paper-{textures[look.paper]}.png", width: width, height: width * tall, fit: .fill, radius: 16, place: .topLeading)
+      if let a = drawing {
+        Image("day-{a}.png", width: width, height: width * tall, fit: .fill, place: .topLeading)
+      }
+      Hole(x: width * 0.37)
+      Hole(x: width * 0.63)
+      if parts {
+        for p in look.parts {
+          if p.shown {
+            PartView(part: p, day: day, page: width, sky: sky, town: town)
+          }
+        }
+      }
+      for l in layers {
+        LayerView(layer: l, page: width)
+      }
+    }
+  }
+}
+
+component Hole(x: Float) {
+  view {
+    Column(width: 9, height: 9, radius: 5, background: .hole, place: .topLeading, offset: (x - 4.5, 9)) {}
+  }
+}
+
+// How much room each part of the date has, in points.
+pub fn partSize(id: String) -> Point {
+  return match id {
+    "number" => (190, 122)
+    "weekday" => (150, 32)
+    "weather" => (128, 38)
+    "sunrise", "sunset" => (56, 38)
+    _ => (84, 24)
+  }
+}
+
+pub component PartView(part: Part, day: Int, page: Float, sky: Sky? = none, town: Town? = none) {
+  derived date = dateOf(day)
+  derived room = partSize(part.id)
+  view {
+    Column(width: room.x, height: room.y, align: .center, justify: .center, place: .topLeading, offset: corner(part.x, y: part.y, page: page, width: room.x, height: room.y)) {
+      match part.id {
+        "number" => Text("{date.day}", style: numberFace(part.face), color: inkColour(0), lines: 1)
+        "weekday" => Text(date.format(style: .weekday), style: wordFace(part.face), color: inkColour(0), lines: 1)
+        "month" => Text(date.format(style: .month), style: smallFace(part.face), color: softInk, lines: 1)
+        "year" => Text("{date.year}", style: smallFace(part.face), color: softInk, lines: 1)
+        "weather" => WeatherPart(sky: sky, town: town)
+        _ => SunPart(day: day, rising: part.id == "sunrise", town: town)
+      }
+    }
+  }
+}
+
+component WeatherPart(sky: Sky?, town: Town?) {
+  view {
+    if let s = sky {
+      Row(gap: 7, align: .center, says: "{skyWords(s.code)}, high {s.high}, low {s.low}, {town?.name ?? ""}") {
+        Icon(skyIcon(s.code), size: 20, color: inkColour(0))
+        Column(gap: 1) {
+          Text("{s.high}° / {s.low}°", style: .smallTyped, color: inkColour(0), lines: 1)
+          Text(town?.name ?? "", style: .tiny, color: softInk, lines: 1, tracking: 0.5)
+        }
+      }
+    }
+  }
+}
+
+component SunPart(day: Int, rising: Bool, town: Town?) {
+  derived at: Int? = if let t = town { sunAt(day, latitude: t.latitude, longitude: t.longitude, offset: t.offset, rising: rising) } else { none }
+  view {
+    if let m = at {
+      Column(gap: 3, align: .center, says: if rising { "Sunrise {clock(m)}" } else { "Sunset {clock(m)}" }) {
+        Icon(if rising { "sunrise" } else { "sunset" }, size: 15, color: softInk)
+        Text(clock(m), style: .tiny, color: softInk, tracking: 0.5)
+      }
+    }
+  }
+}
+
+// What a layer is called, for the editor's delete and for a screen reader.
+pub fn layerName(l: Layer) -> String {
+  return match l.kind {
+    .sticker => if l.source.startsWith("sticker-") { "{l.source.replacing("sticker-", with: "").replacing(".png", with: "")} sticker" } else { "your sticker" }
+    .washi => "tape"
+    .words => l.source
+    .ink => "drawing"
+  }
+}
+
+// How big a layer's box is, in points.
+pub fn layerSize(l: Layer, page: Float) -> Point {
+  return match l.kind {
+    .washi => (l.size * page, tapeWidth * page)
+    .words => (l.size * page * 2, 64)
+    _ => (l.size * page, l.size * page)
+  }
+}
+
+pub component LayerView(layer: Layer, page: Float) {
+  view {
+    if layer.kind == .ink {
+      Path(points: inked(), thickness: layer.size * page, color: inkColour(layer.tint), place: .topLeading)
+    } else {
+      LayerFace(layer: layer, page: page)
+    }
+  }
+  fn inked() -> List<Point> {
+    var out: List<Point> = []
+    for p in layer.points {
+      out.append((p.x * page, p.y * page * tall))
+    }
+    return out
+  }
+}
+
+// A sticker, tape or words where they sit. The editor puts its own gestures
+// on the same face.
+pub component LayerFace(layer: Layer, page: Float) {
+  derived room = layerSize(layer, page: page)
+  derived spot = corner(layer.x, y: layer.y, page: page, width: room.x, height: room.y)
+  view {
+    match layer.kind {
+      .washi => Image(layer.source, width: room.x, height: room.y, fit: .cover, radius: 0, rotation: layer.angle, opacity: 0.94, place: .topLeading, offset: spot)
+      .words => Column(width: room.x, height: room.y, align: .center, justify: .center, rotation: layer.angle, place: .topLeading, offset: spot) {
+        Text(layer.source, style: wordFace(layer.face), color: inkColour(layer.tint), lines: 1, scale: layer.size / 0.3)
+      }
+      _ => Image(layer.source, width: room.x, height: room.y, fit: .contain, shadow: 2, rotation: layer.angle, place: .topLeading, offset: spot)
+    }
+  }
+}
+
+// A page the size of a stamp, for the month and the week: its picture when
+// it's decorated, else its paper, drawing and number.
+pub component MiniPage(day: Int, width: Float, look: Look) {
+  derived picture = Page.find { it.day == day }?.picture
+  derived face = look.parts.find { it.id == "number" }?.face ?? 0
+  view {
+    Stack(width: width, height: width * tall, background: paperColour(look.colour), radius: 5, shadow: 2) {
+      if let p = picture {
+        Image(p, width: width, height: width * tall, fit: .fill, radius: 5, place: .topLeading)
+      } else {
+        if let a = artOf(day) {
+          Image("day-{a}-small.png", width: width, height: width * tall, fit: .fill, place: .topLeading)
+        }
+        Text("{dateOf(day).day}", style: miniFace(face), color: inkColour(0), place: .center)
+      }
+    }
+  }
+}

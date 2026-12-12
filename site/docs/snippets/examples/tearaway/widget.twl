@@ -1,0 +1,17 @@
+pub widget TodayPage(weekday: String = "Friday", number: String = "14", month: String = "August 2026", picture: String = "", day: Int = 0, size: WidgetSize = .small) {
+  view {
+    Widget(title: "Today's Page", description: "Today as a tear-off page.", sizes: [.small, .large], link: "tearaway://day/{day}", background: .background) {
+      if picture.isEmpty {
+        Column(align: .center, justify: .center, grow: 1) {
+          Text(weekday, style: .wordSerif)
+          Text(number, style: .huge)
+          Text(month, style: .smallSerif, color: .muted)
+        }
+      } else {
+        Column(align: .center, justify: .center, grow: 1) {
+          Image(picture, description: "{weekday} {number} {month}, your page", fit: .contain)
+        }
+      }
+    }
+  }
+}

@@ -51,6 +51,15 @@ class TwilaBox: UIView {
                 && $0.point(inside: convert(point, to: $0), with: event)
         }
     }
+
+    /// A box that shows nothing and listens for nothing lets touches through
+    /// to what's behind it in a `Stack`, as on Android.
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        guard hit === self, backgroundColor.map({ $0.cgColor.alpha < 0.01 }) ?? true,
+              gestureRecognizers?.isEmpty ?? true, interactions.isEmpty else { return hit }
+        return nil
+    }
 }
 
 /// Applies mount ops from Rust to real UIKit views: one buffer per event or
@@ -313,6 +322,7 @@ final class UIKitRenderer {
             if let n = nodes[id], let list = n.view as? TwilaList { list.update(n) }
         }
         changedLists.removeAll()
+        bleedOut()
         for id in scrolls { if let n = nodes[id] { fitScroll(n) } }
         settleStack()
     }
@@ -347,6 +357,7 @@ final class UIKitRenderer {
             n.view.center = CGPoint(x: f.midX, y: f.midY)
         } else if n.parent != 0 {
             n.view.frame = f
+            if n.props["bleed"] as? Bool == true { n.laidOut = f; bleeding.insert(n.id) }
             if n.kind == "Image", let src = n.props["source"] as? String { loadImage(n, src) }
         } else if n.kind == "Cell" {
             n.view.frame = CGRect(x: 0, y: 0, width: f.width, height: f.height)
@@ -362,6 +373,48 @@ final class UIKitRenderer {
             p = nodes[a.parent]
         }
     }
+
+    /// Views with `bleed:`, placed at least once.
+    private var bleeding: Set<Int> = []
+
+    /// `bleed: true`: a view that reaches the top or bottom of its screen
+    /// runs on under the status bar or home indicator. The layout doesn't
+    /// know: what scrolls in it keeps clear of them with insets.
+    private func bleedOut() {
+        for id in bleeding {
+            guard let n = nodes[id], n.props["bleed"] as? Bool == true else { bleeding.remove(id); continue }
+            guard let w = n.view.window, let sup = n.view.superview, let root = nodes[rootId]?.slot else { continue }
+            var up: UIView? = sup
+            while let v = up, !(v is ScreenView) { up = v.superview }
+            guard let screen = up else { continue }
+            let at = sup.convert(n.laidOut, to: screen)
+            let safe = w.safeAreaInsets
+            let top = at.minY <= 1 ? safe.top : 0
+            let bottom = at.maxY >= min(screen.bounds.height, root.bounds.height) - 1 ? safe.bottom : 0
+            let f = n.laidOut.inset(by: UIEdgeInsets(top: -top, left: 0, bottom: -bottom, right: 0))
+            // What holds it lets it out.
+            up = sup
+            while top + bottom > 0, let v = up, v !== root { v.clipsToBounds = false; up = v.superview }
+            if n.view.frame != f { n.view.frame = f }
+            let inset = UIEdgeInsets(top: top, left: 0, bottom: bottom, right: 0)
+            (n.view as? TwilaCamera)?.covered = inset
+            let old = bled[id] ?? .zero
+            bled[id] = inset
+            if let s = (n.view as? TwilaList) ?? n.scroll {
+                if old != inset {
+                    let atTop = s.contentOffset.y <= -s.adjustedContentInset.top + 1
+                    s.contentInset.top += inset.top - old.top
+                    s.contentInset.bottom += inset.bottom - old.bottom
+                    s.scrollIndicatorInsets = inset
+                    if atTop { s.contentOffset.y = -s.adjustedContentInset.top }
+                }
+                if n.scroll != nil { scrolls.insert(id) }
+            }
+        }
+        bled = bled.filter { bleeding.contains($0.key) }
+    }
+    /// The insets each has been given for it.
+    private var bled: [Int: UIEdgeInsets] = [:]
 
     /// A scroll view's content as tall as its children reach (as wide, for
     /// `Scroll(.horizontal)`).
@@ -380,7 +433,8 @@ final class UIKitRenderer {
         // A screen on a tab's page runs under the floating bar: its content
         // scrolls on until the last of it clears the bar.
         let under = n.kind == "Screen" ? barOverlap(scroll) : 0
-        let h = max(content.contentHeight + under, scroll.bounds.height)
+        let room = scroll.bounds.height - (n.kind == "Scroll" ? scroll.contentInset.top + scroll.contentInset.bottom : 0)
+        let h = max(content.contentHeight + under, room)
         content.frame = CGRect(x: 0, y: 0, width: scroll.bounds.width, height: h)
         scroll.contentSize = content.frame.size
     }
@@ -531,6 +585,10 @@ final class UIKitRenderer {
             node = Node(id, kind, c, nil)
         case "QRCode":
             node = Node(id, kind, TwilaQR(), nil)
+        case "Path":
+            node = Node(id, kind, TwilaPath(), nil)
+        case "CameraView":
+            node = Node(id, kind, TwilaCamera(), nil)
         case "Spinner":
             let row = UIView()
             let spin = UIActivityIndicatorView(style: .medium)
@@ -788,6 +846,7 @@ final class UIKitRenderer {
         }
         view.backgroundColor = color(n.props["background"])
             ?? ((view as? TwilaImage)?.image == nil && n.kind == "Image" ? Palette.surface : nil)
+            ?? (view is TwilaCamera ? .black : nil)
         // `gradient(...)`: a view under the children, as big as the view.
         let old = view.subviews.first { $0.accessibilityIdentifier == "twila.gradient" } as? GradientView
         if let (toward, cols) = gradient(n.props["background"]) {
@@ -798,6 +857,7 @@ final class UIKitRenderer {
             let y: CGFloat = toward.hasPrefix("top") ? 0 : toward.hasPrefix("bottom") ? 1 : 0.5
             layer.startPoint = CGPoint(x: 1 - x, y: 1 - y)
             layer.endPoint = CGPoint(x: x, y: y)
+            g.layer.cornerRadius = CGFloat(r ?? 0)
             if old == nil { view.insertSubview(g, at: 0) }
         } else {
             old?.removeFromSuperview()
@@ -813,14 +873,38 @@ final class UIKitRenderer {
                 fx.autoresizingMask = [.flexibleWidth, .flexibleHeight]
                 view.insertSubview(fx, at: 0)
             }
+            // It cuts its own corners: a box with a shadow doesn't.
+            let fx = view.subviews.first { $0.accessibilityIdentifier == "twila.material" }
+            fx?.layer.cornerRadius = CGFloat(r ?? 0)
+            fx?.clipsToBounds = r != nil
         } else {
             frost?.removeFromSuperview()
         }
         view.layer.cornerRadius = CGFloat(r ?? 0)
-        view.clipsToBounds = r != nil
+        // `shadow:` falls outside the box, so nothing cuts it there. A
+        // rounded picture keeps its corners and casts none.
+        let depth = CGFloat((n.props["shadow"] as? Double) ?? 0)
+        let picture = view is TwilaImage
+        let casts = depth > 0 && !(picture && r != nil)
+        view.clipsToBounds = casts ? false : picture || r != nil
+        view.layer.shadowColor = UIColor.black.cgColor
+        view.layer.shadowOpacity = casts ? 0.15 : 0
+        view.layer.shadowOffset = CGSize(width: 0, height: depth)
+        view.layer.shadowRadius = depth * 1.5
         let line = color(n.props["border"])
-        view.layer.borderWidth = line == nil ? 0 : 1
+        let dashed = line != nil && n.props["dashed"] as? Bool == true
+        view.layer.borderWidth = line == nil || dashed ? 0 : 1
         view.layer.borderColor = line?.cgColor
+        // `dashed: true`: the border in dashes, as big as the box.
+        let dashes = view.subviews.first { $0.accessibilityIdentifier == "twila.dashes" } as? DashView
+        if dashed {
+            let d = dashes ?? DashView(frame: view.bounds)
+            d.line.strokeColor = line?.cgColor
+            d.corner = CGFloat(r ?? 0)
+            if dashes == nil { view.insertSubview(d, at: 0) }
+        } else {
+            dashes?.removeFromSuperview()
+        }
     }
 
     private func set(_ n: Node, _ name: String, _ value: Any?) {
@@ -833,12 +917,13 @@ final class UIKitRenderer {
             direction(value as? Bool ?? false)
             n.view.semanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
             return
-        case "background", "radius", "border":
+        case "background", "radius", "border", "shadow", "dashed":
             box(n)
             return
         case "padding":
             // Containers place children inside their padding already; a
             // text draws inset by it.
+            if n.kind == "List", !changedLists.contains(n.id) { changedLists.append(n.id) }
             if let l = v as? UILabel, n.slot == nil {
                 let p = CGFloat((value as? Double) ?? 0)
                 (l as? InsetLabel)?.inset = p
@@ -887,14 +972,10 @@ final class UIKitRenderer {
                 t.numberOfLines = (value as? Double).map { max(0, Int($0)) } ?? 0
                 t.lineBreakMode = t.numberOfLines > 0 ? .byTruncatingTail : .byWordWrapping
             case "style", "color", "fontSize", "fontWeight", "italic", "fontFamily": textStyle(n)
-            case "strike":
-                let s = t.text ?? ""
-                t.attributedText = value as? Bool == true
-                    ? NSAttributedString(string: s, attributes: [.strikethroughStyle: NSUnderlineStyle.single.rawValue])
-                    : NSAttributedString(string: s)
+            case "strike", "tracking": marks(n)
             default: break
             }
-            if name == "value", n.props["strike"] as? Bool == true { set(n, "strike", true) }
+            if name == "value", n.props["strike"] as? Bool == true || n.props["tracking"] is Double { marks(n) }
             // A link is underlined, whatever the theme's colors.
             if n.kind == "Link", ["value", "style", "color", "fontSize", "fontWeight", "italic", "fontFamily"].contains(name) {
                 t.attributedText = NSAttributedString(string: t.text ?? "", attributes: [
@@ -1090,8 +1171,20 @@ final class UIKitRenderer {
             case "color": q.tint = color(value) ?? .black
             default: break
             }
+        case "CameraView":
+            if name == "front" { (v as! TwilaCamera).front = value as? Bool == true }
+        case "Path":
+            let p = v as! TwilaPath
+            switch name {
+            case "d": p.d = value as? String ?? ""
+            case "thickness": p.shape.lineWidth = CGFloat((value as? Double) ?? 2)
+            case "color": p.tint = color(value) ?? Palette.ink
+            case "fill": p.inside = color(value)
+            default: break
+            }
         case "List":
             switch name {
+            case "at": (v as! TwilaList).at = (value as? Double).map { Int($0) }
             case "count", "head", "sections", "columns": if !changedLists.contains(n.id) { changedLists.append(n.id) }
             case "anchor": (v as! TwilaList).bottom = (value as? Tok)?.name == "bottom"
             case "refreshable": (v as! TwilaList).refreshable = value as? Bool == true
@@ -1234,6 +1327,16 @@ final class UIKitRenderer {
         t.font = Fonts.font(n.props["fontFamily"] as? String ?? "", size: size * Palette.textScale,
                             bold: bold, italic: n.props["italic"] as? Bool == true)
         t.textColor = color(n.props["color"]) ?? color(n.props["style"]) ?? builtColor
+    }
+
+    /// `Text(strike:, tracking:)`: its words struck through, with extra
+    /// room after each letter.
+    private func marks(_ n: Node) {
+        let t = n.view as! UILabel
+        var a: [NSAttributedString.Key: Any] = [:]
+        if n.props["strike"] as? Bool == true { a[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
+        if let k = n.props["tracking"] as? Double, k != 0 { a[.kern] = k }
+        t.attributedText = NSAttributedString(string: t.text ?? "", attributes: a)
     }
 
     /// `Text(markdown: true)`: **bold**, *italic*, ~~struck~~, `code` and
@@ -1896,10 +1999,21 @@ final class UIKitRenderer {
                 n.recognizers.append(g)
             }
         }
-        if has.contains("pinch") {
+        if has.contains("pinch") || has.contains("pinchEnd") {
             n.recognizers.append(recognize(UIPinchGestureRecognizer.self) { g in
                 let p = g as! UIPinchGestureRecognizer
-                if p.state == .changed || p.state == .ended { gesture(6, p.scale, p.velocity) }
+                if has.contains("pinch"), p.state == .changed || p.state == .ended { gesture(6, p.scale, p.velocity) }
+                if has.contains("pinchEnd"), p.state == .ended || p.state == .cancelled { gesture(7, p.scale, p.velocity) }
+            })
+        }
+        if has.contains("rotate") || has.contains("rotateEnd") {
+            n.recognizers.append(recognize(UIRotationGestureRecognizer.self) { g in
+                let r = g as! UIRotationGestureRecognizer
+                let deg = 180 / CGFloat.pi
+                if has.contains("rotate"), r.state == .changed { gesture(8, r.rotation * deg, r.velocity * deg) }
+                if has.contains("rotateEnd"), r.state == .ended || r.state == .cancelled {
+                    gesture(9, r.rotation * deg, r.velocity * deg)
+                }
             })
         }
         for r in n.recognizers { v.addGestureRecognizer(r) }
@@ -2372,15 +2486,25 @@ final class UIKitRenderer {
 
     /// A presented screen's card: rounded top corners, and a drag down from
     /// its top bar closes a modal or sheet as on iOS.
-    /// A whole-screen game is on top: its dark bars run under the status
-    /// bar, whose words go light to show on them.
+    /// A whole-screen game is on top, or a dark view with `bleed:`: it runs
+    /// under the status bar, whose words go light to show on it.
     private(set) var gameShowing = false
 
     private func statusBar() {
-        let showing = stack.last.flatMap { nodes[$0] }.map { Self.bleeding(in: $0.view) } ?? false
+        let showing = stack.last.flatMap { nodes[$0] }.map { Self.bleeding(in: $0.view) || darkTop($0.view) } ?? false
         guard showing != gameShowing else { return }
         gameShowing = showing
         controller?.setNeedsStatusBarAppearanceUpdate()
+    }
+
+    private func darkTop(_ screen: UIView) -> Bool {
+        bleeding.contains { id in
+            guard (bled[id]?.top ?? 0) > 0, let v = nodes[id]?.view, v.isDescendant(of: screen) else { return false }
+            if v is TwilaCamera { return true }
+            var w: CGFloat = 1, a: CGFloat = 0
+            guard v.backgroundColor?.getWhite(&w, alpha: &a) == true else { return false }
+            return a > 0.5 && w < 0.4
+        }
     }
 
     private static func bleeding(in v: UIView) -> Bool {
@@ -2596,6 +2720,7 @@ final class UIKitRenderer {
     /// Layout that depends on a view's own size (tab bar, screen toolbar).
     func layoutChrome() {
         for n in nodes.values where n.kind == "Tabs" { layoutTabs(n) }
+        bleedOut()
         for id in scrolls { if let n = nodes[id] { fitScroll(n) } }
     }
 }
@@ -2905,6 +3030,7 @@ final class TwilaCheck: UIControl {
     var on = false {
         didSet {
             toggle?.isOn = on
+            recolour()
             box.image = UIImage(systemName: on ? "checkmark.square.fill" : "square")
         }
     }
@@ -2917,6 +3043,7 @@ final class TwilaCheck: UIControl {
         addSubview(label)
         if let t = toggle {
             t.onTintColor = Palette.primary
+            recolour()
             addSubview(t)
             t.addAction(UIAction { [weak self] _ in
                 guard let self else { return }
@@ -2934,6 +3061,14 @@ final class TwilaCheck: UIControl {
 
     required init?(coder: NSCoder) { fatalError() }
 
+    /// The white knob would vanish on a track as light: there it takes the
+    /// colour of words on the primary.
+    private func recolour() {
+        var white: CGFloat = 0
+        Palette.primary.resolvedColor(with: traitCollection).getWhite(&white, alpha: nil)
+        toggle?.thumbTintColor = on && white > 0.8 ? Palette.onPrimary : nil
+    }
+
     /// What a tap does: the control changes and says so.
     func flip() {
         on.toggle()
@@ -2943,6 +3078,7 @@ final class TwilaCheck: UIControl {
     override func layoutSubviews() {
         super.layoutSubviews()
         if let t = toggle {
+            recolour()
             // A switch: the label, then the switch at the far end.
             // The size the switch draws at: since iOS 26 its intrinsic
             // size is a little narrower than what it draws, and the switch
@@ -3181,7 +3317,7 @@ enum ImageLoader {
         work.async {
             // A file the phone gave: a photo taken or picked.
             if source.hasPrefix("/") {
-                return finish(try? Data(contentsOf: URL(fileURLWithPath: source)))
+                return finish(try? Data(contentsOf: TwilaBridge.file(source)))
             }
             guard source.hasPrefix("http://") || source.hasPrefix("https://") else {
                 // An asset, shipped with the app.
@@ -3414,7 +3550,7 @@ final class TwilaVideo: UIView {
         guard let s = source, !s.isEmpty else { return nil }
         if let u = URL(string: s), ["http", "https"].contains(u.scheme?.lowercased() ?? "") { return u }
         // A file the phone gave: a video filmed or picked.
-        if s.hasPrefix("/") { return URL(fileURLWithPath: s) }
+        if s.hasPrefix("/") { return TwilaBridge.file(s) }
         guard let dir = TwilaBridge.assetsDir else { return nil }
         return URL(fileURLWithPath: dir).appendingPathComponent(s)
     }
@@ -3501,7 +3637,11 @@ final class TwilaImage: UIImageView {
         glyph.frame = CGRect(x: (bounds.width - s) / 2, y: (bounds.height - s) / 2, width: s, height: s)
     }
 
+    /// Its picture is on the way.
+    private(set) var waiting = false
+
     func loading() {
+        waiting = true
         image = nil
         glyph.isHidden = true
         guard !UIAccessibility.isReduceMotionEnabled else { return }
@@ -3515,6 +3655,7 @@ final class TwilaImage: UIImageView {
     }
 
     func show(_ picture: UIImage, fade: Bool) {
+        waiting = false
         layer.removeAnimation(forKey: "pulse")
         glyph.isHidden = true
         image = picture
@@ -3526,6 +3667,7 @@ final class TwilaImage: UIImageView {
     }
 
     func failed() {
+        waiting = false
         layer.removeAnimation(forKey: "pulse")
         image = nil
         glyph.isHidden = false
@@ -3653,6 +3795,32 @@ func kfont(_ size: CGFloat, weight: UIFont.Weight = .regular) -> UIFont {
 }
 
 /// A `gradient(...)` background: under a view's children, as big as it.
+/// `border:` with `dashed: true`: round the box it's in.
+final class DashView: UIView {
+    override class var layerClass: AnyClass { CAShapeLayer.self }
+    var line: CAShapeLayer { layer as! CAShapeLayer }
+    var corner: CGFloat = 0 { didSet { setNeedsLayout() } }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        accessibilityIdentifier = "twila.dashes"
+        isUserInteractionEnabled = false
+        autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        line.fillColor = nil
+        line.lineWidth = 1
+        line.lineDashPattern = [5, 4]
+    }
+
+    required init?(coder: NSCoder) { fatalError("not from a storyboard") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let box = bounds.insetBy(dx: 0.5, dy: 0.5)
+        guard box.width > 0, box.height > 0 else { return }
+        line.path = UIBezierPath(roundedRect: box, cornerRadius: corner).cgPath
+    }
+}
+
 final class GradientView: UIView {
     override class var layerClass: AnyClass { CAGradientLayer.self }
     override init(frame: CGRect) {

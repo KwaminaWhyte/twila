@@ -50,12 +50,14 @@ On a phone, a command waits up to 60 seconds for a dev host that hasn't connecte
 | `open <url>` | Open the app with a link, running its `on open(link)` |
 | `refresh` | Pull the list showing down |
 | `scrollToEnd` | Scroll the list showing to its end, so its [`more:`](/docs/lists#load-more-at-the-end) loads the next page. On a phone, the real list scrolls to its last row |
+| `scrollTo <n>` | Scroll the list showing (one with [`at:`](/docs/lists#open-at-an-item-or-go-to-one)) to item `n`, from 0 |
 | `swipe <row> <action>` | Tap one of a row's swipe actions |
 | `swipe <text> <left\|right\|up\|down>` | Swipe what shows this text that way, running its `on swipe` |
 | `longPress <text>` | Press and hold, running its `on longPress` |
 | `doubleTap <text>` | Tap twice, running its `on doubleTap` |
 | `drag <text> <dx> <dy>` | Drag by `dx`, `dy` points and let go, running `on drag` then `on dragEnd` |
-| `pinch <text> <scale>` | Pinch to this scale, running its `on pinch` |
+| `pinch <text> <scale>` | Pinch to this scale, running its `on pinch`, then `on pinchEnd` |
+| `rotate <text> <degrees>` | Turn it with two fingers, running its `on rotate`, then `on rotateEnd` |
 | `menu <text> <action>` | Press and hold what shows this text and tap `action` in its [`menu:`](/docs/platform-interactions#context-menus) |
 | `spoken` | Print what a screen reader says on the screen, one item per line; see [Accessibility](/docs/accessibility#check-it-in-a-test) |
 | `state` | Print the current screen's state |
@@ -70,6 +72,8 @@ On a phone, a command waits up to 60 seconds for a dev host that hasn't connecte
 | `willBuy <purchased\|pending\|cancelled\|failed>` | How each `Store.buy` turns out from now on |
 | `completePurchase <id>` | Bought outside `Store.buy`, as when a parent approves it: the app's `on purchase(t)` runs |
 | `willPickContact <name> <phone>` | Who the person picks the next time the app shows the contact picker |
+| `addEvent <title> <starts> <ends>` | An event in the phone's calendar, with times in seconds since 1970; see [Read the calendar](/docs/purchases#read-the-calendar) |
+| `setPlace <city> <country> [code]` | What `Location.name(of:)` answers from now on |
 | `willPay <pass\|cancel\|decline\|unavailable> [token]` | How Apple Pay and Google Pay sheets turn out from now on, without a wallet; see [Card payments](/docs/payments#drive-it) |
 | `willCheckout [url]` | Where checkout pages come back to from now on; no address closes them |
 | `willInstallESim <installed\|handedOff\|cancelled\|failed\|unsupported>` | How each `ESim.install` turns out from now on; see [Travel eSIMs](/docs/esim#test-it) |

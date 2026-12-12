@@ -1,6 +1,6 @@
 ---
 title: "The MCP server"
-description: "twila mcp: 52 tools over stdio for checking, fixing, building, running, driving and screenshotting an app, searching the docs and explaining errors."
+description: "twila mcp: 54 tools over stdio for checking, fixing, building, running, driving and screenshotting an app, searching the docs and explaining errors."
 lastUpdated: 1796774400000
 prev: {"text":"Using Twila with an agent","link":"/docs/agents"}
 next: {"text":"Agent evals","link":"/docs/agent-evals"}
@@ -66,11 +66,13 @@ Each has its own arguments, so a wrong one is caught before it reaches the app. 
 | `drive_open` | `url` | Opens the app with a link, through `on open(link)` |
 | `drive_refresh` | | Pulls the list down to refresh |
 | `drive_scroll_to_end` | | Scrolls the list to its end, so its `more:` loads the next page |
+| `drive_scroll_to` | `row` | Scrolls a list with `at:` to this item |
 | `drive_swipe` | `target`, `action` | A row's swipe action, or a swipe on a view with `on swipe` |
 | `drive_long_press`, `drive_double_tap` | `target` | Press and hold, or tap twice |
 | `drive_menu` | `target`, `action` | Taps a button in a context menu |
 | `drive_drag` | `target`, `dx`, `dy` | Drags a view and lets go |
 | `drive_pinch` | `target`, `scale` | Pinches a view |
+| `drive_rotate` | `target`, `degrees` | Turns a view with two fingers |
 | `drive_state` | | The screen's and the app's `state` values |
 | `drive_offline` | `offline` | Requests get no answer, or connect again |
 | `drive_pass` | `seconds` | Moves the clock on |
@@ -91,6 +93,9 @@ Each has its own arguments, so a wrong one is caught before it reaches the app. 
 | `drive_will_checkout` | `url` | Where checkout pages come back to; no address closes them |
 | `drive_will_install_esim` | `outcome` | How `ESim.install` turns out |
 | `drive_visit` | `city`, `country`, `code` | The phone arrives in a city and country: `on visit` runs |
+| `drive_will_find` | `id`, `name`, `rssi`, `services` | A Bluetooth device nearby, found when the app scans |
+| `drive_set_characteristic` | `id`, `service`, `characteristic`, `bytes` | The device holds these bytes |
+| `drive_set_bluetooth`, `drive_lose_device` | `on`, `id` | Bluetooth on or off, or a device out of range |
 | `drive_logs` | | Requests, crashes, prints and reloads since the last call |
 | `drive_stop` | | Stops the app |
 

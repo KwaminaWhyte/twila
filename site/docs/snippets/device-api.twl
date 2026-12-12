@@ -37,4 +37,9 @@ extern module camera {
   // `none` if the person cancelled or didn't allow the camera. Needs
   // `camera` and `microphone` reasons in twila.toml.
   fn recordVideo() async -> String?
+  // The phone has a camera (a simulator has none).
+  fn available() -> Bool
+  // What the `CameraView` on the screen shows now, as a photo's file path;
+  // `none` without one, or before the camera is on.
+  fn capture() async -> String?
 }

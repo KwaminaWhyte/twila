@@ -1,0 +1,102 @@
+// Choices the person makes by number, and what each one looks like.
+
+pub let paperNames = ["Cream", "Blush", "Sky", "Sage", "Butter", "Lilac"]
+pub let textures = ["plain", "lined", "grid", "dots"]
+pub let textureNames = ["Plain", "Lined", "Grid", "Dotted"]
+pub let faceNames = ["Serif", "Poster", "By hand", "Typed"]
+pub let tintNames = ["Mint", "Peach", "Lilac", "Sky", "Butter", "Rose"]
+pub let stickers = ["cat", "cup", "fish", "cherry", "boat", "umbrella", "lemon", "bike", "balloon", "book", "melon", "house"]
+pub let tapes = ["rose", "gingham", "petals", "kraft", "stripe", "sea", "dots", "ink"]
+
+pub fn paperColour(i: Int) -> Color {
+  return match i {
+    1 => Color.rgb(246, green: 224, blue: 220)
+    2 => Color.rgb(210, green: 222, blue: 234)
+    3 => Color.rgb(212, green: 223, blue: 206)
+    4 => Color.rgb(248, green: 236, blue: 194)
+    5 => Color.rgb(226, green: 220, blue: 238)
+    _ => Color.rgb(251, green: 248, blue: 240)
+  }
+}
+
+// Pen and lettering colours on paper: the same by day and night, as ink is.
+pub fn inkColour(i: Int) -> Color {
+  return match i {
+    1 => Color.rgb(205, green: 58, blue: 46)
+    2 => Color.rgb(58, green: 103, blue: 160)
+    3 => Color.rgb(66, green: 120, blue: 78)
+    4 => Color.rgb(214, green: 146, blue: 30)
+    5 => Color.rgb(120, green: 84, blue: 160)
+    _ => Color.rgb(34, green: 32, blue: 30)
+  }
+}
+
+// For what matters less on a page.
+pub let softInk = Color.rgb(91, green: 87, blue: 81)
+
+pub let inkNames = ["Black", "Red", "Blue", "Green", "Ochre", "Plum"]
+
+pub fn tint(i: Int) -> Color {
+  return match i {
+    1 => .peach
+    2 => .lilac
+    3 => .sky
+    4 => .butter
+    5 => .rose
+    _ => .mint
+  }
+}
+
+pub fn bar(i: Int) -> Color {
+  return match i {
+    1 => .peachBar
+    2 => .lilacBar
+    3 => .skyBar
+    4 => .butterBar
+    5 => .roseBar
+    _ => .mintBar
+  }
+}
+
+pub fn numberFace(i: Int) -> TextStyle {
+  return match i {
+    1 => .numberPoster
+    2 => .numberHand
+    3 => .numberTyped
+    _ => .numberSerif
+  }
+}
+
+pub fn wordFace(i: Int) -> TextStyle {
+  return match i {
+    1 => .wordPoster
+    2 => .wordHand
+    3 => .wordTyped
+    _ => .wordSerif
+  }
+}
+
+pub fn smallFace(i: Int) -> TextStyle {
+  return match i {
+    1 => .smallPoster
+    2 => .smallHand
+    3 => .smallTyped
+    _ => .smallSerif
+  }
+}
+
+pub fn miniFace(i: Int) -> TextStyle {
+  return match i {
+    1 => .miniPoster
+    2 => .miniHand
+    3 => .miniTyped
+    _ => .miniSerif
+  }
+}
+
+// The drawing for a day, `none` for the few left blank. The same day always
+// has the same one.
+pub fn artOf(day: Int) -> Int? {
+  let n = (day * 7 + day / 3) % 19
+  return if n < 16 { n } else { none }
+}

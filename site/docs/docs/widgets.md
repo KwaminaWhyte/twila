@@ -63,6 +63,8 @@ The phone draws a widget without running your program, so it can only hold views
 
 `Column`, `Row`, `Stack`, `Spacer`, `Divider`, `Text`, `Image`, `Icon`, `Progress` (a bar or a ring), `Badge` and `Link`.
 
+An `Image` can show an asset or a file from the app's folder. So for something a widget can't draw itself, such as a `Path` or your own fonts, draw it in the app with [`Picture.of`](/docs/device-apis#pictures-your-app-makes) and show the picture.
+
 Anything else, such as a `Button`, `List` or `Chart`, is [E0236](#mistakes-the-checker-catches). That goes for the components a widget shows too. A widget doesn't scroll: show the first few items with `for`.
 
 The rest of the language works as usual, because your app does the drawing: text with `{...}`, `if`, `match`, functions, `plural`, and the theme's colors and text styles, in light and dark. The theme's fonts are used, but your own font files aren't in the widget yet, so those fall back to the system font.

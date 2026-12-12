@@ -58,7 +58,57 @@ internal object Pickers {
                 TwilaBridge.Answer.Now(false)
             }
         }
+        TwilaBridge.register("calendar", "events") { args, reply ->
+            val none = emptyList<Any>()
+            val a = TwilaBridge.activity ?: return@register TwilaBridge.Answer.Now(none)
+            val from = time(args.optString("from"))
+            val to = time(args.optString("to"))
+            if (from == null || to == null || to <= from) return@register TwilaBridge.Answer.Now(none)
+            DeviceServices.ask(a, "calendar") { ok ->
+                if (!ok) reply(none) else Pictures.away({ reply(it ?: none) }) { events(a, from, to) }
+            }
+            TwilaBridge.Answer.Later
+        }
     }
+
+    /** `Calendar.events`: what's in the phone's calendars, each time a
+     *  repeating event happens included (ADR-058). */
+    private fun events(a: Activity, from: Long, to: Long): List<Map<String, Any>> {
+        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon()
+            .also { android.content.ContentUris.appendId(it, from) }
+            .also { android.content.ContentUris.appendId(it, to) }.build()
+        val columns = arrayOf(
+            CalendarContract.Instances.EVENT_ID, CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN,
+            CalendarContract.Instances.END, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.EVENT_LOCATION,
+            CalendarContract.Instances.DESCRIPTION, CalendarContract.Instances.CALENDAR_DISPLAY_NAME, CalendarContract.Instances.RRULE,
+        )
+        val out = mutableListOf<Map<String, Any>>()
+        val shown = "${CalendarContract.Instances.VISIBLE} = 1"
+        a.contentResolver.query(uri, columns, shown, null, CalendarContract.Instances.BEGIN + " ASC")?.use { c ->
+            while (c.moveToNext()) {
+                val allDay = c.getInt(4) == 1
+                // An all-day event is kept as UTC midnights: the same days here.
+                fun at(i: Int): Long = c.getLong(i).let { if (allDay) it - TimeZone.getDefault().getOffset(it) else it }
+                // Yesterday's, whose UTC midnight falls inside the hours asked for.
+                if (allDay && (at(3) <= from || at(2) >= to)) continue
+                out += buildMap {
+                    put("id", "${c.getLong(0)}@${at(2) / 1000}")
+                    put("title", c.getString(1) ?: "")
+                    put("starts", iso(at(2)))
+                    put("ends", iso(at(3)))
+                    put("allDay", allDay)
+                    c.getString(5)?.takeIf { it.isNotEmpty() }?.let { put("place", it) }
+                    c.getString(6)?.takeIf { it.isNotEmpty() }?.let { put("notes", it) }
+                    put("calendar", c.getString(7) ?: "")
+                    put("repeats", !c.getString(8).isNullOrEmpty())
+                }
+            }
+        }
+        return out
+    }
+
+    private fun iso(ms: Long): String = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
+        .apply { timeZone = TimeZone.getTimeZone("UTC") }.format(java.util.Date(ms))
 
     /** The activity's answer to [PICK]: the picked number's row, readable once. */
     fun result(a: Activity, request: Int, ok: Boolean, data: Intent?) {

@@ -1,0 +1,32 @@
+let today = 30
+
+app Days {
+  // The first row showing: it opens at today, thirty rows down.
+  state row = today
+  state start = Date.now().startOfDay().addingDays(-today)
+
+  view {
+    Screen(title: start.addingDays(row).format(.month)) {
+      Column(grow: 1) {
+        Button("Today") { row = today }
+        List((0..<365).toList(), at: $row, padding: 16) { n in
+          Text(start.addingDays(n).format(.long), padding: 12)
+        }
+      }
+    }
+  }
+}
+
+test "it opens at today, and Today comes back to it" {
+  let days = launch(Days())
+  days.scrollTo(row: 100)
+  expect(days.sees(Date.now().addingDays(70).format(.month)))
+  days.tap("Today")
+  expect(days.sees(Date.now().format(.month)))
+}
+
+test "months keep their last day" {
+  let end = Date(2026, month: 1, day: 31)
+  expect(end.addingMonths(1).day == 28)
+  expect(Date(2026, month: 8, day: 14).week == 33)
+}

@@ -1,0 +1,21 @@
+  on drag(d) {
+    if flying {
+      return
+    }
+    pull = (d.translation.x, if d.translation.y < 0 { d.translation.y } else { d.translation.y * 0.35 })
+    turned = d.translation.x / 28
+  }
+
+  on dragEnd(d) {
+    if flying {
+      return
+    }
+    let t = d.translation
+    if t.y < -80 || t.x < -90 || d.velocity.y < -900 || d.velocity.x < -900 {
+      await tear()
+    } else if t.x > 90 || t.y > 110 || d.velocity.x > 900 {
+      await putBack()
+    } else {
+      animate(.spring) { settle() }
+    }
+  }

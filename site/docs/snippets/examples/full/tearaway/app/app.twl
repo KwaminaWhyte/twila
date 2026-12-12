@@ -1,0 +1,286 @@
+// Tearaway: a tear-off calendar whose pages are yours to decorate.
+//   model.twl, dates.twl, style.twl, weather.twl   what it keeps and knows
+//   screens/main.twl     Month, Week and Day, and the bar between them
+//   screens/decorate.twl stickers, tape, words and drawing on a page
+//   screens/makers.twl   stickers and tape made with the camera
+//   screens/customize.twl paper, lettering, colour and layout
+//   screens/plan.twl     one plan; screens/settings.twl the rest
+//   widgets.twl          today's page and plans on the home screen
+
+use time
+use files
+use "./model" { Look, Page, Event, Plan, Town, Sky, Layer, firstLook }
+use "./dates" { today, dateOf, dayNumber, clock }
+use "./weather" { forecast }
+use "./components/page" { PaperPage }
+use "./screens/main" { Main }
+use "./widgets" { TodayPage, NextPlans }
+
+theme {
+  color background = #FBFAF7 / #161513
+  color surface = #F3F1EB / #22201D
+  color raised = #FFFFFF / #2B2926
+  color well = #EBE8E1 / #383530
+  color text = #1B1A18 / #F3F0E9
+  color muted = #6F6B64 / #A8A299
+  color line = #E3DFD6 / #3A3732
+  color primary = #1B1A18 / #F3F0E9
+  color onPrimary = #FFFFFF / #1B1A18
+  color danger = #B93428 / #FF8073
+  color strong = #1B1A18 / #F3F0E9
+  color onStrong = #FFFFFF / #1B1A18
+  color hole = #C9C4B9
+  color weekend = #F4F2EC / #1D1C19
+  color mint = #DCF1E6 / #1F3A2E
+  color mintBar = #3E9A70 / #6CCB9F
+  color peach = #FCE4D3 / #42291B
+  color peachBar = #D9743A / #F0A273
+  color lilac = #E9E1F8 / #30274A
+  color lilacBar = #8A68C9 / #B79CEB
+  color sky = #DCEAFA / #1C3048
+  color skyBar = #3F7FCB / #84B4EE
+  color butter = #FBF0C9 / #3D3414
+  color butterBar = #BE9417 / #E6C257
+  color white = #FFFFFF
+  color night = #101010
+  color rose = #FADDE2 / #43232B
+  color roseBar = #CE5A72 / #F094A6
+
+  text numberSerif = 118 InstrumentSerif
+  text numberPoster = 98 AbrilFatface
+  text numberHand = 112 GochiHand
+  text numberTyped = 84 DMMono
+  text wordSerif = 25 InstrumentSerifItalic
+  text wordPoster = 20 AbrilFatface
+  text wordHand = 25 GochiHand
+  text wordTyped = 16 DMMono
+  text smallSerif = 17 InstrumentSerifItalic
+  text smallPoster = 14 AbrilFatface
+  text smallHand = 18 GochiHand
+  text smallTyped = 12 DMMono
+  text miniSerif = 19 InstrumentSerif
+  text miniPoster = 15 AbrilFatface
+  text miniHand = 19 GochiHand
+  text miniTyped = 13 DMMono
+  text tiny = 9 DMMono
+  text mono = 12 DMMono
+  text huge = 62 InstrumentSerif
+  text header = 19 InstrumentSerifItalic
+  text display = 34 InstrumentSerif
+  text label = 13 medium
+  text action = 16 semibold
+  text plan = 15 semibold
+}
+
+pub app Tearaway {
+  stored state look: Look = firstLook()
+  stored state setUp = false
+  stored state town: Town? = none
+  stored state skies: List<Sky> = []
+  stored state skiesAt: Date? = none
+  stored state myStickers: List<String> = []
+  stored state myTapes: List<String> = []
+  stored state phonePlansOn = false
+
+  // The page showing, and which of Month, Week and Day.
+  state day = today()
+  state now = today()
+  state tab = 2
+  state skyError: String? = none
+  state skyLoading = false
+  state phonePlans: Map<Int, List<Plan>> = [:]
+  // The plan just deleted, while it can come back.
+  state removed: Event? = none
+
+  start Main()
+
+  on resume {
+    if now != today() {
+      now = today()
+      day = now
+    }
+    await readPhone()
+    await freshen()
+  }
+
+  on open(link) {
+    match link.path {
+      "day/{n}" => {
+        day = Int.parse(n) catch { today() }
+        tab = 2
+      }
+      _ => {
+        day = today()
+        tab = 2
+      }
+    }
+  }
+
+  on backgroundRefresh {
+    await loadSkies()
+    drawWidgets()
+  }
+
+  fn layersOn(d: Int) -> List<Layer> {
+    return Page.find { it.day == d }?.layers ?? []
+  }
+
+  fn skyOn(d: Int) -> Sky? {
+    return skies.find { it.day == d }
+  }
+
+  // Everything on a day: all-day plans first, then by the clock.
+  fn plansOn(d: Int) -> List<Plan> {
+    let once = Event.filter { it.day == d }.filter { it.repeats == .never }
+    let again = Event.filter { it.day <= d }.filter { it.repeats != .never && falls(it, when: d) }
+    let mine = (once + again).map { e in
+      Plan(id: "{e.id}", title: e.title, place: e.place, allDay: e.allDay, starts: e.starts, ends: e.ends, tint: e.tint, repeats: e.repeats != .never, event: e.id)
+    }
+    return (mine + (phonePlans[d] ?? [])).sorted(by: { if it.allDay { -1 } else { it.starts } })
+  }
+
+  fn falls(e: Event, when: Int) -> Bool {
+    let d = dateOf(when)
+    let from = dateOf(e.day)
+    // The 31st of a short month is its last day.
+    let last = d.day == from.day || (d.day < from.day && d.addingDays(1).day == 1)
+    return match e.repeats {
+      .never => when == e.day
+      .daily => true
+      .weekly => (when - e.day) % 7 == 0
+      .monthly => last
+      .yearly => last && d.month == from.month
+    }
+  }
+
+  // The weather again, if what's here is older than an hour.
+  fn freshen() async {
+    if let at = skiesAt {
+      if Date.now() - at < time.hours(1) {
+        return
+      }
+    }
+    await loadSkies()
+  }
+
+  fn loadSkies() async {
+    let t = town
+    if t == none || skyLoading {
+      return
+    }
+    if let place = t {
+      skyLoading = true
+      let got = await forecast(place) catch e {
+        skyLoading = false
+        skyError = e.message
+        return
+      }
+      skyLoading = false
+      skyError = none
+      // Days gone by keep the weather they had.
+      let first = got.skies.first?.day ?? 0
+      skies = skies.filter { it.day < first && it.day > first - 400 } + got.skies
+      skiesAt = Date.now()
+      town = Town(name: place.name, latitude: place.latitude, longitude: place.longitude, offset: got.offset)
+      drawWidgets()
+    }
+  }
+
+  fn moveTo(t: Town) async {
+    town = t
+    skies = []
+    skiesAt = none
+    await loadSkies()
+  }
+
+  // What's in the phone's calendars, from two months back to a year on.
+  fn readPhone() async {
+    if !phonePlansOn {
+      return
+    }
+    let from = dateOf(today() - 62)
+    let found = await Calendar.events(from: from, to: from.addingDays(430))
+    var days: Map<Int, List<Plan>> = [:]
+    for e in found {
+      let first = dayNumber(e.starts)
+      let end = e.ends.adding(time.seconds(-1))
+      let last = if end > e.starts { dayNumber(end) } else { first }
+      for d in first..<(last.min(first + 31) + 1) {
+        let whole = e.allDay || (d > first && d < last)
+        let starts = if d == first { e.starts.hour * 60 + e.starts.minute } else { 0 }
+        let ends = if d == last { e.ends.hour * 60 + e.ends.minute } else { 1440 }
+        let plan = Plan(id: "{e.id}-{d}", title: e.title, place: e.place ?? "", allDay: whole, starts: starts, ends: ends, tint: e.calendar.count % 6, repeats: e.repeats)
+        days[d] = (days[d] ?? []) + [plan]
+      }
+    }
+    phonePlans = days
+  }
+
+  // Keeps a page as it looks now, and its picture.
+  fn keep(d: Int, layers: List<Layer>) async {
+    let old = Page.find { it.day == d }
+    if layers.isEmpty {
+      if let p = old {
+        if let f = p.picture { await files.delete(f) catch { log("a page's picture stayed behind") } }
+        Page.remove(p)
+      }
+      drawWidgets()
+      return
+    }
+    let page = old ?? Page(day: d)
+    page.layers = layers
+    if old == none {
+      Page.insert(page)
+    }
+    await redraw(page)
+    drawWidgets()
+  }
+
+  fn redraw(page: Page) async {
+    let d = page.day
+    let stuck = page.layers
+    let l = look
+    let made = await Picture.of { PaperPage(day: d, width: 340, look: l, layers: stuck, town: town, lifted: false) }
+    if let f = page.picture { await files.delete(f) catch { log("a page's picture stayed behind") } }
+    page.picture = made
+  }
+
+  // Every decorated page again, after the paper or lettering changed.
+  fn redrawAll() async {
+    for p in Page.all {
+      await redraw(p)
+    }
+    drawWidgets()
+  }
+
+  fn remove(e: Event) {
+    removed = e
+    Event.remove(e)
+    drawWidgets()
+  }
+
+  fn bringBack() {
+    if let e = removed {
+      Event.insert(Event(id: e.id, day: e.day, title: e.title, place: e.place, allDay: e.allDay, starts: e.starts, ends: e.ends, tint: e.tint, repeats: e.repeats, example: e.example))
+      removed = none
+      drawWidgets()
+    }
+  }
+
+  // Today's page and plans on the home screen, and tomorrow's at midnight.
+  fn drawWidgets() {
+    for ahead in 0..<3 {
+      let d = today() + ahead
+      let date = dateOf(d)
+      let plans = plansOn(d)
+      let lines = plans.take(4).map { p in "{if p.allDay { "ALL DAY" } else { clock(p.starts) }}\t{p.title}" }
+      let picture = Page.find { it.day == d }?.picture
+      let number = "{date.day}"
+      let weekday = date.format(style: .weekday)
+      let month = "{date.format(style: .month)} {date.year}"
+      let from: Date? = if ahead == 0 { none } else { date }
+      Widgets.update(TodayPage(weekday: weekday, number: number, month: month, picture: picture ?? "", day: d), at: from)
+      Widgets.update(NextPlans(title: "{weekday} {number}", plans: lines.join("\n"), count: plans.count, day: d), at: from)
+    }
+  }
+}

@@ -1,0 +1,49 @@
+// What a drawing app needs: lines through points, two fingers that turn
+// and grow a view, a list that says where it is, and the maths for it.
+
+app Paper {
+  state first = 2
+  state turn = 0.0
+  state ink: List<Point> = [(0, 0)]
+  let start = Date(2026, month: 1, day: 31)
+
+  derived reach = ink.last?.distance(to: (0, 0)) ?? 0.0
+
+  view {
+    Screen(title: "Paper") {
+      Text("Turned {turn.round()}", rotation: turn, tracking: 1.5)
+      Text("First {first}")
+      Text("Reach {reach}")
+      Text("Angle {(0, 0).angle(to: (0, 10))}")
+      Text("Then {start.addingMonths(1).format(.date)} in week {start.week}")
+      Text("Wave {(90.0.sin() * 10).round()} {(16.0).sqrt()}")
+      Path(points: ink, thickness: 3, color: .primary)
+      Sun(turned: { by in turn += by })
+      Button("Draw") { ink.append((30, 40)) }
+      List((0..<30).map { start.addingDays(it) }, at: $first) { d in
+        Text(d.format(.month))
+      }
+    }
+  }
+}
+
+component Sun(turned: fn(Float)) {
+  view {
+    Text("Sun")
+  }
+
+  on rotateEnd(r) { turned(r.angle) }
+}
+
+test "ink, turning and places in a list" {
+  let a = launch(Paper(), locale: "en")
+  a.tap("Draw")
+  a.rotate("Sun", by: 30)
+  a.rotate("Sun", by: 15)
+  a.scrollTo(row: 12)
+  for text in ["Turned 45", "First 12", "Reach 50", "Angle 90", "in week 5", "Wave 10 4"] {
+    if !a.sees(text) {
+      fail("no {text}: {a.spoken().join(" | ")}")
+    }
+  }
+}

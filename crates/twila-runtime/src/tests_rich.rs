@@ -271,3 +271,278 @@ fn rich_text_lays_out_and_scrolls() {
     let last = h.find("Shorter", "tap").unwrap();
     assert!(h.layout.frame(last).unwrap().y > 800.0, "{frames}");
 }
+
+#[test]
+fn built_in_records_are_json_objects() {
+    let h = inline("app A {\n  view { Text(\"hi\") }\n}\n");
+    let at = twila_vm::location(5.5, -0.25, 10.0);
+    assert_eq!(
+        twila_vm::json::encode(&h.rt.vm, &at),
+        r#"{"latitude":5.5,"longitude":-0.25,"accuracy":10}"#
+    );
+}
+
+const PAPER: &str = r#"
+component Sticker {
+  state turn = 0.0
+  state size = 1.0
+  state ended = 0
+  view {
+    Text("Sun {turn} {size} {ended}", rotation: turn, tracking: 2)
+  }
+  on rotate(r) { turn = r.angle }
+  on rotateEnd(r) { ended += 1 }
+  on pinch(p) { size = p.scale }
+  on pinchEnd(p) { ended += 10 }
+}
+
+app Paper {
+  state first = 3
+  state ink: List<Point> = [(0, 0), (10, 0), (10, 10)]
+  let days = (0..<40).map { "Day {it}" }
+  view {
+    Column(grow: 1) {
+      Sticker()
+      Text("First {first}")
+      Button("Top", action: { first = 0 })
+      Button("Draw", action: { ink.append((20, 30)) })
+      Path(points: ink, thickness: 3, color: .primary)
+      Column(width: 40, height: 40, border: .line, dashed: true, shadow: 4) { }
+      List(days, at: $first) { d in Text(d) }
+    }
+  }
+}
+"#;
+
+#[test]
+fn two_fingers_turn_and_grow_a_view() {
+    let mut h = inline(PAPER);
+    h.gesture("Sun", "rotate", &["90"]).unwrap();
+    assert!(h.sees("Sun 90 1 1"), "{}", h.dump());
+    h.gesture("Sun", "pinch", &["2"]).unwrap();
+    assert!(h.sees("Sun 90 2 11"), "{}", h.dump());
+}
+
+#[test]
+fn a_list_follows_and_sets_its_first_row() {
+    let mut h = inline(PAPER);
+    let list = h.screen().placed_list().unwrap();
+    let at = |h: &Headless| h.tree.nodes[&list].props.get("at").cloned();
+    assert_eq!(at(&h), Some(Prop::Num(3.0)));
+    // The person scrolls: the app hears it, and the list isn't moved back.
+    h.rt.change(list, Prop::Num(7.0)).unwrap();
+    h.sync();
+    assert!(h.sees("First 7"), "{}", h.dump());
+    // The app sets it: the list scrolls.
+    h.tap("Top").unwrap();
+    assert_eq!(at(&h), Some(Prop::Num(0.0)));
+    h.scroll_to(12).unwrap();
+    assert!(h.sees("First 12"), "{}", h.dump());
+    assert_eq!(at(&h), Some(Prop::Num(12.0)));
+}
+
+#[test]
+fn a_path_is_drawn_through_its_points() {
+    let mut h = inline(PAPER);
+    let path = h
+        .tree
+        .nodes
+        .iter()
+        .find(|(_, n)| n.kind == "Path")
+        .map(|(id, _)| *id)
+        .unwrap();
+    let d = |h: &Headless| h.tree.nodes[&path].props.get("d").cloned();
+    assert_eq!(
+        d(&h),
+        Some(Prop::Str("M 0 0 L 5 0 Q 10 0 10 5 L 10 10".into()))
+    );
+    h.tap("Draw").unwrap();
+    assert_eq!(
+        d(&h),
+        Some(Prop::Str(
+            "M 0 0 L 5 0 Q 10 0 10 5 Q 10 10 15 20 L 20 30".into()
+        ))
+    );
+    let f = h.layout.frame(path).unwrap();
+    assert_eq!(f.height, 30.0);
+}
+
+#[test]
+fn a_button_that_closes_its_screen_ends_there() {
+    for wait in ["", "await time.sleep(0.1)"] {
+        let mut h = inline(&format!(
+            r#"
+use time
+
+component Busy(act: fn() async) {{
+  state busy = false
+  on tap {{
+    busy = true
+    await act()
+    busy = false
+  }}
+  view {{
+    Column(says: "Send", role: .button) {{ Text("Send") }}
+  }}
+}}
+
+screen Note returns String {{
+  view {{
+    Screen(title: "Note") {{ Busy(act: {{ await send() }}) }}
+  }}
+  fn send() async {{
+    {wait}
+    back with "hello"
+  }}
+}}
+
+app Notes {{
+  start Home()
+}}
+
+screen Home {{
+  state got = "nothing"
+  view {{
+    Screen(title: "Home") {{
+      Text("Got {{got}}")
+      Button("Write") {{
+        if let n = await go Note() {{ got = n }}
+      }}
+    }}
+  }}
+}}
+"#
+        ));
+        h.tap("Write").unwrap();
+        h.tap("Send").unwrap();
+        h.wait_for("Got hello", 1.0);
+        assert!(h.rt.crash.is_none(), "{}", h.dump());
+        assert!(h.sees("Got hello"), "{}", h.dump());
+        assert!(
+            !h.rt.log.iter().any(|l| l.contains("crash")),
+            "{:?}",
+            h.rt.log
+        );
+    }
+}
+
+#[test]
+fn a_component_taken_away_while_it_waits_ends_there() {
+    let mut h = inline(
+        r#"
+use time
+
+component Finder(taken: fn() async) {
+  state busy = false
+  on tap {
+    busy = true
+    await taken()
+    busy = false
+    if !busy { log("still here") }
+  }
+  view {
+    Column(says: "Shoot", role: .button) { Text("Shoot") }
+  }
+}
+
+app Snap {
+  state shot = false
+  state after = "waiting"
+  view {
+    Column {
+      if shot { Text("Got it, {after}") } else { Finder(taken: { await keep() }) }
+    }
+  }
+  fn keep() async {
+    shot = true
+    await time.sleep(0.1)
+    after = "trimmed"
+  }
+}
+"#,
+    );
+    h.tap("Shoot").unwrap();
+    h.wait_for("Got it, trimmed", 1.0);
+    assert!(h.sees("Got it, trimmed"), "{}", h.dump());
+    assert!(h.rt.crash.is_none());
+    assert!(
+        !h.rt.log.iter().any(|l| l.contains("crash")),
+        "{:?}",
+        h.rt.log
+    );
+}
+
+#[test]
+fn confirm_asks_and_the_task_gets_the_answer() {
+    let mut h = inline(
+        r#"
+app Plans {
+  state said = "nothing"
+  view {
+    Column {
+      Text("Said {said}")
+      Button("Delete") {
+        let sure = await confirm("Delete this plan?", yes: "Remove", no: "Keep", destructive: true)
+        said = if sure { "yes" } else { "no" }
+      }
+      Button("Share") {
+        said = if await confirm("Share it?", yes: "Go") { "shared" } else { "kept" }
+      }
+    }
+  }
+}
+"#,
+    );
+    h.tap("Delete").unwrap();
+    assert!(h.sees("Delete this plan?"), "{}", h.dump());
+    assert!(!h.rt.busy(), "the person takes as long as they like");
+    h.tap("Keep").unwrap();
+    assert!(h.sees("Said no"), "{}", h.dump());
+    assert!(!h.sees("Delete this plan?"), "{}", h.dump());
+    h.tap("Delete").unwrap();
+    h.tap("Remove").unwrap();
+    assert!(h.sees("Said yes"), "{}", h.dump());
+    h.tap("Share").unwrap();
+    h.tap("Cancel").unwrap();
+    assert!(h.sees("Said kept"), "{}", h.dump());
+}
+
+#[test]
+fn a_sleep_starts_when_its_asked_for_not_at_the_last_tick() {
+    let mut h = inline(
+        r#"use time
+
+app Waits {
+  state said = "nothing"
+  on appear {
+    await time.sleep(60)
+    said = "a minute"
+  }
+  view {
+    Column {
+      Text("Said {said}")
+      Button("Go") {
+        await time.sleep(0.5)
+        said = "done"
+      }
+    }
+  }
+}
+"#,
+    );
+    // The host ticks, then sleeps until the minute is up; a tap comes long
+    // after that tick.
+    h.rt.host_tick(0.0);
+    h.rt.call_ended();
+    std::thread::sleep(std::time::Duration::from_millis(600));
+    h.rt.call_began();
+    h.tap("Go").unwrap();
+    h.rt.call_ended();
+    // Counted from the last tick, as the host counts.
+    h.rt.host_tick(0.65);
+    h.pass(0.0);
+    assert!(h.sees("Said nothing"), "{}", h.dump());
+    h.rt.host_tick(0.6);
+    h.pass(0.0);
+    assert!(h.sees("Said done"), "{}", h.dump());
+}

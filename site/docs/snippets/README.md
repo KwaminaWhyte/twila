@@ -19,14 +19,15 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `themed-app.twl` | `crates/twila-runtime/tests/apps/theme.twl` | `c577a06` | 1-20 |
 | `background-app.twl` | `crates/twila-runtime/tests/apps/bg.twl` | `c577a06` | 1-32 |
 | `file-save.twl` | `crates/twila-runtime/tests/apps/files.twl` | `c577a06` | 13-21 |
-| `file-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 510-518 |
-| `time-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 523-529 |
+| `file-api.twl` | `crates/twila-types/std/core.twl` | `abebebf0` | 553-563 |
+| `time-api.twl` | `crates/twila-types/std/core.twl` | `abebebf0` | 568-574 |
 | `payees-controls.twl` | `crates/twila-runtime/fixtures/viewargs.twl` | `c577a06` | 21-31 |
 | `payees-actions.twl` | `crates/twila-runtime/fixtures/viewargs.twl` | `c577a06` | 34-38 |
 | `native-demo.twl` | `crates/twila-runtime/fixtures/natives.twl` | `1fe045d` | 1-35 |
-| `sound-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1119-1122 |
-| `device-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1139-1178 |
-| `notifications-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1252-1269 |
+| `sound-api.twl` | `crates/twila-types/std/core.twl` | `abebebf0` | 1197-1200 |
+| `device-api.twl` | `crates/twila-types/std/core.twl` | `abebebf0` | 1217-1261 |
+| `picture-api.twl` | `crates/twila-types/std/core.twl` | `abebebf0` | 1266-1282 |
+| `notifications-api.twl` | `crates/twila-types/std/core.twl` | `abebebf0` | 1356-1373 |
 | `bank-app-bindings.twl` | `examples/bank/app/screens/profile.twl` | `70f0598` | 16-17 |
 | `bank-card-bindings.twl` | `examples/bank/app/screens/cards.twl` | `0155d61` | 39-40 |
 | `bank-go-as.twl` | `examples/bank/app/screens/home.twl` | `0155d61` | 61 |
@@ -46,17 +47,17 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `bank-link-signin.twl` | `examples/bank/app/screens/main.twl` | `70f0598` | 7-14 |
 | `bank-link-test.twl` | `examples/bank/app/screens/signin.twl` | `0155d61` | 114-120 |
 | `bank-twila.toml` | `examples/bank/twila.toml` | `0155d61` | 1-5 |
-| `link-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 550-561 |
+| `link-api.twl` | `crates/twila-types/std/core.twl` | `abebebf0` | 595-606 |
 | `bank-animate.twl` | `examples/bank/app/screens/cards.twl` | `0155d61` | 45-50 |
-| `animation-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 795-805 |
-| `animate-api.twl` | `crates/twila-types/std/core.twl` | `4ad8f10a` | 1923-1926 |
-| `transition-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 779-793 |
+| `animation-api.twl` | `crates/twila-types/std/core.twl` | `abebebf0` | 851-861 |
+| `animate-api.twl` | `crates/twila-types/std/core.twl` | `abebebf0` | 2060-2063 |
+| `transition-api.twl` | `crates/twila-types/std/core.twl` | `abebebf0` | 835-849 |
 | `counter-full.twl` | `examples/counter.twl` | `22e2d84` | 3-24 |
 | `bank-uses.twl` | `examples/bank/app/app.twl` | `70f0598` | 17-24 |
 | `bank-model-pub.twl` | `examples/bank/app/model.twl` | `0155d61` | 124-130 |
 | `dodge-play.twl` | `examples/dodge.twl` | `4ad8f10a` | 68-128 |
-| `gesture-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 656-681 |
-| `move-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 906-915 |
+| `gesture-api.twl` | `crates/twila-types/std/core.twl` | `abebebf0` | 701-737 |
+| `move-api.twl` | `crates/twila-types/std/core.twl` | `abebebf0` | 970-979 |
 | `bank-txn-menu.twl` | `examples/bank/app/components.twl` | `70f0598` | 32-54 |
 | `bank-menu-test.twl` | `examples/bank/app/screens/activity.twl` | `0155d61` | 76-82 |
 | `bank-resize-test.twl` | `examples/bank/app/screens/accounts.twl` | `0155d61` | 68-72 |
@@ -152,12 +153,12 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `bank-contacts-test.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 451-461 |
 | `bank-calendar.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 285-293 |
 | `bank-calendar-test.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 463-471 |
-| `widget-root-api.twl` | `crates/twila-types/std/core.twl` | `8a850153` | 1023-1027 |
-| `widget-size-api.twl` | `crates/twila-types/std/core.twl` | `4ad8f10a` | 1609-1623 |
-| `widgets-api.twl` | `crates/twila-types/std/core.twl` | `4ad8f10a` | 1628-1639 |
-| `live-activity-api.twl` | `crates/twila-types/std/core.twl` | `4ad8f10a` | 1641-1659 |
-| `widget-test-api.twl` | `crates/twila-types/std/core.twl` | `4ad8f10a` | 1883-1889 |
-| `bluetooth-api.twl` | `crates/twila-types/std/core.twl` | `4ad8f10a` | 1519-1539 |
+| `widget-root-api.twl` | `crates/twila-types/std/core.twl` | `abebebf0` | 1101-1105 |
+| `widget-size-api.twl` | `crates/twila-types/std/core.twl` | `abebebf0` | 1737-1751 |
+| `widgets-api.twl` | `crates/twila-types/std/core.twl` | `abebebf0` | 1756-1767 |
+| `live-activity-api.twl` | `crates/twila-types/std/core.twl` | `abebebf0` | 1769-1787 |
+| `widget-test-api.twl` | `crates/twila-types/std/core.twl` | `abebebf0` | 2020-2026 |
+| `bluetooth-api.twl` | `crates/twila-types/std/core.twl` | `abebebf0` | 1647-1667 |
 | `bluetooth-found.twl` | `examples/pulse/app/app.twl` | `4ad8f10a` | 48-51 |
 | `bluetooth-strap.twl` | `examples/pulse/app/app.twl` | `4ad8f10a` | 110-129 |
 | `bluetooth-test.twl` | `examples/pulse/app/app.twl` | `4ad8f10a` | 150-167 |
@@ -355,7 +356,7 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/bank-send/test-photo.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 512-526 |
 | `examples/bank-send/stored.lock` | `examples/bank/stored.lock` | `0155d61` | 1-8 |
 | `examples/bank-send/share-receipt.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 280-284 |
-| `examples/bank-send/receipt-card.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 327-341 |
+| `examples/bank-send/receipt-card.twl` | `examples/bank/app/screens/send.twl` | `abebebf0` | 327-340 |
 | `examples/bank-send/test-share.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 472-484 |
 | `examples/bank-cards/cards-tab.twl` | `examples/bank/app/screens/cards.twl` | `0155d61` | 5-29 |
 | `examples/bank-cards/card-detail.twl` | `examples/bank/app/screens/cards.twl` | `162cf5b` | 31-54 |
@@ -496,7 +497,7 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/bank-travel/on-visit.twl` | `examples/bank/app/app.twl` | `0155d61` | 153-163 |
 | `examples/bank-travel/mock.json` | `examples/bank/mocks/bank.json` | `0155d61` | 8 |
 | `examples/bank-travel/profile-row.twl` | `examples/bank/app/screens/profile.twl` | `0155d61` | 25 |
-| `examples/bank-widgets/balance.twl` | `examples/bank/app/widgets.twl` | `0155d61` | 9-27 |
+| `examples/bank-widgets/balance.twl` | `examples/bank/app/widgets.twl` | `abebebf0` | 9-26 |
 | `examples/bank-widgets/transfer.twl` | `examples/bank/app/widgets.twl` | `0155d61` | 29-43 |
 | `examples/bank-widgets/draw-balance.twl` | `examples/bank/app/app.twl` | `0155d61` | 176-181 |
 | `examples/bank-widgets/hide.twl` | `examples/bank/app/screens/home.twl` | `0155d61` | 39-42 |
@@ -505,8 +506,44 @@ To refresh after an example changes: copy the new lines, update the revision and
 | `examples/bank-widgets/live-end.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 219-221 |
 | `examples/bank-widgets/test-balance.twl` | `examples/bank/app/screens/home.twl` | `0155d61` | 262-278 |
 | `examples/bank-widgets/test-transfer.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 556-574 |
-| `location-watch/watch-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 172-182 |
-| `location-watch/region-api.twl` | `crates/twila-types/std/core.twl` | `162cf5b` | 212-231 |
+| `examples/tearaway/layer.twl` | `examples/tearaway/app/model.twl` | `abebebf0` | 33-47 |
+| `examples/tearaway/page.twl` | `examples/tearaway/app/model.twl` | `abebebf0` | 49-56 |
+| `examples/tearaway/drag.twl` | `examples/tearaway/app/screens/main.twl` | `abebebf0` | 198-218 |
+| `examples/tearaway/tear.twl` | `examples/tearaway/app/screens/main.twl` | `abebebf0` | 248-260 |
+| `examples/tearaway/touch.twl` | `examples/tearaway/app/screens/decorate.twl` | `abebebf0` | 222-248 |
+| `examples/tearaway/done.twl` | `examples/tearaway/app/screens/decorate.twl` | `abebebf0` | 208-219 |
+| `examples/tearaway/tape.twl` | `examples/tearaway/app/screens/decorate.twl` | `abebebf0` | 285-288 |
+| `examples/tearaway/pen.twl` | `examples/tearaway/app/screens/decorate.twl` | `abebebf0` | 291-311 |
+| `examples/tearaway/undo.twl` | `examples/tearaway/app/screens/decorate.twl` | `abebebf0` | 113-122 |
+| `examples/tearaway/sticker.twl` | `examples/tearaway/app/screens/makers.twl` | `abebebf0` | 72-77 |
+| `examples/tearaway/cut.twl` | `examples/tearaway/app/screens/makers.twl` | `abebebf0` | 85-98 |
+| `examples/tearaway/redraw.twl` | `examples/tearaway/app/app.twl` | `abebebf0` | 239-246 |
+| `examples/tearaway/month.twl` | `examples/tearaway/app/screens/main.twl` | `abebebf0` | 403-417 |
+| `examples/tearaway/phone.twl` | `examples/tearaway/app/app.twl` | `abebebf0` | 196-217 |
+| `examples/tearaway/widget.twl` | `examples/tearaway/app/widgets.twl` | `abebebf0` | 3-19 |
+| `examples/tearaway/permissions.toml` | `examples/tearaway/twila.toml` | `abebebf0` | 10-13 |
+| `examples/tearaway/test-tear.twl` | `examples/tearaway/app/app.test.twl` | `abebebf0` | 22-34 |
+| `examples/tearaway/test-sticker.twl` | `examples/tearaway/app/app.test.twl` | `abebebf0` | 36-48 |
+| `examples/tearaway/test-phone.twl` | `examples/tearaway/app/app.test.twl` | `abebebf0` | 64-74 |
+| `examples/full/tearaway/twila.toml` | `examples/tearaway/twila.toml` | `abebebf0` | 1-19 |
+| `examples/full/tearaway/app/app.twl` | `examples/tearaway/app/app.twl` | `abebebf0` | 1-286 |
+| `examples/full/tearaway/app/model.twl` | `examples/tearaway/app/model.twl` | `abebebf0` | 1-131 |
+| `examples/full/tearaway/app/dates.twl` | `examples/tearaway/app/dates.twl` | `abebebf0` | 1-87 |
+| `examples/full/tearaway/app/style.twl` | `examples/tearaway/app/style.twl` | `abebebf0` | 1-102 |
+| `examples/full/tearaway/app/weather.twl` | `examples/tearaway/app/weather.twl` | `abebebf0` | 1-108 |
+| `examples/full/tearaway/app/widgets.twl` | `examples/tearaway/app/widgets.twl` | `abebebf0` | 1-42 |
+| `examples/full/tearaway/app/components/page.twl` | `examples/tearaway/app/components/page.twl` | `abebebf0` | 1-173 |
+| `examples/full/tearaway/app/components/controls.twl` | `examples/tearaway/app/components/controls.twl` | `abebebf0` | 1-85 |
+| `examples/full/tearaway/app/screens/main.twl` | `examples/tearaway/app/screens/main.twl` | `abebebf0` | 1-458 |
+| `examples/full/tearaway/app/screens/decorate.twl` | `examples/tearaway/app/screens/decorate.twl` | `abebebf0` | 1-449 |
+| `examples/full/tearaway/app/screens/makers.twl` | `examples/tearaway/app/screens/makers.twl` | `abebebf0` | 1-265 |
+| `examples/full/tearaway/app/screens/customize.twl` | `examples/tearaway/app/screens/customize.twl` | `abebebf0` | 1-300 |
+| `examples/full/tearaway/app/screens/plan.twl` | `examples/tearaway/app/screens/plan.twl` | `abebebf0` | 1-119 |
+| `examples/full/tearaway/app/screens/settings.twl` | `examples/tearaway/app/screens/settings.twl` | `abebebf0` | 1-187 |
+| `examples/full/tearaway/app/app.test.twl` | `examples/tearaway/app/app.test.twl` | `abebebf0` | 1-93 |
+| `examples/full/tearaway/mocks/towns.json` | `examples/tearaway/mocks/towns.json` | `abebebf0` | 1-4 |
+| `location-watch/watch-api.twl` | `crates/twila-types/std/core.twl` | `abebebf0` | 201-211 |
+| `location-watch/region-api.twl` | `crates/twila-types/std/core.twl` | `abebebf0` | 253-272 |
 | `location-watch/reminding.twl` | `examples/bank/app/screens/branches.twl` | `0155d61` | 16-19 |
 | `location-watch/stop-button.twl` | `examples/bank/app/screens/branches.twl` | `0155d61` | 43-50 |
 
@@ -556,6 +593,8 @@ twila test standalone/basics.twl
 ```
 
 Run each file from its own folder: `twila check` given a folder treats every file in it as one program's candidates, and these samples each declare their own `app`. `standalone/colors/colors.twl` (a gradient card, a `.material` chip and a markdown line) has a folder of its own. So does `standalone/fonts/fonts.twl` (theme text tokens in the app's own fonts), which needs an `assets` folder beside it holding `Fraunces.ttf` and `FrauncesBold.ttf` (or `.otf`). No font files ship here: it was checked with two system fonts copied in under those names, and without them `twila check` reports E0132. `standalone/ranges.twl` (ranges as lists) was checked, formatted and tested with a release build of `253156e`. `standalone/images.twl` (web and asset pictures, `description:` and `fit:`) was checked, formatted and tested with a release build of `6a7defa`; it checks without an `assets` folder. `standalone/webview.twl` (a Help screen with a `WebView`) was checked, formatted and tested with a release build of `6a7defa`. `standalone/video.twl` (a web video and a looping asset video) and `standalone/gallery.twl` (a three-column `List` of photos) were checked, formatted and tested with a release build of `e6e1e86`. `standalone/forms.twl` (a sign-in form with `error:`, `mask:`, `autofill:` and `submit:`) was checked, formatted and tested with a release build of `a24210e`. `standalone/accessibility.twl` (`says:`, `hint:` and `role:`, and a test of `spoken()`) was checked with no errors or warnings, formatted and tested with a release build of `9a4ab84`. `standalone/snapshots.twl` (a test that saves the PIN error with `snapshot`) was checked, formatted and tested twice, saving then matching, with a release build of `8c6133f`; the `snapshots` folder the run writes is not kept here. `standalone/map.twl` (two shops on a `Map`, a test that taps a pin and one that hears the pins spoken) was checked with no errors or warnings, formatted and tested with a release build of `775b530`. `standalone/rates/rates.twl` (an `http.client` call with `query:` and `retries:`, a header read from the reply, and an offline test) has a folder of its own with `rates.mocks.json`, whose first entry answers once with a 503 and `Retry-After`; it was checked with no errors or warnings, formatted and tested with a release build of `71a5d5c`, and its retry test fails with `retries: 0`. `standalone/secure.twl` (`secure stored state` with a Face ID or fingerprint unlock, and tests for a pass, a reject, nothing set up and a sign-out) and `standalone/handoffs.twl` (a notifications permission with `on resume`, the clipboard, `Link.open`, `Phone.call`, `Phone.text` and `Store.askForReview`, with `setPermission` and `handedOff()` tests) were each checked with no errors or warnings, formatted and tested with a release build of `9aa2c53`. Removing `on resume` from `handoffs.twl` fails its resume test. `standalone/greeting/greeting.twl` (a translated greeting, a plural, money per language and `device.locale()`) has a folder of its own with `locales/fr.json` and `locales/ar.json`, which `twila i18n extract` started; it was checked with no errors or warnings, formatted and tested with that build, and its French and Arabic tests fail without the `locales` folder. `standalone/tabstack.twl` (two tabs with `Tabs(stacks: true)`, each keeping its own stack, and a button that sets the tab in code before a `go`) was checked with no errors or warnings, formatted and tested with a release build of `3fc26a3`; with `stacks: true` removed, all four of its tests fail. Six samples for realtime, records and release tooling each have a folder of its own and were checked with no errors or warnings, formatted and tested with a release build of `605f8f5`: `standalone/chat/chat.twl` (a WebSocket room with `receive`, `send`, `status` and `device.online()`; its `chat.mocks.json` sends one message, and both tests fail without it), `standalone/outbox/outbox.twl` (a `cache: 300` price list and orders made with `queue: true`, with `outbox.mocks.json`), `standalone/contacts/contacts.twl` (a `stored entity` with an `indexed` field, searched, starred and removed; `stored.lock` is what `twila check` wrote), `standalone/settings/settings.twl` (`env` values from the `twila.toml` beside it, tested in `dev`), `standalone/reports/reports.twl` (`log` and `on crash(report)`; `reports.mocks.json` answers the report's POST, and the crash run on the Crash reports page was made with `twila drive`) and `standalone/flags/flags.twl` (`track`, `on track`, `flags` and tests with `tracked()` and `flags([...])`, with `flags.mocks.json`). Four samples for ADR-032 were each checked with no errors or warnings, formatted and tested from their own empty folders with a release build of `f4f94a2`: `standalone/nearby.twl` (`Location.current`, `on location`, `accuracy` and `distance(to:)`, with `setLocation` and a denied permission in its tests), `standalone/attach.twl` (`Photos.pick`, `files.pick` and `Camera.recordVideo`, with `willPick`), `standalone/tickets.twl` (`Scanner.scan` and `Link.parse`, with `willScan`) and `standalone/voice.twl` (`Audio.record`, `stopRecording`, `play`, `pause`, `resume`, `seek` and `stop`). At that build the camera's stand-in gives a sample photo, so `standalone/device.twl`'s cancelled-photo test now calls `willPick([])` first. Because `snippets/` holds a `twila.toml`, check each sample from a copy in an empty temporary folder. Three samples for ADR-034 and ADR-035 were checked with no errors or warnings, formatted and tested with a release build of `30ab6cc`: `standalone/courier/courier.twl` (`on pushToken`, `on push`, a tapped message's link through `on open`, and `on backgroundRefresh`, with `app.push(...)` and `app.backgroundRefresh()` tests; `courier.mocks.json` answers the token's POST and the parcels, and its `twila.toml` has `[push]` and `[background]`; with `on backgroundRefresh` removed, its refresh test fails), and `standalone/split/split.twl`, which imports the package `standalone/tally` (`lib.twl` and `tips.twl`) from the folder beside it. `split/twila.toml` and `split/twila.lock` are what `twila add tally --path ../tally` wrote. Copy `split` and `tally` side by side into an empty folder and run the commands from `split`. The command output on the Over-the-air updates page came from that copy with `[updates] url = "https://updates.example.com/split"` added; its key pair was made for the page and the private half thrown away. `standalone/club/club.twl` (ADR-033: `Auth.signIn` with Google, Apple and an OpenID Connect provider, `Auth.available`, `Auth.refresh`, a `Credential` in `secure stored state`, and `willSignIn` tests for each outcome) has a folder of its own with the `twila.toml` that names its providers; it was checked with no errors or warnings, formatted and tested (7 passed) from a copy in an empty folder with a release build of `6c2de3f`. The `twila drive willSignIn` output on the Sign-in page came from that copy. Two samples for ADR-036 were checked with no errors or warnings, formatted and tested from copies in empty folders with a release build of `5991af4`: `standalone/cookbook/cookbook.twl` (`Store.products`, `buy`, `entitlements` and `restore`, `on purchase(t)` and a receipt sent to the server, with `willBuy` and `completePurchase` tests; 5 passed), which has a folder of its own with `cookbook.mocks.json` pricing the product and answering the receipt's POST, and `standalone/supper.twl` (`Contacts.pick` into a masked field and `Calendar.add`, with `willPickContact`; 3 passed). With `on purchase(t)` removed, the cookbook's approval test fails. The `twila drive` lines and output on the In-app purchases page came from those copies. Four samples for ADR-040 to ADR-043 were checked with no errors, formatted and tested from copies in empty folders with a release build of `8e13c72`: `standalone/article.twl` (`RichText` with a theme's `text h2` token; 2 passed), `standalone/usage.twl` (a `.line` `Chart` with a picked point, a `.ring` `Progress` and a `QRCode`, with `spoken()` tests; 2 passed), `standalone/help.twl` (`Browser.open` and `Share.file` of a written CSV, with a `handedOff()` test; 1 passed), and `standalone/shop/twila.toml` (`[pay]` and `[pay.gateway]`), which has no program of its own: it was checked beside a copy of `examples/checkout.twl`, whose 6 tests then passed. `standalone/roam.twl` (ADR-045: a home screen `widget` drawn now and planned for tomorrow with `Widgets.update(at:)`, drawn again in `on backgroundRefresh`, cleared with `Widgets.clear()`, and a Live Activity started, updated and ended, with `widget(...)`, `wait(seconds:)` and `liveActivities()` tests) was checked with no errors, formatted and tested (2 passed) from a copy in an empty folder with a release build of `1bf44b6`; without its `at:` line, the first test fails. Four samples for ADR-054 and ADR-055 were checked with no errors, formatted and tested (1 passed each) from copies in an empty folder with a release build of `f005e5cc`: `standalone/loops.twl` (`for i, name in`, `for key, value in` a map and `for _ in`), `standalone/iflet.twl` (`if let .loaded(items) = load` with `else`, and a text pattern), `standalone/signup.twl` (`throw` in a function marked `! SignUpError`, handled with `catch` and a `match`) and `standalone/collections.twl` (`max(by:)`, `min(by:)`, `reduce`, `flatMap`, `unique`, `indexOf`, `toSet` and `Set.toList`, with `expect` on `none` and lists). At the same build `standalone/basics.twl` finds its best score with `max()` in place of `sorted { it }.last`, and still passes.
+
+`standalone/sketch.twl` (a drawing pad and a stamp two fingers turn), `days.twl` (a list that opens at today), `sticker.twl` (the camera and cut-outs) and `agenda.twl` (the phone's calendar) were checked, formatted and tested with a build of `abebebf0`.
 
 ## Tutorial
 

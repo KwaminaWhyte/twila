@@ -1,0 +1,60 @@
+use time
+use files
+
+// Pictures the app makes, its own camera screen, what's in the phone's
+// calendar, and places by name.
+
+app Scrapbook {
+  state page: String? = none
+  state sticker: String? = none
+  state plans: List<CalendarEvent> = []
+  state here = ""
+
+  view {
+    Screen(title: "Scrapbook") {
+      CameraView(front: true, height: 200)
+      Text("Page {page ?? "none"}")
+      Text("Sticker {sticker ?? "none"}")
+      Text("Plans {plans.map { p in "{p.title} {p.starts.format(.time)} {p.place ?? "nowhere"}" }.join(", ")}")
+      Text("In {here}, camera {Camera.available()}")
+      Button("Draw") { page = await Picture.of { Text("Friday the 14th") } }
+      Button("Snap") {
+        if let shot = await Camera.capture() {
+          sticker = await Picture.cutout(shot, border: 0.03)
+          if let s = sticker { sticker = await Picture.crop(s, width: 0.5, radius: 0.5) }
+        }
+      }
+      Button("Clear") {
+        if let s = sticker { await files.delete(s) catch { here = "stuck" } }
+        sticker = none
+      }
+      Button("Plans") {
+        let day = Date(2026, month: 8, day: 14)
+        plans = await Calendar.events(from: day, to: day.addingDays(1))
+      }
+      Button("Where") { here = (await Location.name(of: Location(5.56, longitude: -0.19)))?.city ?? "nowhere" }
+    }
+  }
+}
+
+test "draws, cuts out, reads the calendar and names a place" {
+  let a = launch(Scrapbook(), locale: "en")
+  a.tap("Draw")
+  a.waitFor("Page /pictures/")
+  a.willPick(["cat.jpg"])
+  a.tap("Snap")
+  a.waitFor("Sticker cat.jpg")
+  a.tap("Clear")
+  a.waitFor("Sticker none")
+  let day = Date(2026, month: 8, day: 14)
+  a.addEvent("Swim", starts: day.addingDays(1), ends: day.addingDays(1), place: "Pool")
+  a.addEvent("Dentist", starts: day + time.hours(9), ends: day + time.hours(10), place: "Osu")
+  a.tap("Plans")
+  a.waitFor("Plans Dentist 9:00 AM Osu")
+  a.setPlace(city: "Accra", country: "Ghana")
+  a.tap("Where")
+  a.waitFor("In Accra, camera true")
+  if !a.handedOff().contains("took a photo") {
+    fail("{a.handedOff()}")
+  }
+}

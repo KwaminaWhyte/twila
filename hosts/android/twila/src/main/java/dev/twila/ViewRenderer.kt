@@ -132,6 +132,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         if (b.remaining() < 2 || b.get() != 'K'.code.toByte()) return
         val version = b.get().toInt()
         check(version == 3) { "op buffer version $version, but this host reads 3" }
+        animated = false
         // `animate { }`: the whole update animates. Views that move or
         // resize slide there; new ones fade in.
         if (b.remaining() > 0 && b.get(b.position()) == 9.toByte()) {
@@ -158,6 +159,18 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     "quick" -> android.view.animation.DecelerateInterpolator()
                     else -> android.view.animation.AccelerateDecelerateInterpolator()
                 }
+                animated = true
+                t.addListener(object : android.transition.Transition.TransitionListener {
+                    override fun onTransitionEnd(transition: android.transition.Transition) {
+                        // Unless a later one has taken over.
+                        if (slide === t) sliding.clear()
+                    }
+                    override fun onTransitionStart(transition: android.transition.Transition) {}
+                    override fun onTransitionCancel(transition: android.transition.Transition) {}
+                    override fun onTransitionPause(transition: android.transition.Transition) {}
+                    override fun onTransitionResume(transition: android.transition.Transition) {}
+                })
+                slide = t
                 android.transition.TransitionManager.beginDelayedTransition(host, t)
             }
         }
@@ -205,6 +218,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                             n.view.layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(h))
                         } else if (n.parent != 0) {
                             place(n.view, x, y, w, h, density)
+                            if (n.props["bleed"] == true) bleeding.add(id)
                             if (n.kind == "Image") (n.props["source"] as? String)?.let { loadImage(n, it, w) }
                         } else if (n.kind == "Cell") {
                             // A list row: the RecyclerView gives it its width.
@@ -217,6 +231,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 else -> error("bad op tag")
             }
         }
+        bleedOut()
         // Lists change once all their properties are in.
         if (changedLists.isNotEmpty()) {
             for (n in changedLists) {
@@ -227,22 +242,114 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     n.props["head"] as? String,
                     n.props["sections"] as? String ?: "",
                 )
+                (rv.adapter as TwilaListAdapter).seek(rv)
             }
             changedLists.clear()
         }
         settleStack()
+        statusBar()
         showConfirm()
     }
 
-    /** The leave guard's question (`Screen(confirmLeave:)`), as a dialog:
-     *  its destructive button goes back, anything else stays. */
+    /** Views with `bleed:`, placed at least once, and the room the phone's
+     *  bars take, in pixels. */
+    private val bleeding = LinkedHashSet<Int>()
+    private var edgeTop = 0
+    private var edgeBottom = 0
+
+    fun edges(top: Int, bottom: Int) {
+        if (top == edgeTop && bottom == edgeBottom) return
+        edgeTop = top
+        edgeBottom = bottom
+        bleedOut()
+    }
+
+    /** `bleed: true`: a view that reaches the top or bottom of its screen
+     *  runs on under the phone's bars. The layout doesn't know: what
+     *  scrolls in it keeps clear of them with padding. */
+    private fun bleedOut() {
+        val ids = bleeding.iterator()
+        while (ids.hasNext()) {
+            val n = nodes[ids.next()]
+            if (n == null || n.props["bleed"] != true) { ids.remove(); continue }
+            val p = n.view.layoutParams as? TwilaBox.Params ?: continue
+            // What layout gave it, from its screen's top.
+            val y = p.y + p.bledTop
+            val h = p.height - p.bledTop - p.bledBottom
+            var at = y
+            var up = n.view.parent as? ViewGroup
+            while (up != null && up.tag != SCREEN_TAG) {
+                (up.layoutParams as? TwilaBox.Params)?.let { at += it.y + it.bledTop }
+                up = up.parent as? ViewGroup
+            }
+            val screen = up ?: continue
+            val tall = (screen.layoutParams as? TwilaBox.Params)?.height ?: host.height
+            val top = if (at <= 1) edgeTop else 0
+            val bottom = if (at + h >= tall - 2) edgeBottom else 0
+            // What holds it lets it out.
+            up = n.view.parent as? ViewGroup
+            while (up != null && up.id != android.R.id.content) {
+                up.clipChildren = false
+                up.clipToPadding = false
+                up = up.parent as? ViewGroup
+            }
+            if (top == p.bledTop && bottom == p.bledBottom) continue
+            p.y = y - top
+            p.height = h + top + bottom
+            p.bledTop = top
+            p.bledBottom = bottom
+            (n.view as? TwilaCamera)?.hide(top, bottom)
+            val scroll = n.list ?: if (n.kind == "Scroll") (n.view as? ViewGroup)?.getChildAt(0) as? ViewGroup else null
+            scroll?.apply {
+                clipToPadding = false
+                if (n.list == null) setPadding(paddingLeft, top, paddingRight, bottom)
+            }
+            if (n.list != null) padList(n)
+            n.view.requestLayout()
+        }
+    }
+
+    /** The camera or a dark view runs under the status bar: its icons go
+     *  light to show on it. */
+    var onDarkTop: ((Boolean) -> Unit)? = null
+    private var darkTop = false
+
+    private fun statusBar() {
+        val screen = stack.lastOrNull()?.let { nodes[it]?.view }
+        val dark = bleeding.any { id ->
+            val n = nodes[id] ?: return@any false
+            if (((n.view.layoutParams as? TwilaBox.Params)?.bledTop ?: 0) == 0) return@any false
+            var up: View? = n.view
+            while (up != null && up !== screen) up = up.parent as? View
+            if (up == null) return@any false
+            val c = color(n.props["background"])
+            n.view is TwilaCamera || (c != null && android.graphics.Color.alpha(c) > 128 && android.graphics.Color.luminance(c) < 0.15f)
+        }
+        if (dark == darkTop) return
+        darkTop = dark
+        onDarkTop?.invoke(dark)
+    }
+
+    /** A list's `padding:`, and what `bleed:` adds: rows scroll through it. */
+    private fun padList(n: Node) {
+        val rv = n.list ?: return
+        val p = dp(((n.props["padding"] as? Double) ?: 0.0).toFloat())
+        val over = n.view.layoutParams as? TwilaBox.Params
+        val top = !rv.canScrollVertically(-1)
+        rv.clipToPadding = false
+        rv.setPadding(p, p + (over?.bledTop ?: 0), p, p + (over?.bledBottom ?: 0))
+        if (top && (rv.adapter as? TwilaListAdapter)?.at == null) rv.scrollToPosition(0)
+    }
+
+    /** The leave guard's question (`Screen(confirmLeave:)`), or `confirm(...)`'s,
+     *  as a dialog: its first button goes back (says yes), anything else stays. */
     private fun showConfirm() {
         val app = nodes[rootId] ?: return
         for (id in app.children) {
             val n = nodes[id] ?: continue
             if (n.kind != "Confirm" || n.dialog != null) continue
             val buttons = n.children.mapNotNull { nodes[it] }
-            val go = buttons.firstOrNull { (it.props["style"] as? Tok)?.name == "destructive" }
+            val go = buttons.firstOrNull { (it.props["style"] as? Tok)?.name != "cancel" }
             val stay = buttons.firstOrNull { it !== go }
             val b = android.app.AlertDialog.Builder(context, dialogTheme())
                 .setTitle(n.props["title"] as? String ?: "")
@@ -253,7 +360,9 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             d.setOnDismissListener { if (n.dialog === d) { n.dialog = null; stay?.let { k -> send { TwilaNative.tap(k.id) } } } }
             n.dialog = d
             d.show()
-            d.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(DANGER)
+            if ((go?.props?.get("style") as? Tok)?.name == "destructive") {
+                d.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(DANGER)
+            }
         }
     }
 
@@ -269,6 +378,13 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
 
     /** Views listening for a long press to show their `menu:`. */
     private val menus = mutableSetOf<Int>()
+    /** The update being applied is an `animate { }`. */
+    private var animated = false
+    /** Views the running `animate { }` moves by `offset:`, `rotation:` or `scale:`. */
+    private val sliding = mutableSetOf<Int>()
+    private var slide: android.transition.Transition? = null
+    /** Views whose component hears gestures (`listen`). */
+    private val listening: MutableSet<View> = java.util.Collections.newSetFromMap(java.util.WeakHashMap())
 
     /** A view's `menu:` as a popup by it: its buttons, a destructive one in red. */
     private fun showMenu(p: Node): Boolean {
@@ -303,6 +419,14 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     /** `offset:`, `rotation:` (degrees) and `scale:`, around the centre. */
     private fun moved(n: Node) {
         val v = n.view
+        if (animated) {
+            sliding.add(n.id)
+        } else if (n.id in sliding) {
+            // Put somewhere at once while it's still sliding (it lands a
+            // frame after its time): the slide would have the last word.
+            sliding.clear()
+            android.transition.TransitionManager.endTransitions(host)
+        }
         val at = n.props["offset"] as? Pair<*, *>
         v.translationX = dp(((at?.first as? Double) ?: 0.0).toFloat()).toFloat()
         v.translationY = dp(((at?.second as? Double) ?: 0.0).toFloat()).toFloat()
@@ -310,13 +434,6 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         val k = ((n.props["scale"] as? Double) ?: 1.0).toFloat()
         v.scaleX = k
         v.scaleY = k
-        // Moved past its box, it still shows (iOS boxes don't clip either),
-        // up to the scroll view it's in.
-        var p = v.parent
-        while (p is TwilaBox) {
-            p.clipChildren = false
-            p = p.parent
-        }
     }
 
     /** The gestures a component's `on` handlers hear: one touch listener
@@ -390,14 +507,19 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             v.setOnTouchListener(null)
             v.setOnClickListener(null)
             v.isClickable = false
+            listening.remove(v)
+            if (n.id in menus) heldByListener(v)
             return
         }
+        listening.add(v)
         val d = context.resources.displayMetrics.density
         fun g(kind: Int, a: Float = 0f, b: Float = 0f, c: Float = 0f, e: Float = 0f, f: Float = 0f, h: Float = 0f) =
             send { TwilaNative.gesture(id, kind, a, b, c, e, f, h) }
         // TalkBack's double tap clicks it.
         if ("tap" in has) v.setOnClickListener { send { TwilaNative.tap(id) } }
         val drags = "drag" in has || "dragEnd" in has
+        val pinches = "pinch" in has || "pinchEnd" in has
+        val turns = "rotate" in has || "rotateEnd" in has
         var dragging = false
         var pinching = false
         val detector = android.view.GestureDetector(context, object : android.view.GestureDetector.SimpleOnGestureListener() {
@@ -416,12 +538,16 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             }
             override fun onLongPress(e: android.view.MotionEvent) {
                 if (dragging || pinching) return
-                if ("longPress" in has) {
+                val on = IntArray(2)
+                v.rootView.getLocationOnScreen(on)
+                // A `menu:` inside it, or its own.
+                val held = menuAt(n, e.rawX - on[0], e.rawY - on[1])
+                if (held != null && (held !== n || "longPress" !in has)) {
+                    v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                    showMenu(held)
+                } else if ("longPress" in has) {
                     v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
                     g(2)
-                } else {
-                    // Its `menu:`, if it has one.
-                    showMenu(n)
                 }
             }
             override fun onFling(e1: android.view.MotionEvent?, e2: android.view.MotionEvent, vx: Float, vy: Float): Boolean {
@@ -437,20 +563,72 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             override fun onScaleBegin(s: android.view.ScaleGestureDetector): Boolean {
                 pinching = true
                 scale = 1f
-                return "pinch" in has
+                return pinches
             }
             override fun onScale(s: android.view.ScaleGestureDetector): Boolean {
                 scale *= s.scaleFactor
-                g(6, scale)
+                if ("pinch" in has) g(6, scale)
                 return true
             }
+            override fun onScaleEnd(s: android.view.ScaleGestureDetector) {
+                if ("pinchEnd" in has) g(7, scale)
+            }
         })
+        // Two fingers turning: how far, in degrees, since they went down.
+        var turned = 0f
+        var last = Float.NaN
+        var turnedAt = 0L
+        var spin = 0f
+        var turning = false
+        fun turn(e: android.view.MotionEvent) {
+            val two = e.pointerCount >= 2
+            val angle = if (!two) 0f else Math.toDegrees(
+                kotlin.math.atan2((e.getY(1) - e.getY(0)).toDouble(), (e.getX(1) - e.getX(0)).toDouble()),
+            ).toFloat()
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_POINTER_DOWN -> if (e.pointerCount == 2) {
+                    turned = 0f
+                    spin = 0f
+                    last = angle
+                    turnedAt = e.eventTime
+                    turning = false
+                }
+                android.view.MotionEvent.ACTION_MOVE -> if (two && !last.isNaN()) {
+                    // The short way round, past half a turn too.
+                    val step = ((angle - last + 540f) % 360f) - 180f
+                    last = angle
+                    turned += step
+                    spin = step * 1000f / (e.eventTime - turnedAt).coerceAtLeast(1)
+                    turnedAt = e.eventTime
+                    if (kotlin.math.abs(turned) > 2f) { turning = true; pinching = true }
+                    if (turning && "rotate" in has) g(8, turned, spin)
+                }
+                android.view.MotionEvent.ACTION_POINTER_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                    // A finger is left: that's the end of it.
+                    if (turning && "rotateEnd" in has) g(9, turned, spin)
+                    turning = false
+                    last = Float.NaN
+                }
+            }
+        }
         val slop = android.view.ViewConfiguration.get(context).scaledTouchSlop
         var x0 = 0f
         var y0 = 0f
         var tracker: android.view.VelocityTracker? = null
         v.setOnTouchListener { _, e ->
-            pinch.onTouchEvent(e)
+            if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) pinching = false
+            if (pinches || turns) {
+                if (e.actionMasked == android.view.MotionEvent.ACTION_POINTER_DOWN) {
+                    v.parent?.requestDisallowInterceptTouchEvent(true)
+                }
+                // As its parent sees the fingers: the view may be growing or
+                // turning under them.
+                val still = android.view.MotionEvent.obtain(e)
+                still.transform(v.matrix)
+                pinch.onTouchEvent(still)
+                if (turns) turn(still)
+                still.recycle()
+            }
             detector.onTouchEvent(e)
             if (drags) {
                 when (e.actionMasked) {
@@ -458,7 +636,6 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                         x0 = e.rawX
                         y0 = e.rawY
                         dragging = false
-                        pinching = false
                         tracker?.recycle()
                         tracker = android.view.VelocityTracker.obtain().also { it.addMovement(e) }
                     }
@@ -536,6 +713,16 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     }
 
     private fun rest(n: Node): Float = if (n.expanded) 0f else lift(n)
+
+    /** The keyboard came: a sheet showing its lower part goes up, or the
+     *  keyboard would cover it. */
+    fun keyboardUp() {
+        val n = stack.lastOrNull()?.let { nodes[it] } ?: return
+        if (n.expanded || lift(n) <= 0f) return
+        n.expanded = true
+        n.view.animate().translationY(0f).setDuration(250)
+            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+    }
 
     /** The screen asks before the person leaves it (`Screen(confirmLeave:)`). */
     private fun guarded(n: Node): Boolean =
@@ -1090,6 +1277,17 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 b.setPadding(0, 0, 0, 0)
                 b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                 b.setTextColor(INK)
+                // The app's colour when on, as on iOS.
+                fun states(on: Int, off: Int) = android.content.res.ColorStateList(
+                    arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(on, off),
+                )
+                if (b is Switch) {
+                    b.thumbTintList = states(PRIMARY, 0xFFECECEC.toInt())
+                    // The platform draws the track at a third of its tint.
+                    b.trackTintList = states(PRIMARY, MUTED)
+                } else {
+                    b.buttonTintList = states(PRIMARY, MUTED)
+                }
                 val n = Node(id, kind, b, null)
                 b.setOnCheckedChangeListener { _, on ->
                     if (!n.updating) send { TwilaNative.changeBool(id, on) }
@@ -1197,6 +1395,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 Node(id, kind, chart, null)
             }
             "QRCode" -> Node(id, kind, TwilaQR(c), null)
+            "Path" -> Node(id, kind, TwilaPath(c), null)
+            "CameraView" -> Node(id, kind, TwilaCamera(c), null)
             "Spinner" -> {
                 val row = LinearLayout(c).apply {
                     orientation = LinearLayout.HORIZONTAL
@@ -1391,19 +1591,27 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         // the picture (a logo's clear parts stay clear).
         (n.view as? TwilaImage)?.placeholder = n.props["background"] == null
         val fill = color(n.props["background"])
-            ?: if (n.kind == "Image" && (n.view as? TwilaImage)?.loaded != true) SURFACE else null
+            ?: if (n.kind == "Image" && (n.view as? TwilaImage)?.loaded != true) SURFACE
+            else if (n.view is TwilaCamera) Color.BLACK else null
         val r = (n.props["radius"] as? Double)?.toFloat()
         val line = color(n.props["border"])
         val grad = gradient(n.props["background"])
+        val depth = ((n.props["shadow"] as? Double) ?: 0.0).toFloat()
+        // `radius:` cuts what's inside at its corners, unless it has a shadow.
+        if (n.view is TwilaBox || n.view is TwilaCamera) n.view.clipToOutline = r != null && r > 0f && depth <= 0f
+        (n.view as? TwilaImage)?.depth = if (n.props["background"] == null && r == null) depth * density else 0f
         n.view.background = when {
-            grad == null && r == null && line == null -> fill?.let { android.graphics.drawable.ColorDrawable(it) }
-            else -> GradientDrawable().apply {
+            grad == null && r == null && line == null && depth <= 0f -> fill?.let { android.graphics.drawable.ColorDrawable(it) }
+            else -> BoxDrawable(density, depth, grad != null || fill != null).apply {
                 cornerRadius = (r ?: 0f) * density
                 if (grad != null) {
                     orientation = grad.first
                     colors = grad.second
                 } else setColor(fill ?: Color.TRANSPARENT)
-                if (line != null) setStroke(dp(1f), line)
+                if (line != null) {
+                    if (n.props["dashed"] == true) setStroke(dp(1f), line, 5f * density, 4f * density)
+                    else setStroke(dp(1f), line)
+                }
             }
         }
     }
@@ -1455,8 +1663,9 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         n.native?.let { if (name !in LAYOUT) { it.set(name, value); return } }
         when (name) {
             "says", "hint", "role" -> return
-            "background", "radius", "border" -> { box(n); return }
+            "background", "radius", "border", "shadow", "dashed" -> { box(n); return }
             "padding" -> {
+                if (n.kind == "List") { padList(n); return }
                 // Containers place children inside their padding already;
                 // a leaf draws its content inset by it.
                 if (n.slot == null && n.kind != "Button" && n.kind != "TextField" && n.kind != "TextArea") {
@@ -1465,10 +1674,16 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 }
                 return
             }
-            "gap", "grow", "width", "height", "align", "justify", "transition", "shared",
+            // A list spaces its own rows (below).
+            "gap" -> if (n.kind != "List") return
+            "grow", "width", "height", "align", "justify", "transition", "shared",
             "minWidth", "maxWidth", "minHeight", "maxHeight", "aspectRatio", "place", "wrap" -> return // layout
             // Animatable: inside `animate { }` they move there.
-            "opacity" -> { v.alpha = opacity(n); return }
+            "opacity" -> {
+                if (v is TwilaImage) v.solid = opacity(n)
+                v.alpha = opacity(n)
+                return
+            }
             "scale", "rotation", "offset" -> { moved(n); return }
             "gestures" -> {
                 listen(n, (value as? String ?: "").split(" ").filter { it.isNotEmpty() }.toSet())
@@ -1487,7 +1702,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                         t.maxLines = if (k > 0) k else Int.MAX_VALUE
                         t.ellipsize = if (k > 0) android.text.TextUtils.TruncateAt.END else null
                     }
-                    "style", "color", "fontSize", "fontWeight", "italic", "fontFamily" -> textStyle(n)
+                    "style", "color", "fontSize", "fontWeight", "italic", "fontFamily", "tracking" -> textStyle(n)
                     "strike" -> t.paintFlags = if (value == true)
                         t.paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
                     else t.paintFlags and android.graphics.Paint.STRIKE_THRU_TEXT_FLAG.inv()
@@ -1673,7 +1888,23 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     "color" -> q.tint = color(value) ?: android.graphics.Color.BLACK
                 }
             }
+            "CameraView" -> if (name == "front") (v as TwilaCamera).front = value == true
+            "Path" -> (v as TwilaPath).let { p ->
+                when (name) {
+                    "d" -> p.commands = value as? String ?: ""
+                    "thickness" -> p.thickness = ((value as? Double) ?: 2.0).toFloat()
+                    "color" -> p.tint = color(value) ?: INK
+                    "fill" -> p.fill = color(value)
+                }
+            }
             "List" -> when (name) {
+                "at" -> {
+                    val rows = n.list!!.adapter as TwilaListAdapter
+                    if (rows.at == null) n.list!!.addOnScrollListener(rows.follow)
+                    rows.at = (value as? Double)?.toInt()
+                    if (rows.at == null) n.list!!.removeOnScrollListener(rows.follow)
+                    changedLists.add(n)
+                }
                 "count", "head", "sections" -> changedLists.add(n)
                 "columns", "gap" -> {
                     val rv = n.list!!
@@ -1920,6 +2151,9 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         // A font file has one face: bold and italic are made up, as measured.
         t.paint.isFakeBoldText = family.isNotEmpty() && bold
         t.paint.textSkewX = if (family.isNotEmpty() && italic) -0.25f else 0f
+        // `tracking:` is in points; Android counts in the text's own size.
+        val room = ((n.props["tracking"] as? Double) ?: 0.0).toFloat()
+        t.letterSpacing = if (room == 0f) 0f else room * density / t.textSize
         t.setTextColor(color(n.props["color"]) ?: color(n.props["style"]) ?: builtColor)
     }
 
@@ -2155,6 +2389,38 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         }, cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH), cal.get(java.util.Calendar.DAY_OF_MONTH)).show()
     }
 
+    /** Listening for a long press takes every touch, so a tap or a drag
+     *  would never reach the component round a view with `menu:`. Where one
+     *  listens, it hears the touch, and opens the menu when it's held. */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private fun heldByListener(v: View) {
+        v.setOnTouchListener { _, e ->
+            if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+                var up = v.parent as? View
+                while (up != null && up !in listening) up = up.parent as? View
+                if (up != null) {
+                    v.isLongClickable = false
+                    // TalkBack's own long press still works.
+                    v.post { v.isLongClickable = true }
+                }
+            }
+            false
+        }
+    }
+
+    /** The innermost view with a `menu:` at a point in `n`. */
+    private fun menuAt(n: Node, x: Float, y: Float): Node? {
+        for (id in n.children.reversed()) {
+            val c = nodes[id] ?: continue
+            if (c.kind == "ContextMenu" || !c.view.isShown) continue
+            val at = android.graphics.Rect()
+            if (c.view.getGlobalVisibleRect(at) && at.contains(x.toInt(), y.toInt())) {
+                menuAt(c, x, y)?.let { return it }
+            }
+        }
+        return n.takeIf { it.id in menus }
+    }
+
     /** A menu's buttons, as a native popup; picking one taps it. */
     private fun menu(n: Node) {
         val popup = android.widget.PopupMenu(themed(), n.view)
@@ -2328,7 +2594,10 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             // `menu:`: a popup of its buttons on a long press.
             p.children.add(index.coerceAtMost(p.children.size), child)
             c.parent = parent
-            if (menus.add(parent)) p.view.setOnLongClickListener { showMenu(p) }
+            if (menus.add(parent)) {
+                p.view.setOnLongClickListener { showMenu(p) }
+                heldByListener(p.view)
+            }
             return
         }
         if (c.kind == "Sheet" || p.kind == "Menu") {
@@ -2522,7 +2791,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         }
 
         /** Props the renderer places and paints itself, even for a native view. */
-        private val LAYOUT = setOf("background", "radius", "border", "padding", "gap", "grow", "width", "height", "align", "justify")
+        private val LAYOUT = setOf("background", "radius", "border", "shadow", "dashed", "padding", "gap", "grow", "width", "height", "align", "justify")
 
         var dark = false
             private set
@@ -2807,8 +3076,20 @@ internal class TwilaImage(context: android.content.Context) : ImageView(context)
         context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f,
     ) == 0f
 
+    /** Its `opacity:`, which it comes back to after a pulse or a fade. */
+    var solid = 1f
+    /** Its picture is on the way. */
+    var waiting = false
+        private set
+
+    /** Done fading in. */
+    fun settle() {
+        if (loaded) { animate().cancel(); alpha = solid }
+    }
+
     fun loading() {
         loaded = false
+        waiting = true
         surface(true)
         setImageDrawable(null)
         if (!still()) pulse.start()
@@ -2831,24 +3112,65 @@ internal class TwilaImage(context: android.content.Context) : ImageView(context)
 
     fun show(b: android.graphics.Bitmap, fade: Boolean) {
         loaded = true
+        waiting = false
         surface(false)
         pulse.cancel()
-        alpha = 1f
+        alpha = solid
         scaleType = mode()
         setImageBitmap(b)
-        if (fade && !still()) { alpha = 0f; animate().alpha(1f).setDuration(200).start() }
+        if (fade && !still()) { alpha = 0f; animate().alpha(solid).setDuration(200).start() }
     }
 
     fun failed() {
         loaded = false
+        waiting = false
         surface(true)
         pulse.cancel()
-        alpha = 1f
+        alpha = solid
         scaleType = ScaleType.CENTER
         setImageDrawable(IconDrawable(ViewRenderer.MUTED).apply {
             name = "photo"
             size = (28 * resources.displayMetrics.density).toInt()
         })
+    }
+
+    /** `shadow:` in pixels, for a picture with no box of its own: it casts
+     *  its own shape (a sticker's), as a layer's does on iOS. */
+    var depth = 0f
+        set(v) { if (v != field) { field = v; cast = null; invalidate() } }
+    private var cast: android.graphics.Bitmap? = null
+    private var castOf: Any? = null
+    private val castAt = IntArray(2)
+    private var castScale = 1f
+    private val shade = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
+        .apply { color = android.graphics.Color.argb(46, 0, 0, 0) }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        val b = (drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
+        if (depth > 0f && fit != "cover" && b != null && loaded) {
+            val m = FloatArray(9).also { imageMatrix.getValues(it) }
+            val shown = m[android.graphics.Matrix.MSCALE_X]
+            if (cast == null || castOf !== b) {
+                // Blurred small: nobody sees the pixels of a shadow.
+                castScale = minOf(1f, 256f / maxOf(b.width, b.height))
+                val small = android.graphics.Bitmap.createScaledBitmap(
+                    b, maxOf(1, (b.width * castScale).toInt()), maxOf(1, (b.height * castScale).toInt()), true,
+                )
+                val soft = (depth * 1.5f / shown * castScale).coerceAtLeast(0.5f)
+                val blur = android.graphics.Paint().apply {
+                    maskFilter = android.graphics.BlurMaskFilter(soft, android.graphics.BlurMaskFilter.Blur.NORMAL)
+                }
+                cast = small.extractAlpha(blur, castAt)
+                castOf = b
+            }
+            canvas.save()
+            canvas.translate(paddingLeft.toFloat(), paddingTop + depth)
+            canvas.concat(imageMatrix)
+            canvas.scale(1 / castScale, 1 / castScale)
+            cast?.let { canvas.drawBitmap(it, castAt[0].toFloat(), castAt[1].toFloat(), shade) }
+            canvas.restore()
+        }
+        super.onDraw(canvas)
     }
 
     override fun onDetachedFromWindow() { pulse.cancel(); super.onDetachedFromWindow() }

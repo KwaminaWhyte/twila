@@ -1,0 +1,85 @@
+// The round buttons, pills and bars every screen shares.
+
+// A button that's a picture: `says` is its name.
+pub component IconButton(icon: String, label: String, act: fn() async, live: Bool = true, size: Float = 44, tone: Color = .text) {
+  on tap {
+    if live {
+      await act()
+    }
+  }
+  view {
+    Column(width: size, height: size, align: .center, justify: .center, says: label, role: .button, opacity: if live { 1 } else { 0.28 }) {
+      Icon(icon, size: 20, color: tone)
+    }
+  }
+}
+
+// Buttons that float over the screen together.
+pub component Pill(content: fn() -> View) {
+  view {
+    Row(background: .raised, radius: 24, shadow: 5, padding: 2, align: .center) {
+      content()
+    }
+  }
+}
+
+pub component BigButton(label: String, act: fn() async, enabled: Bool = true) {
+  state busy = false
+  on tap {
+    if enabled && !busy {
+      busy = true
+      await act()
+      busy = false
+    }
+  }
+  view {
+    Column(height: 52, radius: 14, background: .strong, align: .center, justify: .center, says: label, role: .button, opacity: if enabled && !busy { 1 } else { 0.4 }) {
+      Text(label, color: .onStrong, style: .action)
+    }
+  }
+}
+
+// One of a few to choose from; the chosen one is ringed.
+pub component Choice(label: String, chosen: Bool, act: fn(), width: Float = 72, height: Float = 56, content: fn() -> View) {
+  on tap { act() }
+  view {
+    Column(width: width, height: height, align: .center, justify: .center, radius: 12, background: .well, border: if chosen { .text } else { .well }, says: if chosen { "{label}, chosen" } else { label }, role: .button) {
+      content()
+    }
+  }
+}
+
+pub component Dot(colour: Color, label: String, chosen: Bool, act: fn()) {
+  on tap { act() }
+  view {
+    Stack(width: 44, height: 44, says: if chosen { "{label}, chosen" } else { label }, role: .button) {
+      Column(width: 36, height: 36, radius: 18, border: if chosen { .text } else { .background }, place: .center) {}
+      Column(width: 28, height: 28, radius: 14, background: colour, border: .line, place: .center) {}
+    }
+  }
+}
+
+// Tabs in a pill: the editor's Words, Stickers, Tape, Draw.
+pub component Segments(labels: List<String>, chosen: Int, pick: fn(Int)) {
+  view {
+    Row(background: .raised, radius: 20, shadow: 3, padding: 4, gap: 2) {
+      for i, l in labels {
+        Segment(label: l, live: i == chosen, act: { pick(i) })
+      }
+    }
+  }
+}
+
+component Segment(label: String, live: Bool, act: fn()) {
+  on tap { act() }
+  view {
+    Column(height: 36, padding: 10, justify: .center, align: .center, radius: 16, background: if live { .well } else { .raised }, says: if live { "{label}, chosen" } else { label }, role: .button) {
+      Text(label, style: .label, color: if live { .text } else { .muted })
+    }
+  }
+}
+
+// Room of a fixed size; a `Spacer` takes what's left.
+pub component Gap(height: Float) {
+  view { Column(height: height) {} }
+}

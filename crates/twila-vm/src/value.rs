@@ -437,6 +437,46 @@ pub fn date_parts(t: f64) -> (i64, i64, i64, i64, i64, i64, i64) {
     (y, m, d, rem / 3600, rem / 60 % 60, rem % 60, weekday)
 }
 
+/// Days from 1970-01-01 to a date, `m` from 1 to 12 ([`civil`] the other
+/// way); `d` may run past the month.
+fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y.rem_euclid(400);
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5;
+    era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy + d - 1 - 719_468
+}
+
+/// `Date(year, month:, day:, hour:, minute:)` in local time: what's past
+/// the end carries over (month 13 is January, day 0 the day before the 1st).
+pub fn date_from(y: i64, m: i64, d: i64, h: i64, mi: i64) -> f64 {
+    // Far outside any calendar: as near as whole seconds can say.
+    let y = y.clamp(-200_000, 200_000);
+    let cap = |n: i64| n.clamp(-1_000_000_000, 1_000_000_000);
+    let months = y * 12 + cap(m) - 1;
+    let days = days_from_civil(months.div_euclid(12), months.rem_euclid(12) + 1, cap(d));
+    let local = days * 86_400 + cap(h) * 3600 + cap(mi) * 60;
+    (local - UTC_OFFSET.load(std::sync::atomic::Ordering::Relaxed)) as f64
+}
+
+/// `date.addingMonths(n)`: the same day and time, or the month's last day.
+pub fn add_months(t: f64, n: i64) -> f64 {
+    let (y, m, d, h, mi, ..) = date_parts(t);
+    let first = date_from(y, m.saturating_add(n), 1, 0, 0);
+    let (ny, nm, ..) = date_parts(first);
+    let last = date_parts(date_from(ny, nm + 1, 0, 0, 0)).2;
+    // Seconds and parts of one stay.
+    date_from(ny, nm, d.min(last), h, mi) + t.rem_euclid(60.0)
+}
+
+/// The ISO 8601 week: the one its Thursday is in, counted in that year.
+pub fn iso_week(t: f64) -> i64 {
+    let (y, m, d, .., weekday) = date_parts(t);
+    let thursday = days_from_civil(y, m, d) + 4 - weekday;
+    let (ty, ..) = civil(thursday);
+    (thursday - days_from_civil(ty, 1, 1)) / 7 + 1
+}
+
 /// `text` percent-encoded for a web address: letters, digits and `-._~`
 /// stay as they are, every other byte of its UTF-8 is `%XX`
 /// (`s.urlEncoded()`, and `http`'s `query:`).

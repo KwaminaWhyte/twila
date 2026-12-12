@@ -1,0 +1,187 @@
+// Where the weather is for, the phone's calendar, the page's look, and the
+// example plans.
+
+use time
+use "../model" { Event, Town }
+use "../dates" { today }
+use "../weather" { Hit, towns }
+use "./customize" { Customize }
+
+pub screen Settings {
+  view {
+    Screen(title: "Settings", presentation: .modal) {
+      Scroll {
+        Column(gap: 26, padding: 18) {
+          Group(title: "Weather") { TownPicker() }
+          Group(title: "Page") {
+            Button("Paper, lettering, colour and layout") { go Customize() }
+          }
+          Group(title: "Phone calendar") { PhoneCalendar() }
+          Group(title: "Examples") { Examples() }
+          Text("Weather by Open-Meteo.com. Sunrise and sunset are worked out on your phone. Your pages and plans stay on it too.", color: .muted, style: .label)
+        }
+      }
+    }
+  }
+}
+
+component Group(title: String, content: fn() -> View) {
+  view {
+    Column(gap: 10) {
+      Text(title, style: .wordSerif, role: .header)
+      content()
+    }
+  }
+}
+
+pub component TownPicker {
+  state query = ""
+  state hits: List<Hit> = []
+  state looking = false
+  state said: String? = none
+
+  view {
+    Column(gap: 10) {
+      if let t = app.town {
+        Row(gap: 8, align: .center) {
+          Icon("mappin", size: 18, color: .muted)
+          Text(t.name, style: .plan, grow: 1)
+          if app.skyLoading { Spinner() }
+        }
+      } else {
+        Text("Pick your town for its weather, sunrise and sunset.", color: .muted)
+      }
+      TextField("Search for a town", text: $query)
+      if looking { Skeleton(lines: 2) }
+      for h in hits {
+        HitRow(hit: h, act: { await choose(h.town) })
+      }
+      if let s = said {
+        Text(s, color: .muted, style: .label)
+      }
+      Button("Use where I am") { await here() }
+    }
+  }
+
+  on change(query) {
+    said = none
+    if query.trim().count < 2 {
+      hits = []
+      return
+    }
+    await time.sleep(0.35)
+    looking = true
+    let found = await towns(query.trim()) catch e {
+      looking = false
+      said = e.message
+      return
+    }
+    looking = false
+    hits = found
+    said = if found.isEmpty { "No town called {query.trim()}. Check the spelling, or try one nearby." } else { none }
+  }
+
+  fn choose(t: Town) async {
+    Phone.hideKeyboard()
+    query = ""
+    hits = []
+    await app.moveTo(t)
+    said = app.skyError
+  }
+
+  fn here() async {
+    looking = true
+    let at = await Location.current(precise: false)
+    if let l = at {
+      let place = await Location.name(of: l)
+      looking = false
+      await choose(Town(name: place?.city ?? place?.region ?? "Here", latitude: l.latitude, longitude: l.longitude))
+    } else {
+      looking = false
+      said = if await Permissions.status(.location) == .denied { "Location is off for Tearaway. Search for your town, or allow it in Settings." } else { "Your phone couldn't find where it is. Search for your town instead." }
+    }
+  }
+}
+
+component HitRow(hit: Hit, act: fn() async) {
+  on tap { await act() }
+  view {
+    Column(padding: 10, radius: 10, background: .well, gap: 2, says: "{hit.town.name}, {hit.area}", role: .button) {
+      Text(hit.town.name, style: .plan)
+      Text(hit.area, color: .muted, style: .label)
+    }
+  }
+}
+
+component PhoneCalendar {
+  view {
+    Column(gap: 8) {
+      Toggle("Show my phone's plans", on: $app.phonePlansOn)
+      Text("They're only read, never changed.", color: .muted, style: .label)
+    }
+  }
+  on change(app.phonePlansOn) {
+    if !app.phonePlansOn {
+      app.phonePlans = [:]
+      return
+    }
+    if !(await Permissions.ask(.calendar)) {
+      app.phonePlansOn = false
+      toast("Calendars are off for Tearaway. Turn them on in your phone's Settings.")
+      return
+    }
+    await app.readPhone()
+    app.drawWidgets()
+  }
+}
+
+component Examples {
+  derived examples = Event.filter { it.example }.count
+  view {
+    Column(gap: 8) {
+      if examples > 0 {
+        Button("Remove the example plans") {
+          Event.removeWhere { it.example }
+          app.drawWidgets()
+        }
+      } else {
+        Button("Fill a month with example plans") { fill() }
+      }
+      Text("Made-up plans, to see how a busy month looks. Yours aren't touched.", color: .muted, style: .label)
+    }
+  }
+
+  fn fill() {
+    let t = today()
+    let runs = Event(day: t - 14, title: "Morning run", starts: 450, ends: 495, tint: 0, repeats: .weekly, example: true)
+    Event.insert(runs)
+    for x in samples {
+      for k in 0..<3 {
+        Event.insert(Event(day: t + x.day + k * 11, title: x.title, place: x.place, allDay: x.allDay, starts: x.starts, ends: x.ends, tint: x.tint, example: true))
+      }
+    }
+    app.drawWidgets()
+    toast("Example plans added")
+  }
+}
+
+type Sample {
+  day: Int
+  title: String
+  place: String = ""
+  allDay: Bool = false
+  starts: Int = 0
+  ends: Int = 0
+  tint: Int = 0
+}
+
+let samples = [
+  Sample(day: 0, title: "Team stand-up", place: "Online", starts: 570, ends: 600, tint: 3),
+  Sample(day: 0, title: "Coffee with Esi", starts: 1050, ends: 1110, tint: 1),
+  Sample(day: 1, title: "Design review", place: "Studio B", starts: 900, ends: 960, tint: 2),
+  Sample(day: 2, title: "Haircut", place: "Salon Lina", starts: 660, ends: 705, tint: 3),
+  Sample(day: 2, title: "Groceries", starts: 1050, ends: 1110, tint: 4),
+  Sample(day: 4, title: "Kofi's birthday", allDay: true, tint: 5),
+  Sample(day: 5, title: "Yoga class", place: "Studio North", starts: 480, ends: 540, tint: 0),
+  Sample(day: 7, title: "Book club", place: "Library café", starts: 1110, ends: 1200, tint: 2),
+]

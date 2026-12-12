@@ -3,7 +3,7 @@ import UIKit
 /// A Twila `List` as a `UICollectionView` (docs/03 §3). Showing a row calls
 /// Rust synchronously, so the cell is filled before the frame is drawn: rows
 /// never show up blank. A reused cell is patched, not rebuilt.
-final class TwilaList: UICollectionView, UICollectionViewDataSource {
+final class TwilaList: UICollectionView, UICollectionViewDataSource, UICollectionViewDelegate {
     final class Cell: UICollectionViewCell {
         /// The Twila cell this shows, or -1.
         var twila = -1
@@ -36,6 +36,8 @@ final class TwilaList: UICollectionView, UICollectionViewDataSource {
     /// `columns:` and `gap:`: a grid of rows, `gap` points apart.
     private var columns = 1
     private var gap: CGFloat = 0
+    /// `padding:`: round the rows, which scroll through it to the edge.
+    private var pad: CGFloat = 0
 
     /// Row `path` as the item's index in the whole list.
     private func flat(_ path: IndexPath) -> Int {
@@ -62,6 +64,7 @@ final class TwilaList: UICollectionView, UICollectionViewDataSource {
         collectionViewLayout = layout(headers: false)
         backgroundColor = .clear
         dataSource = self
+        delegate = self
         keyboardDismissMode = .interactive
         register(Cell.self, forCellWithReuseIdentifier: "cell")
         // UIKit won't take a registration made while it asks for a view.
@@ -84,12 +87,18 @@ final class TwilaList: UICollectionView, UICollectionViewDataSource {
             guard let self else { return nil }
             return self.swipeActions(self.flat(path))
         }
-        return UICollectionViewCompositionalLayout.list(using: config)
+        let pad = self.pad
+        guard pad > 0 else { return UICollectionViewCompositionalLayout.list(using: config) }
+        return UICollectionViewCompositionalLayout { _, around in
+            let section = NSCollectionLayoutSection.list(using: config, layoutEnvironment: around)
+            section.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: pad, bottom: 0, trailing: pad)
+            return section
+        }
     }
 
     /// `List(columns:)`: rows side by side, each as tall as it lays out.
     private func grid(headers: Bool) -> UICollectionViewLayout {
-        let columns = self.columns, gap = self.gap
+        let columns = self.columns, gap = self.gap, pad = self.pad
         return UICollectionViewCompositionalLayout { _, _ in
             let item = NSCollectionLayoutItem(layoutSize: NSCollectionLayoutSize(
                 widthDimension: .fractionalWidth(1 / CGFloat(columns)), heightDimension: .estimated(120)))
@@ -99,6 +108,7 @@ final class TwilaList: UICollectionView, UICollectionViewDataSource {
             group.interItemSpacing = .fixed(gap)
             let section = NSCollectionLayoutSection(group: group)
             section.interGroupSpacing = gap
+            section.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: pad, bottom: 0, trailing: pad)
             if headers {
                 let h = NSCollectionLayoutBoundarySupplementaryItem(
                     layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .estimated(30)),
@@ -167,6 +177,76 @@ final class TwilaList: UICollectionView, UICollectionViewDataSource {
 
     func refreshed() { refreshControl?.endRefreshing() }
 
+    /// `at: $row`: the first row showing. Set by the app it scrolls there;
+    /// the person scrolling tells the app.
+    var at: Int? {
+        didSet {
+            guard let at, at != told else { return }
+            told = at
+            goal = at
+            settle = 0
+            setNeedsLayout()
+        }
+    }
+    /// The row the app knows is first.
+    private var told = -1
+    /// A row to scroll to once it's laid out. Rows above it are guesses
+    /// until they show, so it takes a few passes to land.
+    private var goal: Int?
+    private var settle = 0
+
+    private func seek() {
+        guard let i = goal, count > 0, bounds.height > 0 else { return }
+        let path = path(of: min(max(i, 0), count - 1))
+        guard let a = layoutAttributesForItem(at: path) else { return }
+        let most = max(-adjustedContentInset.top, contentSize.height - bounds.height + adjustedContentInset.bottom)
+        let y = min(a.frame.minY - adjustedContentInset.top, most)
+        settle += 1
+        if abs(contentOffset.y - y) < 1 || settle > 12 {
+            goal = nil
+            return
+        }
+        // Near enough to see where it's going, it slides there.
+        if settle == 1, window != nil, layoutPasses > 2, abs(contentOffset.y - y) < bounds.height * 3,
+           !UIAccessibility.isReduceMotionEnabled {
+            goal = nil
+            sliding = true
+            setContentOffset(CGPoint(x: 0, y: y), animated: true)
+        } else {
+            contentOffset.y = y
+            setNeedsLayout()
+        }
+    }
+    private var layoutPasses = 0
+    /// Scrolling by itself to where the app said: rows on the way aren't told.
+    private var sliding = false
+
+    func scrollViewDidEndScrollingAnimation(_: UIScrollView) {
+        sliding = false
+        // Rows measured on the way moved it: land on it.
+        goal = told
+        settle = 1
+        setNeedsLayout()
+    }
+
+    private func tellFirst() {
+        guard at != nil, goal == nil, !sliding, isTracking || isDecelerating || isDragging else { return }
+        let top = contentOffset.y + adjustedContentInset.top + 1
+        guard let first = indexPathsForVisibleItems.filter({
+            (layoutAttributesForItem(at: $0)?.frame.maxY ?? 0) > top
+        }).min() else { return }
+        let i = flat(first)
+        guard i != told else { return }
+        told = i
+        let list = self.list
+        // Not while UIKit lays out: the rows may change.
+        DispatchQueue.main.async { [weak self] in
+            // Only the newest row is told, so an old one can't pull it back.
+            guard let self, self.told == i else { return }
+            self.renderer.send { TwilaNative.changeNumber(list, Double(i)) }
+        }
+    }
+
     /// `more:` (ADR-041): showing one of the last rows asks Rust for the
     /// next page; Rust runs it once at a time.
     var loadsMore = false
@@ -233,9 +313,15 @@ final class TwilaList: UICollectionView, UICollectionViewDataSource {
         let newSections = n.props["sections"] as? String ?? ""
         let newColumns = max(1, Int((n.props["columns"] as? Double) ?? 1))
         let newGap = CGFloat((n.props["gap"] as? Double) ?? 0)
-        if newColumns != columns || newGap != gap {
+        let newPad = CGFloat((n.props["padding"] as? Double) ?? 0)
+        if newColumns != columns || newGap != gap || newPad != pad {
+            let top = contentOffset.y <= -adjustedContentInset.top + 1
+            contentInset.top += newPad - pad
+            contentInset.bottom += newPad - pad
+            if top { contentOffset.y = -adjustedContentInset.top }
             columns = newColumns
             gap = newGap
+            pad = newPad
             collectionViewLayout = layout(headers: !starts.isEmpty)
             reloadData()
         }
@@ -286,6 +372,9 @@ final class TwilaList: UICollectionView, UICollectionViewDataSource {
         if loadingMore {
             spinner.center = CGPoint(x: bounds.midX, y: contentSize.height + Self.spinnerRoom / 2)
         }
+        layoutPasses += 1
+        seek()
+        tellFirst()
         afterLayout?()
     }
 

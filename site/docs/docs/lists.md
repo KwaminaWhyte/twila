@@ -122,6 +122,14 @@ Bank's Activity screen groups payments by month the same way, with `monthOf` in 
 - A new item scrolls into view only while the person is at the end. Someone reading older messages stays where they are.
 - Older items loaded above don't move what's on screen.
 
-`anchor:` only says where the list rests; it can't jump to an item.
+`anchor:` only says where the list rests. To go to an item, use `at:`.
+
+## Open at an item, or go to one
+
+`at:` takes a binding to a row's place in the list, from 0. The list opens there. Set it, and the list scrolls until that row is first; as the person scrolls, it holds the first row showing. This list of days opens at today, names the month on screen and comes back with a button:
+
+<<< @/snippets/standalone/days.twl
+
+A test scrolls with `scrollTo(row:)`, and `twila drive scrollTo 100` does the same in a [driven app](/docs/drive). `padding:` on a `List` is room around its rows: they scroll through it. `bleed: true` runs a list at the screen's edge on under the status bar and home indicator; see [To the screen's edge](/docs/views#to-the-screen-s-edge).
 
 **Next:** show an article's HTML with [Articles from HTML](/docs/rich-text).

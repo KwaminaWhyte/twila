@@ -225,7 +225,7 @@ screen, use a `Sheet`.",
     app:         appear, disappear, resume, background, open(link), crash(report)
     screen:      appear, disappear, resume, background
     component:   appear, disappear, tap, doubleTap, longPress, swipe(dir),
-                 drag(d), dragEnd(d), pinch(p)
+                 drag(d), dragEnd(d), pinch(p), pinchEnd(p), rotate(r), rotateEnd(r)
     game:        appear, disappear, resume, background, tick(dt)
 
 `tick` passes the seconds since the last tick, so it needs a name:

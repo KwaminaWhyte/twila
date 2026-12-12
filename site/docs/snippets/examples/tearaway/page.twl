@@ -1,0 +1,8 @@
+// A decorated page. `picture` is the page drawn whole, for the month, the
+// week and the widget.
+pub stored entity Page {
+  id: Id = Id.new()
+  indexed var day: Int
+  var layers: List<Layer> = []
+  var picture: String? = none
+}

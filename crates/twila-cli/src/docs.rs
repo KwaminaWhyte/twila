@@ -33,17 +33,17 @@ const HEADER: &str = "\
 
 > Twila is one language for native iOS and Android apps: `.twl` files compile to native views
 > (UIKit, Android Views), with a browser preview and a headless host for tests and agents.
-> This file is the complete reference: the language, the standard library, the CLI and the errors.
+> This is the whole reference: the language, the standard library, the CLI and the errors.
 
 ## How to work
 
-- After every edit run `twila check --json` (or the MCP `check` tool) and fix every error before going on.
+- After every edit run `twila check --json` (or the MCP `check` tool) and fix every error.
   Each diagnostic has a code, a place and often a fix; `twila fix` applies the safe ones; `twila explain <code>` says more.
 - Run the app with `twila run --headless app.twl` and use it with `twila drive` (`tree`, `tap`, `type`, `wait`).
 - Write tests as `test \"...\" { }` blocks next to the screen they test; run them with `twila test`.
-- `twila fmt` formats; there are no options. Keep files formatted.
-- Only use syntax shown here or in the project's examples. Don't invent views, arguments or keywords:
-  if something isn't here, it doesn't exist yet.
+- `twila fmt` formats files.
+- Only use syntax shown here or in the project's examples. If something isn't here,
+  it doesn't exist yet.
 
 ## Common mistakes
 
@@ -53,8 +53,8 @@ const HEADER: &str = "\
 - Text interpolation is `\"{name}\"`, not `${name}` or `\\(name)`; a brace in text is `\\{`.
 - Other frameworks' words aren't Twila's: `Column`/`Row` (not `VStack`/`HStack`), `.count` (not `length`), `log` (not `print`),
   `if c { a } else { b }` (not `c ? a : b`), `n += 1` (not `n++`), a button's action in its `{ }` block (not `onClick:`).
-  `twila check` names Twila's word, often with a fix (E0134, ADR-051).
-- Tests check with `expect(cond)`: `expect(shop.sees(\"Paid\"))`, `expect(total == 3)`. Name what `launch` gives
+  `twila check` names Twila's word, often with a fix (E0134).
+- Tests check with `expect(shop.sees(\"Paid\"))`, `expect(total == 3)`. Name what `launch` gives
   anything but a keyword (`screen`, `app`, `view`): `let shop = launch(Home())`, then `shop.tap(\"Buy\")` (E0126).
 - Controls that change state take a binding with `$`: `TextField(\"Name\", text: $name)`, `Toggle(\"On\", on: $on)` (E0401).
 - `let` can't change; `var` can. State that views show is `state` on a screen, a component or the app.
@@ -62,8 +62,7 @@ const HEADER: &str = "\
 - `match` must handle every case (E0209). There are no tuples (E0128): declare a `type`.
 - Views can't change state while they draw (E0411): change it in `on tap`, a button's block or a function.
 - Screens read the app's state as `app.name`. Another file's declarations need `pub` and `use \"./file\" { Name }` (E0603).
-  Standard modules are lowercase and need a `use` in each file: `use http`, `use time`, `use device` (E0102).
-- A `for` loop names its item even if it doesn't use it: `for _i in 0..<3`; `_` is only for `match`.
+  Standard modules need a `use` in each file: `use http`, `use time`, `use device` (E0102).
 ";
 
 pub fn run(args: &[&str]) -> ExitCode {
@@ -144,7 +143,8 @@ pub fn reference() -> String {
     out.push_str(
         "The built-in types, functions and views, as the checker reads them. A built-in type is an `interface`; \
          the statics of type `X` live in `extern module x`, whose `fn init` is the constructor `X(...)`. \
-         `extern module views` holds the built-in views; every view also takes the arguments of `ViewArgs`. \
+         `extern module views` holds the built-in views, each `-> View`; every view also takes the arguments of `ViewArgs`. \
+         An argument of type `T?` can be left out: `none`. \
          A trailing `_` lets a name be a keyword: `on_` is the `on:` argument. `X ! E` can fail with `E`.\n\n```twila-std\n",
     );
     out.push_str(&std_surface());
@@ -197,14 +197,34 @@ fn language() -> String {
             && !fence
             && !line.starts_with(['#', '|', ' '])
             && !line.is_empty();
+        let line = without_decisions(line);
         if prose {
-            out.push_str(first_sentence(line));
+            out.push_str(first_sentence(&line));
         } else {
-            out.push_str(line);
+            out.push_str(&line);
         }
         out.push('\n');
     }
     out.trim().to_string() + "\n"
+}
+
+/// `line` without its ` (ADR-035)`s: why it's so is for the people who work
+/// on Twila.
+fn without_decisions(line: &str) -> String {
+    let mut out = String::new();
+    let mut rest = line;
+    while let Some(i) = rest.find(" (ADR-") {
+        out.push_str(&rest[..i]);
+        match rest[i..].find(')') {
+            Some(end) => rest = &rest[i + end + 1..],
+            None => {
+                rest = &rest[i..];
+                break;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 /// `text` up to the end of its first sentence: a `.` outside backticks
@@ -222,7 +242,7 @@ fn first_sentence(text: &str) -> &str {
     text
 }
 
-/// std/core.twl without its comment lines and blank runs: the signatures,
+/// std/core.twl without its comment lines and blank lines: the signatures,
 /// indented one space a level. An empty `interface X {}` whose statics are `extern module x` is left
 /// out too: the header says where `X.f` lives, and the empty block says
 /// nothing more.
@@ -233,12 +253,15 @@ fn std_surface() -> String {
         .filter(|l| !l.trim().starts_with("//"))
         .collect();
     let mut out = String::new();
-    let mut blank = true;
+    let mut views = false;
     let mut i = 0;
     while i < lines.len() {
         let line = lines[i];
         i += 1;
         let t = line.trim();
+        if line.starts_with("extern module ") {
+            views = line.starts_with("extern module views ");
+        }
         if let Some(name) = t
             .strip_prefix("interface ")
             .and_then(|r| r.strip_suffix(" {"))
@@ -248,19 +271,23 @@ fn std_surface() -> String {
             i += 1;
             continue;
         }
+        // A line that starts at the edge says a declaration begins.
         if t.is_empty() {
-            if !blank {
-                out.push('\n');
-            }
-            blank = true;
             continue;
         }
-        blank = false;
+        // Every built-in view's function gives a `View`, and the header says
+        // what `T?` is when left out.
+        let t = if views {
+            t.strip_suffix(" -> View").unwrap_or(t)
+        } else {
+            t
+        };
+        let t = t.replace("? = none", "?");
         // One space for each level of nesting, not two: the same shape
         // for fewer tokens.
         let indent = line.len() - line.trim_start().len();
         out.push_str(&" ".repeat(indent / 2));
-        out.push_str(t);
+        out.push_str(&t);
         out.push('\n');
     }
     out

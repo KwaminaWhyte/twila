@@ -67,6 +67,66 @@ internal class TwilaListAdapter(
      *  the user is at the end. */
     var bottom = false
 
+    /** `at: $row`: the first row showing. Set by the app, the list scrolls
+     *  there; the person scrolling tells the app. */
+    var at: Int? = null
+        set(v) {
+            field = v
+            if (v != null && v != told) { told = v; goal = v }
+        }
+    /** The row the app knows is first. */
+    private var told = -1
+    /** A row to scroll to once the list has its rows. */
+    private var goal: Int? = null
+    /** Scrolling by itself to where the app said: rows on the way aren't told. */
+    private var sliding = false
+
+    val follow = object : RecyclerView.OnScrollListener() {
+        override fun onScrollStateChanged(rv: RecyclerView, state: Int) {
+            if (state == RecyclerView.SCROLL_STATE_DRAGGING) sliding = false
+            if (state != RecyclerView.SCROLL_STATE_IDLE) return
+            sliding = false
+            first(rv)
+        }
+
+        override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+            if (rv.scrollState != RecyclerView.SCROLL_STATE_IDLE) first(rv)
+        }
+    }
+
+    private fun first(rv: RecyclerView) {
+        if (at == null || sliding || goal != null) return
+        val i = (rv.layoutManager as LinearLayoutManager).findFirstVisibleItemPosition()
+        if (i < 0 || i >= count || i == told) return
+        told = i
+        // Not while the RecyclerView scrolls: the rows may change. Only the
+        // newest row is told, so an old one can't pull the list back.
+        rv.post { if (told == i) renderer.send { TwilaNative.changeNumber(list, i.toDouble()) } }
+    }
+
+    /** Scrolls to the row the app asked for, if it has. */
+    fun seek(rv: RecyclerView) {
+        val i = (goal ?: return).coerceIn(0, maxOf(0, count - 1))
+        if (count == 0) return
+        goal = null
+        val lm = rv.layoutManager as LinearLayoutManager
+        val from = lm.findFirstVisibleItemPosition()
+        val shown = lm.findLastVisibleItemPosition() - from + 1
+        val still = android.provider.Settings.Global.getFloat(
+            rv.context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f,
+        ) == 0f
+        // Near enough to see where it's going, it slides there.
+        if (from >= 0 && rv.isLaidOut && !still && kotlin.math.abs(i - from) <= shown * 3) {
+            sliding = true
+            lm.startSmoothScroll(object : androidx.recyclerview.widget.LinearSmoothScroller(rv.context) {
+                override fun getVerticalSnapPreference() = SNAP_TO_START
+            }.apply { targetPosition = i })
+        } else {
+            rv.stopScroll()
+            lm.scrollToPositionWithOffset(i, 0)
+        }
+    }
+
     /** `sections:` titles, drawn above each section's first row. */
     val headers = SectionHeaders()
 
@@ -130,6 +190,7 @@ internal class TwilaListAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val f = FrameLayout(parent.context)
+        f.clipChildren = false
         if (viewType == SPINNER) {
             val density = parent.resources.displayMetrics.density
             f.layoutParams = RecyclerView.LayoutParams(

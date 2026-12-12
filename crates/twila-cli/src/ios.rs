@@ -466,6 +466,7 @@ fn usage_strings(permissions: &[(String, String)]) -> String {
             "locationAlways" => "NSLocationAlwaysAndWhenInUseUsageDescription",
             "contacts" => "NSContactsUsageDescription",
             "bluetooth" => "NSBluetoothAlwaysUsageDescription",
+            "calendar" => "NSCalendarsFullAccessUsageDescription",
             // Notifications ask with the phone's own words.
             _ => continue,
         };
@@ -495,6 +496,8 @@ fn left_out(permissions: &[(String, String)], lottie: bool) -> Vec<&'static str>
         ("contacts", "TWILA_NO_CONTACTS"),
         // CoreBluetooth without a reason is turned away too (ADR-056).
         ("bluetooth", "TWILA_NO_BLUETOOTH"),
+        // Reading the calendar; adding an event is `pickers_left_out`.
+        ("calendar", "TWILA_NO_CALENDAR_READING"),
     ]
     .into_iter()
     .filter(|(kind, _)| {
@@ -1499,7 +1502,12 @@ mod tests {
         assert!(!plist.contains("alerts"));
         assert_eq!(
             left_out(&p, true),
-            ["TWILA_NO_PHOTOS", "TWILA_NO_LOCATION", "TWILA_NO_BLUETOOTH"]
+            [
+                "TWILA_NO_PHOTOS",
+                "TWILA_NO_LOCATION",
+                "TWILA_NO_BLUETOOTH",
+                "TWILA_NO_CALENDAR_READING"
+            ]
         );
         assert_eq!(
             left_out(&p, false),
@@ -1507,6 +1515,7 @@ mod tests {
                 "TWILA_NO_PHOTOS",
                 "TWILA_NO_LOCATION",
                 "TWILA_NO_BLUETOOTH",
+                "TWILA_NO_CALENDAR_READING",
                 "TWILA_NO_LOTTIE"
             ]
         );
@@ -1529,7 +1538,12 @@ mod tests {
         ));
         assert_eq!(
             left_out(&always, true),
-            ["TWILA_NO_PHOTOS", "TWILA_NO_CONTACTS", "TWILA_NO_BLUETOOTH"]
+            [
+                "TWILA_NO_PHOTOS",
+                "TWILA_NO_CONTACTS",
+                "TWILA_NO_BLUETOOTH",
+                "TWILA_NO_CALENDAR_READING"
+            ]
         );
         let camera = vec![("camera".to_string(), "To scan a QR code & pay".to_string())];
         let plist = usage_strings(&camera);

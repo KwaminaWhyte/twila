@@ -1,0 +1,13 @@
+test "a page tears off, and comes back" {
+  let t = launch(Main())
+  setUp(t)
+  let today = Date.now().format(style: .long)
+  let tomorrow = Date.now().addingDays(1).format(style: .long)
+  expect(t.sees(today))
+  t.drag(today, by: (-20, -200))
+  t.wait(1)
+  expect(t.sees(tomorrow))
+  t.drag(tomorrow, by: (200, 0))
+  t.wait(1)
+  expect(t.sees(today))
+}

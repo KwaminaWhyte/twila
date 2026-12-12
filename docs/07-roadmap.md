@@ -327,6 +327,7 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 - [x] 3 showcase apps ready to upload to Google Play ([showcase/](../showcase/README.md)): Jotter (offline-first notes), Rock Dodge (a game) and Till (a mobile money and card checkout demo), each with tests, a signed `twila build android --release` App Bundle, a store listing and a privacy page
 - [ ] The 3 showcase apps live on the Play Store (needs the owner's Play Console account, screenshots from `store/screenshots.sh`, and review)
 - [x] Launch material drafted in the repo: [CHANGELOG.md](../CHANGELOG.md), the [launch post](../site/docs/blog/alpha.md) linking the scorecard, [release notes](launch/github-release.md), [CONTRIBUTING.md](../CONTRIBUTING.md), [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md), issue and discussion forms
+- [x] Gaps found by building a sticker calendar ([examples/tearaway](../examples/tearaway/README.md)): `Path`, `on rotate`, `List(at:)`, calendar days and months (ADR-057); `Picture`, `CameraView`, `Calendar.events`, `Location.name` (ADR-058); `bleed:`, `confirm`, `Phone.hideKeyboard`, `List(padding:)`
 - [ ] Launch: publish the post with the scorecard, a demo video, the GitHub release, and turn on GitHub Discussions as the community channel ([checklist](launch/github-release.md#before-publishing))
 - [ ] Invite 10 developers ([message](launch/invite.md)); collect feedback in the structured form ([alpha-feedback.yml](../.github/ISSUE_TEMPLATE/alpha-feedback.yml), ready)
 

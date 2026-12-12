@@ -1,0 +1,458 @@
+// Month, Week and Day, with the bar that moves between them.
+
+use device
+use time
+use "../model" { Plan, Look, Sky }
+use "../dates" { dateOf, dayNumber, monthNumber, firstOf, monthAndYear, clock }
+use "../style" { tint, bar }
+use "../weather" { skyIcon, skyWords }
+use "../components/controls" { IconButton, Pill, Gap }
+use "../components/page" { PaperPage, MiniPage, tall }
+use "./plan" { EditPlan }
+use "./settings" { Settings }
+use "./decorate" { Decorate }
+use "./customize" { Steps }
+
+pub screen Main {
+  // What Month and Week have scrolled to.
+  state seen = app.day
+  view {
+    Screen(title: "Tearaway", bar: .hidden) {
+      if !app.setUp {
+        Steps(first: true, done: { finish() })
+      } else {
+        Stack(grow: 1) {
+          Column(grow: 1) {
+            match app.tab {
+              0 => MonthView(seen: { d in seen = d })
+              1 => WeekView(seen: { d in seen = d })
+              _ => DayView()
+            }
+          }
+          Header(day: if app.tab == 2 { app.day } else { seen })
+          Column(place: .bottom, width: device.window().width, align: .center, gap: 10, padding: 8) {
+            if let e = app.removed {
+              Undo(title: e.title)
+            }
+            Bar()
+          }
+        }
+      }
+    }
+  }
+
+  on appear {
+    if app.setUp {
+      app.drawWidgets()
+      await app.readPhone()
+      await app.freshen()
+    }
+  }
+
+  fn finish() {
+    app.setUp = true
+    app.day = app.now
+    app.drawWidgets()
+  }
+}
+
+component Undo(title: String) {
+  view {
+    Row(gap: 12, align: .center, background: .strong, radius: 14, padding: 10, transition: .slideUp) {
+      Text("Deleted {title}", color: .onStrong, style: .label, lines: 1, maxWidth: 220)
+      UndoButton()
+    }
+  }
+  on appear {
+    await time.sleep(6)
+    animate(.smooth) { app.removed = none }
+  }
+}
+
+component UndoButton {
+  on tap { animate(.smooth) { app.bringBack() } }
+  view {
+    Text("Undo", color: .onStrong, style: .action, padding: 4, says: "Undo", role: .button)
+  }
+}
+
+component Header(day: Int) {
+  view {
+    Row(place: .top, width: device.window().width, align: .center, justify: .spaceBetween, padding: 12) {
+      Pill {
+        IconButton(icon: "gearshape", label: "Settings", act: { go Settings() })
+        if app.tab == 2 {
+          IconButton(icon: "square.and.arrow.up", label: "Share this page", act: { await share() })
+        }
+      }
+      TodayButton(day: day)
+      Pill {
+        if app.tab == 2 {
+          IconButton(icon: "pencil", label: "Decorate this page", act: { go Decorate(day: app.day) })
+        }
+        IconButton(icon: "plus", label: "Add a plan", act: { go EditPlan(day: if app.tab == 2 { app.day } else { app.now }) })
+      }
+    }
+  }
+  fn share() async {
+    let d = day
+    let sent = await Share.image(text: dateOf(d).format(style: .long)) {
+      PaperPage(day: d, width: 360, look: app.look, layers: app.layersOn(d), sky: app.skyOn(d), town: app.town, lifted: false)
+    }
+    if !sent {
+      toast("This phone couldn't share the page.")
+    }
+  }
+}
+
+// The month showing; tapping it comes back to today.
+component TodayButton(day: Int) {
+  on tap {
+    app.day = app.now
+    app.tab = 2
+  }
+  view {
+    Column(height: 34, justify: .center, padding: 8, radius: 17, background: .background, says: "{monthAndYear(day)}. Go to today", role: .button) {
+      Text(monthAndYear(day), style: .header, color: .muted)
+    }
+  }
+}
+
+component Bar {
+  view {
+    Pill {
+      BarButton(icon: "square.grid.3x3.fill", label: "Month", n: 0)
+      BarButton(icon: "text.alignleft", label: "Week", n: 1)
+      BarButton(icon: "calendar", label: "Day", n: 2)
+    }
+  }
+}
+
+component BarButton(icon: String, label: String, n: Int) {
+  on tap {
+    if app.tab != n {
+      Haptics.impact(.light)
+      app.tab = n
+    }
+  }
+  view {
+    Column(width: 84, height: 50, radius: 24, align: .center, justify: .center, gap: 3, background: if app.tab == n { .well } else { .raised }, says: if app.tab == n { "{label}, showing" } else { label }, role: .button) {
+      Icon(icon, size: 20, color: .text)
+      Text(label, style: .label)
+    }
+  }
+}
+
+// --- Day ---
+
+component DayView {
+  derived width = (device.window().width - 44).min(360)
+  derived plans = app.plansOn(app.day)
+  view {
+    Column(grow: 1) {
+      Gap(height: 76)
+      TearPage(width: width)
+      Row(align: .center, justify: .center, gap: 0, padding: 14) {
+        Column(height: 1, grow: 1, background: .line) {}
+        Column(width: 34, height: 5, radius: 3, background: .well) {}
+        Column(height: 1, grow: 1, background: .line) {}
+      }
+      Scroll(grow: 1, bleed: true) {
+        Column(gap: 8, padding: 18) {
+          if let e = app.skyError {
+            SkyTrouble(message: e)
+          }
+          if plans.isEmpty {
+            Column(gap: 4, align: .center, padding: 18) {
+              Text(if app.day == app.now { "Nothing planned today" } else { "Nothing planned" }, style: .wordSerif)
+              Text("Add a plan with +, or decorate the page.", color: .muted, style: .label)
+            }
+          }
+          for p in plans {
+            PlanRow(plan: p)
+          }
+          Gap(height: 84)
+        }
+      }
+    }
+  }
+}
+
+component SkyTrouble(message: String) {
+  view {
+    Row(gap: 10, align: .center, background: .well, radius: 12, padding: 10) {
+      Icon("wifi.slash", size: 18, color: .muted)
+      Text("No new weather. {message}", style: .label, color: .muted, grow: 1)
+      Button("Retry", style: .plain) { await app.loadSkies() }
+    }
+  }
+}
+
+// The pad: pull the top page up or left and it tears off; pull it right or
+// down and yesterday's comes back.
+component TearPage(width: Float) {
+  state pull: Point = (0, 0)
+  state flying = false
+  state turned = 0.0
+
+  on drag(d) {
+    if flying {
+      return
+    }
+    pull = (d.translation.x, if d.translation.y < 0 { d.translation.y } else { d.translation.y * 0.35 })
+    turned = d.translation.x / 28
+  }
+
+  on dragEnd(d) {
+    if flying {
+      return
+    }
+    let t = d.translation
+    if t.y < -80 || t.x < -90 || d.velocity.y < -900 || d.velocity.x < -900 {
+      await tear()
+    } else if t.x > 90 || t.y > 110 || d.velocity.x > 900 {
+      await putBack()
+    } else {
+      animate(.spring) { settle() }
+    }
+  }
+
+  view {
+    Column(align: .center) {
+      Stack(width: width, height: width * tall + 12) {
+        Column(width: width - 26, height: 40, radius: 14, background: .well, place: .bottom, shadow: 5) {}
+        Column(width: width - 12, height: 40, radius: 15, background: .raised, place: .bottom, offset: (0, -6), shadow: 2) {}
+        PaperPage(day: app.day + 1, width: width, look: app.look, layers: app.layersOn(app.day + 1), sky: app.skyOn(app.day + 1), town: app.town)
+        Column(width: width, height: width * tall, place: .topLeading, offset: pull, rotation: turned, says: name(), hint: "Opens Next day, Previous day, Decorate", menu: {
+          Button("Next day") { await tear() }
+          Button("Previous day") { await putBack() }
+          Button("Decorate") { go Decorate(day: app.day) }
+        }) {
+          PaperPage(day: app.day, width: width, look: app.look, layers: app.layersOn(app.day), sky: app.skyOn(app.day), town: app.town)
+        }
+      }
+    }
+  }
+
+  fn name() -> String {
+    let sky = app.skyOn(app.day)
+    let weather = if let s = sky { ". {skyWords(s.code)}, {s.high} degrees" } else { "" }
+    return dateOf(app.day).format(style: .long) + weather
+  }
+
+  fn settle() {
+    pull = (0, 0)
+    turned = 0
+  }
+
+  fn tear() async {
+    flying = true
+    Haptics.impact(.medium)
+    let side = if pull.x > 0 { 120.0 } else { -260.0 }
+    animate(.smooth, duration: 0.3) {
+      pull = (side, -780)
+      turned = -16
+    }
+    await time.sleep(0.3)
+    app.day += 1
+    settle()
+    flying = false
+  }
+
+  fn putBack() async {
+    flying = true
+    app.day -= 1
+    pull = (-120, -780)
+    turned = -12
+    await time.sleep(0.02)
+    Haptics.impact(.light)
+    animate(.smooth, duration: 0.32) { settle() }
+    await time.sleep(0.32)
+    flying = false
+  }
+}
+
+component PlanRow(plan: Plan) {
+  on tap {
+    if let id = plan.event {
+      go EditPlan(day: app.day, id: id)
+    } else {
+      toast("This one is in your phone's calendar. Change it there.")
+    }
+  }
+  view {
+    Row(background: tint(plan.tint), radius: 10, align: .center, gap: 12, padding: 12, says: "{planTime(plan)}, {plan.title}{if plan.place.isEmpty { "" } else { ", {plan.place}" }}", role: .button) {
+      Text(if plan.allDay { "ALL DAY" } else { clock(plan.starts) }, style: .mono, color: bar(plan.tint), width: 54)
+      Column(width: 1, height: 22, background: bar(plan.tint), opacity: 0.35) {}
+      Column(grow: 1, gap: 2) {
+        Text(plan.title, style: .plan)
+        if !plan.place.isEmpty {
+          Text(plan.place, style: .mono, color: .muted, lines: 1)
+        }
+      }
+      if plan.repeats {
+        Icon("repeat", size: 15, color: .muted)
+      }
+    }
+  }
+}
+
+fn planTime(p: Plan) -> String {
+  return if p.allDay { "All day" } else { "{clock(p.starts)}-{clock(p.ends)}" }
+}
+
+// --- Week ---
+
+// Half a year back, a year and a half on. A row is a week's name or a day.
+let weeksBack = 26
+let weeksOn = 78
+
+type WeekRow {
+  day: Int
+  heading: Bool = false
+}
+
+component WeekView(seen: fn(Int)) {
+  state first = weeksBack * 8
+  derived start = app.now - dateOf(app.now).weekday + 1 - weeksBack * 7
+  derived rows = (0..<(weeksBack + weeksOn) * 8).map { i in
+    WeekRow(day: start + i / 8 * 7 + (i % 8 - 1).max(0), heading: i % 8 == 0)
+  }
+  view {
+    List(rows, at: $first, grow: 1, bleed: true) { r in
+      if r.heading {
+        Column(padding: 18, says: "Week {dateOf(r.day).week}", role: .header) {
+          Gap(height: 54)
+          Text("Week {dateOf(r.day).week}", style: .huge)
+        }
+      } else {
+        WeekDay(day: r.day)
+      }
+    }
+  }
+  on appear { tell() }
+  on change(first) { tell() }
+  fn tell() {
+    if let r = rows.get(first) {
+      seen(r.day)
+    }
+  }
+}
+
+component WeekDay(day: Int) {
+  derived plans = app.plansOn(day)
+  derived sky = app.skyOn(day)
+  view {
+    Column(background: if dateOf(day).weekday > 5 { .weekend } else { .background }) {
+      Row(gap: 12, padding: 14, align: .center) {
+        DayStamp(day: day, width: 52)
+        Column(width: 1, minHeight: 56, background: .line) {}
+        Column(gap: 6, grow: 1) {
+          for p in plans {
+            WeekPlan(plan: p, day: day)
+          }
+        }
+        Column(width: 34, align: .center, gap: 2) {
+          if let s = sky {
+            Icon(skyIcon(s.code), size: 18, color: .muted)
+            Text("{s.high}°", style: .mono, color: .text)
+            Text("{s.low}°", style: .tiny, color: .muted)
+          }
+        }
+      }
+      Divider()
+    }
+  }
+}
+
+component DayStamp(day: Int, width: Float) {
+  on tap {
+    app.day = day
+    app.tab = 2
+  }
+  view {
+    Column(padding: if day == app.now { 3 } else { 0 }, radius: 8, border: if day == app.now { .danger } else { .background }, says: "{dateOf(day).format(style: .long)}{if day == app.now { ", today" } else { "" }}", role: .button) {
+      MiniPage(day: day, width: width, look: app.look)
+    }
+  }
+}
+
+component WeekPlan(plan: Plan, day: Int) {
+  on tap {
+    if let id = plan.event {
+      go EditPlan(day: day, id: id)
+    } else {
+      toast("This one is in your phone's calendar. Change it there.")
+    }
+  }
+  view {
+    Row(background: tint(plan.tint), radius: 9, gap: 9, padding: 9, align: .center) {
+      Column(width: 3, height: 30, radius: 2, background: bar(plan.tint)) {}
+      Column(gap: 2, grow: 1) {
+        Text(plan.title, style: .label, lines: 1)
+        Text(if plan.place.isEmpty { planTime(plan) } else { "{planTime(plan)}  {plan.place}" }, style: .tiny, color: .muted, lines: 1)
+      }
+    }
+  }
+}
+
+// --- Month ---
+
+let monthsBack = 12
+
+component MonthView(seen: fn(Int)) {
+  state first = monthsBack
+  derived start = monthNumber(dateOf(app.now)) - monthsBack
+  derived months = (0..<37).map { start + it }
+  view {
+    List(months, at: $first, grow: 1, bleed: true) { m in
+      MonthGrid(month: m)
+    }
+  }
+  on appear { tell() }
+  on change(first) { tell() }
+  fn tell() {
+    seen(dayNumber(firstOf(start + first)))
+  }
+}
+
+component MonthGrid(month: Int) {
+  derived cell = (device.window().width - 24) / 7
+  derived first = dayNumber(firstOf(month))
+  derived count = dayNumber(firstOf(month + 1)) - first
+  // Empty places before the 1st: weeks start on Monday.
+  derived lead = firstOf(month).weekday - 1
+  derived weeks = (lead + count + 6) / 7
+  view {
+    Column(padding: 12, gap: 2) {
+      Gap(height: 54)
+      Text("{firstOf(month).year}", style: .header, color: .muted)
+      Text(firstOf(month).format(style: .month), style: .huge)
+      Row {
+        for l in ["M", "T", "W", "T", "F", "S", "S"] {
+          Column(width: cell, align: .center, padding: 6) { Text(l, style: .tiny, color: .muted) }
+        }
+      }
+      for w in 0..<weeks {
+        Row {
+          for c in 0..<7 {
+            MonthCell(day: first + w * 7 + c - lead, inside: w * 7 + c >= lead && w * 7 + c < lead + count, width: cell, weekend: c > 4)
+          }
+        }
+      }
+    }
+  }
+}
+
+component MonthCell(day: Int, inside: Bool, width: Float, weekend: Bool) {
+  view {
+    Column(width: width, height: width, align: .center, justify: .center, background: if weekend { .weekend } else { .background }) {
+      if inside {
+        DayStamp(day: day, width: width - 10)
+        if !app.plansOn(day).isEmpty {
+          Column(width: 4, height: 4, radius: 2, background: .danger, offset: (0, 1)) {}
+        }
+      }
+    }
+  }
+}

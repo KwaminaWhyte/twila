@@ -770,6 +770,27 @@ fn stack_children_share_a_cell_and_place_themselves() {
 }
 
 #[test]
+fn a_child_bigger_than_its_stack_is_centred_over_it() {
+    let mut l = Layout::new(390.0, 844.0);
+    l.apply(&[
+        create(1, "Column"),
+        create(2, "Stack"),
+        set(2, "width", Prop::Num(300.0)),
+        set(2, "height", Prop::Num(100.0)),
+        create(3, "Image"),
+        set(3, "width", Prop::Num(100.0)),
+        set(3, "height", Prop::Num(300.0)),
+        set(3, "place", Prop::Token("center".into())),
+        insert(2, 0, 3),
+        insert(1, 0, 2),
+        Op::Root { id: 1 },
+    ]);
+    l.compute(&mut Approx);
+    let f = l.frame(3).unwrap();
+    assert_eq!((f.x, f.y, f.width, f.height), (100.0, -100.0, 100.0, 300.0));
+}
+
+#[test]
 fn wrap_aspect_limits_and_lines() {
     let mut l = Layout::new(390.0, 844.0);
     let mut ops = vec![

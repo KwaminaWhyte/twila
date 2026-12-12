@@ -2,6 +2,54 @@
 
 Every release of Twila, newest first. During the alpha a release may change the language; each change that can break your code is listed under **Breaking**.
 
+## Unreleased
+
+Nothing yet.
+
+## 0.1.0-alpha.4 (2026-12-12)
+
+Upgrade with `brew upgrade twila`, or run the install script again.
+
+### New
+
+- **A new example, [Tearaway](examples/tearaway/README.md):** a tear-off calendar you decorate, which the features below were built for.
+- **Drawing and stickers** (ADR-057): `Path(points)` draws a line through points, `on rotate`, `on rotateEnd` and `on pinchEnd` join the gestures, and any border can be `dashed:`.
+- The status bar's icons go light over the camera or a dark view that `bleed`s.
+- **Android draws behind clear status and navigation bars** from Android 8, as Android 15 does.
+- **`await confirm("Delete this plan?", yes: "Delete", destructive: true)`** asks in the phone's own dialog and gives the answer.
+- **`Phone.hideKeyboard()`** puts the keyboard away.
+- **`List(padding:)`** works on iOS and Android, as it did in the web preview: rows scroll through it.
+- **`bleed: true`** runs a list, picture, map or camera on under the status bar and home indicator.
+- **`List(at: $row)`** opens a list at a row, scrolls it there, and says which row is first.
+- **Pictures** (ADR-058): `Picture.of { view }`, `Picture.crop` and `Picture.cutout`, which takes the background away. Widgets show pictures from the app's folder. `files.delete` takes a file away.
+- **`CameraView()`** shows the camera inside the app's own screen, and `Camera.capture()` takes what it shows.
+- **`Calendar.events(from:, to:)`** reads the phone's calendars, and `Location.name(of:)` names a place.
+- **33 more icons** on Android and in the preview: weather, undo and redo, repeat, brushes, and the `circle` and `checkmark.circle.fill` that drew nothing.
+- **Days and months:** `addingDays`, `addingMonths`, `startOfDay`, `week`, `Date(2026, month: 8, day: 14)`, `.format(.month)`. Also `sqrt`, `pow`, `sin`, `cos`, `Point.distance`, `Point.angle`, `list.drop` and `Text(tracking:)`.
+
+### Fixed
+
+- A button that closed its own screen or component and then set its own state crashed the screen.
+- Android: a home screen widget drew each update under the last one, and ignored `justify:` in a `Column` or `Row` that grows.
+- Android: a view with a `menu:` let no tap or drag through to its component; a view put somewhere just as its `animate` ended could stay where the animation left it; a sheet that `expands` stayed under the keyboard; a list could lose its `gap`.
+- A `time.sleep`, a toast or a retry that began while another timer waited could end early, by as long as the app had sat idle.
+- A `Toggle`'s knob can be seen on a very light `primary` (iOS), and `Toggle` and `Checkbox` use the app's `primary` (Android).
+- iOS: an empty part of a `Stack`'s upper layer took the taps meant for what's under it.
+- A child bigger than its `Stack` is placed over its edges (`place: .center` centres it), not from its top corner.
+- `Share.image` and `Picture.of` draw once the pictures inside have loaded, not after a guess; on Android an `Image` keeps its `opacity:` once loaded.
+- A picked file's stored path stopped working on iOS after the app updated.
+- A `Location` sent to native code or as JSON was text; it's an object with its fields.
+- `shadow:` looked different on the two phones, and a picture's shadow was a box on Android.
+
+### Known
+
+- Two-finger gestures, `CameraView` on an iPhone and the new widget pictures on iOS are tested on simulators and with fakes, not on a real phone yet.
+- `Picture.cutout` on Android needs a plain background.
+
+### Breaking
+
+None. Apps on Android 8 to 14 now draw behind clear system bars, as Android 15 already did.
+
 ## 0.1.0-alpha.3 (2026-12-11)
 
 Upgrade with `brew upgrade twila`, or run the install script again.

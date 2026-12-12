@@ -82,7 +82,7 @@ pub fn shows(view: &str, param: &str) -> bool {
 enum WordsIn<'a> {
     /// A built-in view: some arguments are words (see [`SHOWN`]).
     View(&'a str),
-    /// `toast(message)`.
+    /// `toast(message)`, `confirm(title, yes:, no:)`.
     Toast,
     /// `plural(count, one:, other:, zero:)`: each form is a template.
     Plural,
@@ -921,7 +921,9 @@ impl<'c> Lower<'c> {
                 } else if b.kind == twila_hir::prelude::BuiltinKind::Function && b.name == "plural"
                 {
                     WordsIn::Plural
-                } else if b.kind == twila_hir::prelude::BuiltinKind::Function && b.name == "toast" {
+                } else if b.kind == twila_hir::prelude::BuiltinKind::Function
+                    && matches!(b.name, "toast" | "confirm")
+                {
                     WordsIn::Toast
                 } else {
                     WordsIn::Other

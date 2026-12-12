@@ -171,14 +171,27 @@ A component hears gestures with `on` handlers, the way it hears `on tap`. This c
 | `on drag(d)` | Each time the finger moves while dragging; `d` is a `Drag` |
 | `on dragEnd(d)` | Once, when the finger lifts after a drag; `d` is a `Drag` |
 | `on pinch(p)` | Each time a two-finger pinch changes; `p` is a `Pinch` |
+| `on pinchEnd(p)` | Once, when the fingers lift after a pinch |
+| `on rotate(r)` | Each time two fingers turn; `r` is a `Rotate`, its `angle` in degrees, clockwise |
+| `on rotateEnd(r)` | Once, when the fingers lift after a turn |
 
 Gesture handlers go on a `component`, beside its `state`; an `app` or `screen` that declares one is E0107. To make part of a screen respond, wrap it in a component. Each handler is an ordinary [handler](/docs/glossary#handler): it changes state, and the views that read that state update.
 
-`Drag` and `Pinch` are what the handlers receive, in points from the component's top left:
+`Drag`, `Pinch` and `Rotate` are what the handlers receive. Points are from the component's top left:
 
 <<< @/snippets/gesture-api.twl
 
 Use `velocity` to fling: on `dragEnd`, a large `d.velocity.y` means the person threw the view rather than placing it. A drag that is still moving fast when the finger lifts also counts as a swipe.
+
+### Draw, turn and size
+
+A drag's `location` is where the finger is, so a list of them is what it drew; [`Path`](/docs/views#draw-a-line) shows it. A pinch and a turn count from when the fingers went down, so keep the size and the angle when they lift: the next gesture starts again from 1 and 0.
+
+<<< @/snippets/standalone/sketch.twl
+
+One component can drag, pinch and turn at once. [Tearaway](/examples/tearaway) moves its stickers that way.
+
+### How it runs
 
 Each handler runs once per touch event the platform reports, never per frame on its own, and the platform draws the movement in between. iOS uses UIKit gesture recognizers, Android a touch listener with its gesture and scale detectors, and the web preview pointer events: drag with the mouse, double-click for `on doubleTap`, hold the button for half a second for `on longPress`, and pinch on a trackpad (or hold Ctrl and scroll) for `on pinch`.
 
@@ -195,7 +208,8 @@ Tests and [drive](/docs/drive) sessions run the handlers directly, without a fin
 | `doubleTap("Pull me")` | `doubleTap "Pull me"` | `on doubleTap` |
 | `longPress("Pull me")` | `longPress "Pull me"` | `on longPress` |
 | `drag("Pull me", by: (0, 120))` | `drag "Pull me" 0 120` | `on drag`, then `on dragEnd` |
-| `pinch("Pull me", scale: 2)` | `pinch "Pull me" 2` | `on pinch` |
+| `pinch("Pull me", scale: 2)` | `pinch "Pull me" 2` | `on pinch`, then `on pinchEnd` |
+| `rotate("Pull me", by: 15)` | `rotate "Pull me" 15` | `on rotate`, then `on rotateEnd` |
 | `swipe("Pull me", to: .right)` | `swipe "Pull me" right` | `on swipe` |
 
 Each finds the component showing that text. If that component has no matching handler, the call fails: ``nothing with `on longPress` shows "Pull me"``.

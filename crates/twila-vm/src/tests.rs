@@ -303,3 +303,55 @@ fn a_list_joins_into_text() {
     assert_eq!(f("[1, 2, 3].join(\" / \")"), "1 / 2 / 3");
     assert_eq!(f("let empty: List<String> = []\n  empty.join()"), "");
 }
+
+#[test]
+fn sums_of_shapes_and_angles() {
+    let src = r#"
+fn f() -> String {
+  let a: Point = (0, 0)
+  let down: Point = (0, 5)
+  [
+    (2.0).sqrt().format(decimals: 3),
+    (-4.0).sqrt().format(decimals: 0),
+    (2.0).pow(10).format(decimals: 0),
+    (90.0).sin().format(decimals: 1),
+    (60.0).cos().format(decimals: 1),
+    a.distance(to: (3, 4)).format(decimals: 1),
+    a.angle(to: down).format(decimals: 0),
+    a.angle(to: (-1, 0)).format(decimals: 0),
+    [1, 2, 3].drop(1).join(),
+    [1].drop(5).join(),
+  ].join(" | ")
+}
+"#;
+    assert_eq!(
+        run(src, "f").unwrap().as_str().unwrap(),
+        "1.414 | 0 | 1,024 | 1.0 | 0.5 | 5.0 | 90 | 180 | 2, 3 | "
+    );
+}
+
+#[test]
+fn days_are_made_and_counted() {
+    let src = r#"
+fn day(d: Date) -> String { "{d.year}-{d.month}-{d.day} {d.hour}:{d.minute}" }
+fn f() -> String {
+  let d = Date(2026, month: 8, day: 14, hour: 9, minute: 30)
+  [
+    day(d),
+    "{d.weekday} {d.week}",
+    day(d.startOfDay()),
+    day(Date(2026, month: 13, day: 1)),
+    day(Date(2028, month: 3, day: 0)),
+    day(Date(2026, month: 1, day: 31).addingMonths(1)),
+    day(d.addingMonths(-8)),
+    "{Date(2027, month: 1, day: 3).week} {Date(2025, month: 12, day: 29).week}",
+    d.format(.month),
+  ].join(" | ")
+}
+"#;
+    assert_eq!(
+        run(src, "f").unwrap().as_str().unwrap(),
+        "2026-8-14 9:30 | 5 33 | 2026-8-14 0:0 | 2027-1-1 0:0 | 2028-2-29 0:0 | \
+         2026-2-28 0:0 | 2025-12-14 9:30 | 53 1 | August"
+    );
+}

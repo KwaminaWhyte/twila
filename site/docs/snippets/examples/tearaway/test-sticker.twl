@@ -1,0 +1,13 @@
+test "a sticker goes on the page, turns, and is kept" {
+  let t = launch(Main())
+  setUp(t)
+  t.tap("Decorate this page")
+  t.tap("Add cat sticker")
+  expect(t.sees("Delete it"))
+  t.tap("Undo")
+  expect(!t.sees("Delete it"))
+  t.tap("Redo")
+  t.tap("Save the page")
+  t.wait(1)
+  expect(t.sees("Saved to {Date.now().format(style: .weekday)}'s page"))
+}

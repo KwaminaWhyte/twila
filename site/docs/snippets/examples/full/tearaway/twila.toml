@@ -1,0 +1,19 @@
+[app]
+name = "Tearaway"
+id = "dev.twila.examples.tearaway"
+version = "0.1.0"
+icon = "assets/icon.png"
+background = "#F7F5EF"
+scheme = "tearaway"
+orientation = "portrait"
+
+[permissions]
+camera = "To turn the things around you into stickers and tape"
+location = "To show your own weather, sunrise and sunset"
+calendar = "To show your plans under each day's page"
+
+[background]
+refresh = 180
+
+# [ios]
+# team = "ABCDE12345"         # your Apple Developer team, for iPhone builds

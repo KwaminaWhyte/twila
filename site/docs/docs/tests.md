@@ -53,11 +53,13 @@ A cold emulator or simulator can take a while, so the runner waits up to 3 minut
 | `snapshot("short PIN")` | Compares the screen with the one saved under that name; the first run saves it. See [Snapshots](#snapshots) |
 | `refresh()` | Pulls the list showing down |
 | `scrollToEnd()` | Scrolls the list showing to its end, so its [`more:`](/docs/lists#load-more-at-the-end) loads the next page; fails if no list showing has one |
+| `scrollTo(row: 100)` | Scrolls the list showing, one with [`at:`](/docs/lists#open-at-an-item-or-go-to-one), until that item is at its top |
 | `swipe("Kofi", action: "Star")` | Taps one of a row's swipe actions |
 | `menu("Mobile money", action: "Send again")` | Opens the [`menu:`](/docs/platform-interactions#context-menus) of what shows that text and taps one of its buttons |
 | `doubleTap("Pull me")`, `longPress("Pull me")` | Runs the component's `on doubleTap` or `on longPress` |
 | `drag("Pull me", by: (0, 120))` | Runs its `on drag`, then `on dragEnd`, as if dragged 120 points down |
-| `pinch("Pull me", scale: 2)` | Runs its `on pinch` with that scale |
+| `pinch("Pull me", scale: 2)` | Runs its `on pinch` with that scale, then `on pinchEnd` |
+| `rotate("Pull me", by: 15)` | Runs its `on rotate`, then `on rotateEnd`, as if turned 15 degrees clockwise |
 | `swipe("Pull me", to: .right)` | Runs its `on swipe` |
 | `goBack()` | Goes back like the back button; a `confirmLeave` screen asks first |
 | `dismiss()` | Closes the modal or sheet showing, like its close mark |
@@ -82,6 +84,8 @@ A cold emulator or simulator can take a while, so the runner waits up to 3 minut
 | `willBuy(.pending)` | How each `Store.buy` turns out: `.purchased` (the default), `.pending`, `.cancelled` or `.failed` |
 | `completePurchase("ridge.premium.monthly")` | Bought outside `Store.buy`, as when a parent approves it: the app's `on purchase(t)` runs |
 | `willPickContact("Akua Sarpong", phone: "+233 24 498 7654")` | Who the next contact picker gives; without it, the person closes the picker |
+| `addEvent("Dentist", starts: nine, ends: ten)` | An event in the phone's calendar, for `Calendar.events`; `allDay:` and `place:` too |
+| `setPlace(city: "Accra", country: "Ghana")` | What `Location.name(of:)` answers from now on |
 | `willPay(.decline)` | How each Apple Pay or Google Pay sheet turns out: `.pass` (with `token:`), `.cancel`, `.decline` or `.unavailable`. See [Payments, eSIMs and visits](#payments-esims-and-visits) |
 | `willCheckout(returning: "shop://payment/success?ref=r-1")` | Where each checkout page comes back to; `none` (as without it) closes it |
 | `willInstallESim(outcome: .handedOff)` | How each `ESim.install` turns out: `.installed` (the default), `.handedOff`, `.cancelled`, `.failed` or `.unsupported` |

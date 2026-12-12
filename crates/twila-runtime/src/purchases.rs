@@ -203,6 +203,30 @@ impl Runtime {
         self.store_stand_in().pick = Some((name.to_string(), phone.to_string()));
     }
 
+    /// `addEvent` and `setPlace` from a test or `twila drive`, as words:
+    /// `addEvent <title> <starts> <ends> [all-day] [place]` (seconds since
+    /// 1970), `setPlace <city> <country> [code]`.
+    pub fn stand_in_word(&mut self, words: &[&str]) -> Result<String, String> {
+        let s = self.stand_in.get_or_insert_with(Default::default);
+        match words {
+            ["addEvent", title, starts, ends, rest @ ..] => {
+                let at = |t: &str| {
+                    t.parse::<f64>()
+                        .map_err(|_| format!("\"{t}\" isn't a time in seconds since 1970"))
+                };
+                let all_day = rest.first() == Some(&"true");
+                let place = rest.get(1).copied().unwrap_or_default();
+                s.add_event(title, at(starts)?, at(ends)?, all_day, place);
+                Ok(format!("{title} is in the calendar\n"))
+            }
+            ["setPlace", city, country, rest @ ..] => {
+                s.set_place(city, country, rest.first().copied().unwrap_or_default());
+                Ok(format!("places are in {city}\n"))
+            }
+            _ => Err("addEvent <title> <starts> <ends>, or setPlace <city> <country>".into()),
+        }
+    }
+
     /// A test's `app.completePurchase(product)`: bought outside
     /// `Store.buy`, as when a parent approves it. The person owns it, and
     /// the app's `on purchase(t)` runs.

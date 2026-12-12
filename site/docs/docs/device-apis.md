@@ -38,7 +38,7 @@ The person may have haptics turned off, so always show the result on screen too.
 
 `Share.text` opens the share sheet with your text and an optional link, `Share.file` with a file the app saved (a photo, a PDF, a CSV), and `Share.image` with a picture of a view (ADR-044). On iOS the result is `true` when the person shared. Android gives `true` once its chooser opens, because it can't tell whether they shared, so don't treat `true` as delivered. `false` means no sheet showed, or there was no such file.
 
-`Share.image(text:) { view }` lays the view out off the screen, at most the screen's width (give it a `width:` to make it narrower), has the phone draw it into a PNG, and shares that with `text`. It never shows on the screen. Because the phone draws it, the picture is the real thing, in the app's fonts and theme, and differs a little between iOS and Android. Pictures inside it that haven't loaded within 150 ms are left out. Ridge Bank shares a receipt this way:
+`Share.image(text:) { view }` lays the view out off the screen, at most the screen's width (give it a `width:` to make it narrower), has the phone draw it into a PNG, and shares that with `text`. It never shows on the screen. Because the phone draws it, the picture is the real thing, in the app's fonts and theme, and differs a little between iOS and Android. It's drawn once the pictures inside it have loaded. Ridge Bank shares a receipt this way:
 
 <<< @/snippets/examples/bank-send/share-receipt.twl
 
@@ -53,6 +53,34 @@ In tests nothing opens, on a phone too. `handedOff()` has `shared text: Paid htt
 ## Camera
 
 `Camera.takePhoto()` gives the saved photo's path, ready for `Image`, or `none` if the person cancelled or didn't allow the camera. Handle the `none`. `Camera.recordVideo()` films, giving a path for `Video`; it needs a `microphone` reason as well as a `camera` one. To choose existing photos or documents, see [the pickers](/docs/location-media#photos-files-and-the-camera). Release builds add the iOS usage text and the Android file provider the camera needs. The photo stays on the phone until you send or save it yourself.
+
+### A camera in your own screen
+
+`Camera.takePhoto()` opens the phone's camera. `CameraView()` shows what the camera sees inside your own screen, and `await Camera.capture()` gives what it shows as a photo's path. The view takes the space left unless you give it a `height:`. It asks for `.camera` when it first shows, and is black until the camera is on; `front: true` is the camera facing the person.
+
+This screen makes a sticker from what's in front of it:
+
+<<< @/snippets/standalone/sticker.twl
+
+- `Camera.capture()` is `none` before the camera is on. The photo is the size of the preview, so use `takePhoto()` when you want the phone's best picture.
+- `Camera.available()` is `false` on the iOS simulator, which has no camera. Offer [`Photos.pick`](/docs/location-media#photos-files-and-the-camera) there.
+- Name the reason in twila.toml: `[permissions] camera = "To make stickers"`.
+
+## Pictures your app makes
+
+Each call gives the path of a new PNG in the app's folder, or `none`:
+
+| Call | Gives |
+| --- | --- |
+| `await Picture.of { Page(day: today) }` | The view, drawn as the phone draws it; see-through where nothing is |
+| `await Picture.crop(path, x: 0.1, y: 0.2, width: 0.5, height: 0.5, radius: 0.5)` | A piece of a picture. Numbers are shares of the picture, from 0 to 1; `radius: 0.5` is a circle |
+| `await Picture.cutout(path, border: 0.03)` | What the picture is of, without its background, with a white edge like a die-cut sticker |
+
+Show one in an `Image`, send it with `http.upload`, or put it in a [widget](/docs/widgets#what-a-widget-can-show), which can't draw every view itself. `await files.delete(path)` takes away one you no longer show.
+
+`cutout` runs on the phone. An iPhone finds people, animals and things against any background. Android needs a plain background: it takes away what matches the edges. When nothing stands out it gives `none`, not the photo as it was, so say so and let the person try again.
+
+In tests `Camera.capture()` gives what `willPick([...])` says, else a sample file, and `Picture` calls give paths at once. The web preview uses the computer's camera; `Picture.of` is `none` there.
 
 ## Notifications
 
@@ -107,6 +135,8 @@ Left out for now: unsubscribing, an event when a device drops (the next call fai
 <<< @/snippets/device-api.twl
 
 <<< @/snippets/notifications-api.twl
+
+<<< @/snippets/picture-api.twl
 
 ## Test them
 

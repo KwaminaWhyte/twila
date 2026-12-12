@@ -1,0 +1,15 @@
+component MonthView(seen: fn(Int)) {
+  state first = monthsBack
+  derived start = monthNumber(dateOf(app.now)) - monthsBack
+  derived months = (0..<37).map { start + it }
+  view {
+    List(months, at: $first, grow: 1, bleed: true) { m in
+      MonthGrid(month: m)
+    }
+  }
+  on appear { tell() }
+  on change(first) { tell() }
+  fn tell() {
+    seen(dayNumber(firstOf(start + first)))
+  }
+}

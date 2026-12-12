@@ -1,0 +1,14 @@
+  fn cut() async {
+    if let s = shot {
+      let c = cuts[edge]
+      cutting = true
+      nothing = false
+      let got = if c.whole { await Picture.crop(s, radius: 0.08) } else { await Picture.cutout(s, border: c.border) }
+      cutting = false
+      made = got
+      nothing = got == none
+      if got != none {
+        Haptics.notify(.success)
+      }
+    }
+  }

@@ -1,0 +1,17 @@
+// Pictures the app makes: each is a new PNG file in the app's folder, by
+// its path, or `none` if it couldn't be made. They show in an `Image`, in
+// widgets too, and go with `files.delete`.
+extern module picture {
+  // A view drawn as the phone draws it, see-through where nothing is:
+  // `Picture.of { Page(day: today) }`. As big as `Share.image` draws it.
+  fn of(content: fn() -> View) async -> String?
+  // A piece of a picture: where it starts and how big, as shares of the
+  // picture (0 to 1). `radius:` rounds it, as a share of its shorter side:
+  // 0.5 is a circle.
+  fn crop(path: String, x: Float = 0, y: Float = 0, width: Float = 1, height: Float = 1, radius: Float = 0) async -> String?
+  // What the picture is of, without its background; `none` when nothing
+  // stands out. `border: 0.03` adds a white edge, as a share of its longer
+  // side, like a die-cut sticker. An iPhone finds people, animals and things
+  // anywhere; Android needs a plain background.
+  fn cutout(path: String, border: Float = 0) async -> String?
+}

@@ -169,6 +169,8 @@ internal object BuiltIns {
         DeviceServices.register()
         Purchases.register()
         Pickers.register()
+        Pictures.register()
+        TwilaCamera.register()
         Media.register()
         TwilaWake.register()
         TwilaRegions.register()
@@ -228,11 +230,9 @@ internal object BuiltIns {
         TwilaBridge.register("share", "view") { args, reply ->
             val node = args.optInt("node")
             val text = args.optString("text")
-            // A moment for the ops to land and pictures inside to load.
-            Handler(Looper.getMainLooper()).postDelayed({
+            Pictures.whenDrawn(node) { v ->
                 val a = TwilaBridge.activity
-                val v = a?.viewOf(node)
-                if (a == null || v == null || v.width <= 0 || v.height <= 0) return@postDelayed reply(false)
+                if (a == null || v == null || v.width <= 0 || v.height <= 0) return@whenDrawn reply(false)
                 try {
                     val bitmap = android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888)
                     val canvas = android.graphics.Canvas(bitmap)
@@ -248,7 +248,7 @@ internal object BuiltIns {
                     android.util.Log.w("Twila", "Share.image: couldn't draw it: ${e.message}")
                     reply(false)
                 }
-            }, 150)
+            }
             TwilaBridge.Answer.Later
         }
         TwilaBridge.register("camera", "takePhoto") { _, reply ->

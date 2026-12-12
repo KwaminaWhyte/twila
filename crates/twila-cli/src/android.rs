@@ -1415,6 +1415,7 @@ fn uses_permissions(permissions: &[(String, String)]) -> String {
                 "ACCESS_BACKGROUND_LOCATION",
             ],
             "contacts" => &["READ_CONTACTS"],
+            "calendar" => &["READ_CALENDAR"],
             _ => &[],
         };
         for n in names {

@@ -11,7 +11,7 @@ News from Twila's development, newest first. Follow along on [GitHub](%GITHUB%).
 
 ## [Twila 0.1.0-alpha.2](/blog/alpha-2)
 
-The second alpha: loops with two names, `if let` with a pattern, `throw` and new list functions. Then alpha.3: Bluetooth, and games and speed checked on a real phone, with a memory goal we still miss. [Read it](/blog/alpha-2).
+The second alpha: loops with two names, `if let` with a pattern, `throw` and new list functions. Then alpha.3: Bluetooth, and games and speed checked on a real phone, with a memory goal we still miss. And alpha.4: drawing, stickers, a camera in your own screen and the phone's calendar. [Read it](/blog/alpha-2).
 
 ## [Twila 0.1.0-alpha.1](/blog/alpha)
 

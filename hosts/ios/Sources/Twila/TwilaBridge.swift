@@ -36,6 +36,21 @@ public enum TwilaBridge {
     /// Presents the share sheet and the camera.
     static weak var controller: UIViewController?
     static var filesDir: URL?
+
+    /// A file the phone gave the app, by the path it had then. iOS moves
+    /// an app's folder when it's updated or restored, so a path the app
+    /// stored is looked for in today's folder when it isn't there.
+    static func file(_ path: String) -> URL {
+        let was = URL(fileURLWithPath: path)
+        guard !FileManager.default.fileExists(atPath: path), let files = filesDir else { return was }
+        for folder in ["/Library/Application Support/", "/Documents/", "/Library/Caches/"] {
+            let today = files.path + "/"
+            guard let old = path.range(of: folder), let new = today.range(of: folder) else { continue }
+            let now = URL(fileURLWithPath: String(today[..<new.upperBound]) + String(path[old.upperBound...]))
+            if FileManager.default.fileExists(atPath: now.path) { return now }
+        }
+        return was
+    }
     static var assetsDir: String?
 
     public static func register(_ module: String, _ name: String, _ f: @escaping Function) {
@@ -191,6 +206,8 @@ private enum BuiltIns {
         TwilaWidgets.register()
         Purchases.register()
         Pickers.register()
+        Pictures.register()
+        TwilaCamera.register()
         AuthServices.register()
         TwilaPay.register()
         TwilaBluetooth.register()
@@ -241,10 +258,8 @@ private enum BuiltIns {
             let node = args["node"] as? Int ?? 0
             let text = args["text"] as? String ?? ""
             DispatchQueue.main.async {
-                // A moment for pictures inside to finish loading.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                    let renderer = (TwilaBridge.controller as? TwilaViewController)?.renderer
-                    guard let view = renderer?.view(of: node), view.bounds.width > 0, view.bounds.height > 0 else {
+                Pictures.whenDrawn(node) { view in
+                    guard let view, view.bounds.width > 0, view.bounds.height > 0 else {
                         return reply(false)
                     }
                     view.layoutIfNeeded()

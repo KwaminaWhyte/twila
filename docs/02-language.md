@@ -195,7 +195,7 @@ let thumbs = await background {                       // runs on a worker thread
 }
 ```
 
-- **Tasks belong to the screen that started them.** Leave the screen and they're cancelled. A finished request can never update a screen that's gone.
+- **Tasks belong to the screen that started them.** Leave the screen and they're cancelled. A finished request can never update a screen that's gone: what it sets there is dropped.
 - **`background { }`** is the only way onto another thread. Only values (`type`, `enum`, primitives) can go in or come out. `entity` and UI state can't, and the compiler enforces it. **Data races are impossible.**
 - UI code runs on the main thread, compiled, in the same frame as the event.
 
@@ -311,12 +311,12 @@ use "./models" { User, Order }   // local file
   money = "^2.0"                                       # from `[registry] index = "<git url>"`
   ```
 
-  `twila add charts --git https://...`, `twila add ghphone --path ../packages/ghphone`, `twila add charts@^1.2` (registry), `twila remove charts`, and `twila install` (after a pull, or a line added by hand: E0232 until then). Ranges are Cargo's (`^1.2`, `~1.2.3`, `=1.2.3`, `>=1.2, <2`); the program gets one version of each package, the newest that fits everyone, and a conflict is E0233 with the `twila add` that fixes it. Release builds compile packages' Swift and Kotlin with the app's (§14). The bank example uses `examples/packages/ghphone`.
-- **Over-the-air updates** (ADR-035). A release app takes a new program and assets from any static host, without the stores: `[updates] url = "https://..."` in twila.toml, `twila publish-update --new-key bank.twl` once, then `twila publish-update bank.twl [--channel staging] [--rollout 10]` writes a signed bundle and the channel's `manifest.json` to upload. Apps follow their build environment's channel, look at launch and on coming back, download in the background and switch at the next launch; an update that doesn't reach its first screen twice is rolled back for good. `twila updates list`, `promote 3 --to production`, `rollout 50` and `rollback` edit the manifests (re-signed): no portal needed. Native code, permissions and link schemes need a store build: `publish-update` refuses changes to them (E0234), and apps refuse an update built for other native code or a newer app version.
+  `twila add charts --git https://...`, `twila add ghphone --path ../packages/ghphone`, `twila add charts@^1.2` (registry), `twila remove charts`, and `twila install` (after a pull, or a line added by hand: E0232 until then). Ranges are Cargo's (`^1.2`, `~1.2.3`, `=1.2.3`, `>=1.2, <2`); the program gets one version of each package, the newest that fits everyone, and a conflict is E0233 with the `twila add` that fixes it. Release builds compile packages' Swift and Kotlin with the app's (§14).
+- **Over-the-air updates** (ADR-035). A release app takes new code and assets from any static host: `[updates] url = "https://..."` in twila.toml, `twila publish-update --new-key bank.twl` once, then `twila publish-update bank.twl [--channel staging] [--rollout 10]` writes a signed bundle and the channel's `manifest.json` to upload. Apps switch at the next launch; an update that fails to reach its first screen twice is rolled back. `twila updates list`, `promote 3 --to production`, `rollout 50` and `rollback` edit the manifests. Native code, permissions and link schemes need a store build: `publish-update` refuses changes to them (E0234).
 - `use http` brings in the module's name for its functions (`http.get(...)`) and its types by name (`HttpError`); the file's own `type Message` wins over the module's. `use money` brings `GHS` and the other currencies.
 - `use "./models" { User }` reads `models.twl` next to this file. Files may import each other.
 - **A project** keeps its code in `app/` (entry `app/app.twl`) and `twila.toml`, `assets/`, `locales/`, `mocks/` and `stored.lock` beside that folder, in the *project folder*. A lone `app.twl` with them beside it works too. Run in the project folder, commands find the app: `twila dev --web`.
-- An app split into files is one program: the file with the `app` is its entry, and the rest are the files it imports, directly or through others. Every file of the program sees the app's `theme`, and `app.x` means that app (see [examples/bank](../examples/bank/README.md)). `twila dev` sends the phones every file and reloads on a save to any of them. `twila check` given a folder checks each entry with its own files; given one file inside a folder with a `twila.toml`, it checks that whole app. A `test` goes in the file of the screen it tests and runs in its app: `twila test app/app.twl` runs every test of the app, file by file, and `twila test app/screens/send.twl` runs only that file's.
+- An app split into files is one program: the file with the `app` is its entry. Every file of it sees the app's `theme`, and `app.x` means that app (see [examples/bank](../examples/bank/README.md)). `twila check` given one file of an app checks the whole app. A `test` goes in the file of the screen it tests: `twila test app/app.twl` runs every test of the app, `twila test app/screens/send.twl` only that file's.
 - **Environments** (ADR-028). `use env` and `env.apiBase` read a value from the `[env]` tables in the project's `twila.toml`. Each environment can give its own: `twila dev`, `run` and `test` use `dev`; `twila build android` and `ios` use `production` unless `--env staging` says. The checker knows every key and its type (text, whole number, number, `true`/`false`), so `env.apiBse` is E0220 with a fix. A secret (an API key) goes under `[secrets]` and names the environment variable the build reads it from, or a line in `.env` (or `.env.staging`) beside twila.toml; keep those files out of git. A release build refuses to go without one; a dev build gives `""`.
 
   ```toml
@@ -340,10 +340,10 @@ use "./models" { User, Order }   // local file
   let api = http.client(base: env.apiBase)
   ```
 
-  Values go into the app sealed, not as plain text, so a scan of the APK or IPA doesn't find them. That stops casual extraction and secret scanners, not a person who takes the app apart: anything an app can read, its user can. Keys that must stay secret belong on your server.
+  Values go into the app sealed, which stops secret scanners, not a person who takes the app apart. Keys that must stay secret belong on your server.
 - **Analytics and feature flags** (ADR-030). `track("sent money", props: ["network": "mtn"])` hands an event to the app's `on track(event)` (`event.name`, `event.props`), which sends it to whatever analytics the app uses; a test sees the names with `app.tracked()`. `use flags`, then `flags.enabled("newHome")` is a flag the app set with `flags.set(["newHome": true])`, often from its server at launch. Flags are kept between launches, a flag never set is off, and setting them draws every view again. A test sets them with `app.flags(["newHome": true])`.
 - Every type a built-in gives can be named (`state alerts: PermissionStatus`, `fn size() -> TextStyle`); a module's own types need its `use` (`HttpError`).
-- **Where names come from**, nearest first: locals (from the line that declares them to the end of their block), the fields and methods of the type you're in, the state, parameters and functions of the app/screen/component/game you're in, the file's own declarations, imports, then built-ins (docs/02 §1, §12, §13). Declarations, members and fields can be used above the line that declares them; locals can't.
+- **Where names come from**, nearest first: locals (from the line that declares them to the end of their block), the fields and methods of the type you're in, the state, parameters and functions of the app/screen/component/game you're in, the file's own declarations, imports, then built-ins. Declarations, members and fields can be used above the line that declares them; locals can't.
 - Built-ins with a narrower home: `input` only inside a `game`, `launch` only inside a `test`.
 - A `let` inside a block may reuse an outer name until the block ends. Anything else declared twice in one place is an error (E0104).
 
@@ -385,7 +385,7 @@ app Bank {
 }
 ```
 
-It holds plain data: text, numbers, records, enums and lists of them, not entities or functions (E0213). Setting it to `none` removes it; `storage.clear()` clears it too. Deleting the app deletes it, on iOS as well (the first launch after an install clears the app's Keychain items). Tests, previews and `twila dev --web` keep it in memory, so every `launch(...)` starts without it, on a phone too; the phone's own Keychain is left alone.
+It holds plain data: text, numbers, records, enums and lists of them, not entities or functions (E0213). Setting it to `none` removes it; so do `storage.clear()` and deleting the app, on iOS as well. Tests, previews and `twila dev --web` keep it in memory, so every `launch(...)` starts without it.
 
 **Biometric unlock.** `Biometrics.kind()` is `.face`, `.fingerprint`, or `none` when the phone has nothing set up. `await Biometrics.check(reason: "Unlock Ridge Bank")` asks for Face ID, Touch ID or a fingerprint and gives `true` when it's the person; `false` when it isn't, they cancel, or nothing is set up (the app's own PIN is the fallback). A test says how it turns out: `bank.biometrics(.pass)`, `.reject` or `.unavailable` (the default, as in a preview), and `kind: .fingerprint` for a fingerprint reader. Views that ask draw again.
 
@@ -399,7 +399,7 @@ if app.session != none {
 }
 ```
 
-**Sign-in with Google, Apple or any OpenID Connect provider** (ADR-033). `await Auth.signIn("google")` shows the provider's page in the phone's sign-in browser (ASWebAuthenticationSession on iOS, a Custom Tab on Android, a popup in the web preview), using the authorization code flow with PKCE, and gives a `Credential`: `user` (the provider's id for the person), `email`, `name`, `idToken` (for your server to check), `accessToken`, `refreshToken`, `expires`. It's `none` when the person closes the page, and fails with an `AuthError` when the provider says no or no answer comes. `Auth.signIn("apple")` is Apple's own sheet on an iPhone (`idToken` and a one-time `code` for your server; no access token). Sign in with Apple has no Android or web sheet, and Apple's web flow needs your server to finish, so there `Auth.available("apple")` is false: show the button only where it's true. `await Auth.refresh(credential)` gets new tokens with the refresh token, without asking. A `Credential` fits in `secure stored state`, so the person stays signed in.
+**Sign-in with Google, Apple or any OpenID Connect provider** (ADR-033). `await Auth.signIn("google")` shows the provider's page in the phone's sign-in browser (the authorization code flow with PKCE) and gives a `Credential`: `user` (the provider's id for the person), `email`, `name`, `idToken` (for your server to check), `accessToken`, `refreshToken`, `expires`. It's `none` when the person closes the page, and fails with an `AuthError` when the provider says no or no answer comes. `Auth.signIn("apple")` is Apple's own sheet on an iPhone (`idToken` and a one-time `code` for your server; no access token). Sign in with Apple has no Android or web sheet, and Apple's web flow needs your server to finish, so there `Auth.available("apple")` is false: show the button only where it's true. `await Auth.refresh(credential)` gets new tokens with the refresh token, without asking. A `Credential` fits in `secure stored state`, so the person stays signed in.
 
 ```twl
 if Auth.available("google") {
@@ -416,7 +416,7 @@ if Auth.available("google") {
 }
 ```
 
-Providers are set up in twila.toml, not in code; a provider named in quotes that twila.toml doesn't have is E0221. Google and Apple know their own addresses; any other provider gives its `issuer` (its endpoints are read from `/.well-known/openid-configuration`) or `authorize` and `token`. `client` is the app's client id; `ios`, `android` and `web` (the preview's) override it per platform. Sign-in comes back to `[app] scheme` (`ridge:/auth`), or `redirect`; Google's comes back to its client id reversed (`com.googleusercontent.apps.1234-abcd:/oauthredirect`). `twila build` registers each of these schemes on both phones, and adds the Sign in with Apple capability for `[auth.apple]`. The preview comes back to the dev server's `http://localhost:7700/auth`, so its client must allow that address and PKCE without a secret; Google's web clients want a secret, so try Google on a phone.
+Providers are set up in twila.toml, not in code; a provider named in quotes that twila.toml doesn't have is E0221. Google and Apple know their own addresses; any other provider gives its `issuer` (its endpoints are read from `/.well-known/openid-configuration`) or `authorize` and `token`. `client` is the app's client id; `ios`, `android` and `web` (the preview's) override it per platform. Sign-in comes back to `[app] scheme` (`ridge:/auth`), or `redirect`; Google's to its client id reversed. `twila build` registers these schemes on both phones, and the Sign in with Apple capability for `[auth.apple]`. The preview comes back to `http://localhost:7700/auth`, so its client must allow that address and PKCE without a secret; Google's don't, so try Google on a phone.
 
 ```toml
 [app]
@@ -476,7 +476,13 @@ QRCode("LPA:1$smdp.example.com$ABC123")
 
 `RichText(article.body, base: "https://news.example.com/", open: { l in Link.open(l.url) })` shows an article's HTML as the app's own views, not a web page (ADR-040): paragraphs, headings, bold, italic, underlined and struck words, links, quotes, lists, images, figures, tables, and YouTube or Vimeo cards. Scripts and styles are dropped; other tags show their words. A tapped link runs `open:`; without it, the phone opens it. Tests see the words and tap a link by its words.
 
-`List(stories, more: { await next() }) { s in ... }` loads the next page when the last rows near the screen, never twice at once, with a spinner under the rows meanwhile (ADR-041). A test reaches the end with `app.scrollToEnd()`.
+`List(stories, more: { await next() }) { s in ... }` loads the next page when the last rows near the screen, never twice at once, with a spinner under the rows meanwhile (ADR-041).
+
+`List(days, at: $first) { d in ... }` keeps `first` (an `Int`) at the first row showing, counted from 0: the list opens there, setting it scrolls there, and scrolling changes it, so a heading can follow the month on screen (ADR-057). A test goes to a row with `app.scrollTo(row: 40)`.
+
+`Path(points, color: .primary, thickness: 4)` draws a line through a `List<Point>` as a pen would: a person's drawing (add each `d.location` in `on drag(d)`), a signature, a route (ADR-057). `smooth: false` keeps the corners, `closed: true` joins the ends and `fill:` colors the inside. Points are from the view's top left; one point is a dot.
+
+`CameraView()` shows what the camera sees, live, inside the app's own screen (ADR-058); `front: true` is the camera facing the person. `await Camera.capture()` gives what it shows as a photo's path. It takes the space left unless given a `height:`, asks for `.camera` when it first shows, and is black until then; `Camera.available()` is `false` on an iOS simulator.
 
 `Skeleton(lines: 3)` stands where text will be while it loads: grey lines that pulse (still, when the phone asks for less motion), the last one shorter. Screen readers say "Loading".
 
@@ -485,7 +491,11 @@ QRCode("LPA:1$smdp.example.com$ABC123")
 `toast("Copied")` shows a short message near the bottom of the screen that goes away by itself after a couple of seconds (longer for more words); a newer one takes its place, and screen readers read it out. It's for news that needs no answer: "Saved", "3 new payments". Use a `Banner` for something the person must act on.
 
 Layout args: `gap`, `padding`, `align`, `justify`, `width`, `height`, `grow`
-Style args: `color`, `background`, `radius`, `border`, `shadow`, `style` (theme token)
+Style args: `color`, `background`, `radius`, `border`, `dashed` (the border in dashes), `shadow`, `style` (theme token)
+
+`bleed: true` runs a `List`, `Scroll`, `Image`, `CameraView`, `Map` or `Video` that reaches the edge on under the status bar and home indicator; what scrolls in it still starts and ends clear of them.
+
+`shadow: 6` lifts a view that many points. A picture with clear parts and no background casts its own shape, as a sticker does.
 
 What the platform does for a view comes as its arguments (ADR-018), so it looks and feels native everywhere:
 
@@ -530,7 +540,9 @@ screen Forex {
 QuickAction(icon: "creditcard", label: "Accounts") { go Accounts() as .fullScreen }
 ```
 
-**Asking before leaving.** `Screen(confirmLeave: "Discard this payment?")` asks the person before they leave a screen they've half filled: the back button, the edge swipe, a drag down, a tap outside a sheet and the system back all show the platform's own dialog with **Discard** and **Keep editing**. Set it only when there is something to lose (`confirmLeave: if amount.isEmpty { none } else { "Discard this payment?" }`). A `back` in code doesn't ask: the program chose to leave.
+**Asking before leaving.** `Screen(confirmLeave: "Discard this payment?")` asks before the person leaves by any of the platform's ways (back, a swipe, a drag down, a tap outside), in its own dialog with **Discard** and **Keep editing**. Set it only when there is something to lose (`confirmLeave: if amount.isEmpty { none } else { "Discard this payment?" }`). A `back` in code doesn't ask: the program chose to leave.
+
+`if await confirm("Delete this plan?", yes: "Delete", destructive: true) { ... }` asks in the same dialog.
 
 Tests and `twila drive` go back as the person would: `bank.goBack()` (`twila drive back`) asks first like the back button, and `bank.dismiss()` (`twila drive dismiss`) closes the modal or sheet showing. The dialog's buttons are tapped by name: `bank.tap("Discard")`.
 
@@ -605,7 +617,7 @@ camera = "To scan a merchant's QR code to pay"
 contacts = "To pick who to send money to"
 ```
 
-**Handing off to the phone.** `Clipboard.copy(number)` puts text on the clipboard and `await Clipboard.text()` reads it (`none` when empty). `Link.open("https://wa.me/233500000000")` opens a web page or another app by its link, as a `Link` view does when tapped. `Phone.call("0302 000 000")` opens the phone app with the number in, and `Phone.text(to: "1515", body: "BAL")` a new text message; the person taps to call or send. `Store.askForReview()` shows the App Store's or Google Play's rating prompt without leaving the app; the store decides if it shows, so ask once something went well, not from a button. The web preview copies, and opens links, calls and texts in the browser.
+**Handing off to the phone.** `Clipboard.copy(number)` puts text on the clipboard and `await Clipboard.text()` reads it (`none` when empty). `Link.open("https://wa.me/233500000000")` opens a web page or another app by its link, as a `Link` view does when tapped. `Phone.call("0302 000 000")` opens the phone app with the number in, and `Phone.text(to: "1515", body: "BAL")` a new text message; the person taps to call or send. `Phone.hideKeyboard()` puts the keyboard away. `Store.askForReview()` shows the store's rating prompt in the app, if the store agrees: ask once something went well, not from a button. The web preview copies, and opens links, calls and texts in the browser.
 
 **Sharing** (ADR-044). `await Share.text("Paid", url: link)` opens the share sheet with text, `await Share.file(path, text: "Statement")` with a file, and `await Share.image(text: "My receipt") { ReceiptCard(txn: txn) }` with a picture of a view: the view is laid out off the screen at the screen's width (give it a `width` to make it narrower), drawn into a PNG and shared. Each is `true` once the sheet showed (`false` with no sheet or no file); neither phone says whether the person sent it. In tests nothing opens: `handedOff()` has `shared text: Paid https://...` (the text, then the link), `shared receipt.pdf` or `shared a picture: Paid GHS 120.00` (the picture's words, so a test can check what it shows).
 
@@ -739,6 +751,8 @@ In tests `app.visit(city: "Lisbon", country: "Portugal", countryCode: "PT")` say
 
 **Contacts and the calendar.** `await Contacts.pick()` shows the phone's contact picker; the person picks someone's number and the app gets a `Contact` (`name`, `phone`), or `none` if they close it. `await Calendar.add("Pay ECG bill", starts: due, allDay: true, notes: "Meter 0417")` opens the phone's new-event editor filled in (`ends:` too); the person picks the calendar and saves, and it's `true` when they did (Android doesn't say: there it's `true` once the calendar opened). Neither needs a permission: the system shows them, not the app.
 
+`await Calendar.events(from: day, to: day.addingDays(1))` reads what's in the phone's calendars, earliest first, each time of a repeating event by itself (ADR-058): a `CalendarEvent` has `title`, `starts`, `ends`, `allDay`, `place`, `notes`, `calendar` and `repeats`. It asks for `.calendar`, with its reason in `[permissions] calendar = "..."`, and is empty when the person says no. A test adds one with `app.addEvent("Dentist", starts: nine, ends: ten, place: "Osu")`.
+
 In tests the store sells any product at `"$0.99"` and each buy goes through; the contact picker is closed. `app.products(["ridge.premium.monthly"])` limits what the store sells, `app.willBuy(.pending)` (or `.cancelled`, `.failed`) changes how each buy turns out, `app.completePurchase("ridge.premium.monthly")` completes one outside `buy` (the app's `on purchase(t)` runs), and `app.willPickContact("Ama Mensah", phone: "024 412 3456")` is who the next pick gives. `handedOff()` reads `bought ridge.premium.monthly`, `tried to buy ridge.premium.monthly: pending`, `restored purchases`, `picked Ama Mensah` (or `closed the contact picker`) and `added Pay ECG bill to the calendar`. A mock such as `{"native": "store.products", "result": [...]}` gives the web preview and tests real-looking products. `twila drive products`, `willBuy`, `completePurchase` and `willPickContact` do the same.
 
 **Paying for real-world goods** (ADR-043). Digital goods go through `Store.buy`; data bundles, tickets and deliveries are paid by card, and Twila charges nothing itself: the app's server charges through its payment provider (Stripe, Adyen, Paystack...). Two ways in:
@@ -782,7 +796,9 @@ gateway = "stripe"
 ```
 
 `twila build ios` adds the Apple Pay capability with `merchant` to apps that call `Pay`; `twila build android` adds Play services' wallet library and Google Pay's manifest switch, and warns when an App Bundle still runs in Google Pay's test environment. A build of an app that calls `Pay` without what its platform needs stops and says what to add. In tests no sheet opens: an unanswered sheet or page is closed. `app.willPay(.pass, token: "tok_visa")` (or `.cancel`, `.decline`, `.unavailable`) says how payment sheets turn out, `app.willCheckout(returning: "shop://payment/success?ref=r-1")` where checkout pages come back to (`none` closes them), and `handedOff()` reads `paid GHS 295.00 for Twila shop`, `tried to pay GHS 295.00 for Twila shop: cancel`, `checkout https://...` and `browsed https://...`. `twila drive willPay` and `willCheckout` do the same on a phone. The web preview opens checkout pages in a tab and asks where they came back to, and plays the wallet's sheet with a test card.
-**Photos, files and the camera.** `await Photos.pick(.images, limit: 3)` shows the phone's photo picker (`.videos`, `.any`) and `await files.pick(types: [.pdf, .image])` its document picker (`.any`, `.pdf`, `.image`, `.video`, `.audio`, `.text`); each gives a list of paths, empty when the person cancels. `await Camera.takePhoto()` and `await Camera.recordVideo()` give one path or `none`. The files are copied into the app's folder and keep their names, so the paths work with `Image`, `Video`, `files.read` and `http.upload`. The pickers show only what the person picks and need no permission; the camera needs a `camera` reason, filming a `microphone` one too.
+**Photos, files and the camera.** `await Photos.pick(.images, limit: 3)` shows the phone's photo picker (`.videos`, `.any`) and `await files.pick(types: [.pdf, .image])` its document picker (`.any`, `.pdf`, `.image`, `.video`, `.audio`, `.text`); each gives a list of paths, empty when the person cancels. `await Camera.takePhoto()` and `await Camera.recordVideo()` give one path or `none`. The files are copied into the app's folder and keep their names, so the paths work with `Image`, `Video`, `files.read` and `http.upload`. The pickers show only what the person picks and need no permission; the camera needs a `camera` reason, filming a `microphone` one too. `await files.delete(path)` takes one away.
+
+**Pictures the app makes** (ADR-058). `await Picture.of { Page(day: day) }` draws a view into a PNG and gives its path, for an `Image`, or a widget that can't draw the view itself. `await Picture.crop(path, x: 0.1, y: 0.2, width: 0.5, height: 0.5, radius: 0.5)` cuts a piece out, in shares of the picture; `radius: 0.5` is a circle. `await Picture.cutout(path, border: 0.03)` takes the background away, with a white edge like a die-cut sticker; it's `none` when nothing stands out. An iPhone finds people, animals and things; Android needs a plain background. Delete what's no longer shown with `files.delete`.
 
 ```twila
 if let p = (await Photos.pick(.images)).first {
@@ -830,16 +846,16 @@ The screen fades in under the flight unless its `Screen(transition:)` says other
 
 **Moving a view after layout.** Any view takes `opacity:` (0 to 1), `scale:` (1 is as laid out), `rotation:` (degrees, clockwise) and `offset: (x, y)` (points). They move the view without moving what's around it, and inside `animate { }` they animate: `Column(offset: (0, y), scale: size) { ... }`.
 
-**Gestures.** A component hears gestures with `on` handlers, like `on tap`: `on doubleTap`, `on longPress`, `on swipe(dir)` (a `Direction`: `.left`, `.right`, `.up`, `.down`), `on drag(d)` while the finger moves and `on dragEnd(d)` when it lifts (a `Drag`: `translation`, `location` and `velocity`, each a `Point`), and `on pinch(p)` (a `Pinch`: `scale` and `velocity`). Each runs once per touch event the platform reports, never per frame on its own. Tests (`let bank = launch(...)`) use `bank.longPress("Card")`, `bank.doubleTap(...)`, `bank.swipe("Card", to: .right)`, `bank.drag("Card", by: (0, 120))` and `bank.pinch("Card", scale: 2)`; `twila drive` has the same verbs.
+**Gestures.** A component hears gestures with `on` handlers, like `on tap`: `on doubleTap`, `on longPress`, `on swipe(dir)` (a `Direction`: `.left`, `.right`, `.up`, `.down`), `on drag(d)` while the finger moves and `on dragEnd(d)` when it lifts (a `Drag`: `translation`, `location` and `velocity`, each a `Point`), `on pinch(p)` and `on pinchEnd(p)` (a `Pinch`: `scale` and `velocity`), and `on rotate(r)` and `on rotateEnd(r)` (a `Rotate`: `angle`, in degrees, and `velocity`). A view can pinch, turn and drag at once. Tests (`let bank = launch(...)`) use `bank.longPress("Card")`, `bank.doubleTap(...)`, `bank.swipe("Card", to: .right)`, `bank.drag("Card", by: (0, 120))` `bank.pinch("Card", scale: 2)` and `bank.rotate("Card", by: 15)`; `twila drive` has the same verbs.
 
 **Accessibility.** VoiceOver, TalkBack and the web preview's screen readers read the views in the order they're written. Built-ins name themselves: a `Text` its words (`.title` and `.headline` are headings), a `Button` its label, a field its placeholder and `error:`, an `Image` its `description:`; an `Icon` says nothing. A component with `on tap` is one button named by the words inside it. Every view, a component included, also takes:
 - `says:` what a screen reader says in place of what it shows. On a `Row` or `Column` the group is read as one: `Row(says: "Balance, GHS 40.00") { ... }`. Tests and `twila drive` find a view by it too: `app.tap("Saved stories")` taps a `Column(says: "Saved stories")` with `on tap`.
 - `hint:` what happens when it's used, read after a pause.
 - `role:` a `Role`: `.header`, `.button`, `.link`, `.image`, or `.decoration` (skipped).
 
-A test reads the screen as a screen reader would with `bank.spoken()`: a `List<String>`, one item per swipe, like `["Home, heading", "Send, button", "Home, tab, selected"]`. `twila check` warns (W0701) when a component tapped as a whole has no words inside, and (W0702) when the theme's text colors are under 4.5:1 against what they sit on. Warnings don't stop a run or a build.
+`bank.spoken()` reads the screen as a screen reader would, one item per swipe: `["Home, heading", "Send, button", "Home, tab, selected"]`. `twila check` warns (W0701) when a component tapped as a whole has no words inside, and (W0702) when the theme's text colors are under 4.5:1 against what they sit on.
 
-**Snapshots.** `bank.snapshot("short PIN")` saves the screen as text (each view, its arguments, no ids) in `snapshots/<file>/<test> - <name>.txt` beside the test file on the first run, and fails the test on later runs if the screen differs, showing the first line that changed. `twila test --update` saves them again after a change you meant. On a phone the file ends `.ios.txt` or `.android.txt`. Commit the files with the tests.
+**Snapshots.** `bank.snapshot("short PIN")` saves the screen as text in `snapshots/<file>/<test> - <name>.txt` beside the test file on the first run, and fails the test on later runs if the screen differs, showing the first line that changed. `twila test --update` saves them again after a change you meant. On a phone the file ends `.ios.txt` or `.android.txt`. Commit the files with the tests.
 
 ```twila
 component Card() {
@@ -935,7 +951,7 @@ A binding names a place: a state, then fields and indexes. `$app.alerts` binds a
 - It opens at the last item. Items stay in their order (oldest first); only where the list rests changes.
 - A new item at the end scrolls into view only while the user is at the end (the last item at least partly showing). Someone reading older items stays where they are.
 - Older items loaded above (a page of history) don't move what's on screen.
-- `anchor:` only says where the list rests. Jumping to an item will be its own feature.
+- `anchor:` only says where the list rests. `at:` jumps to an item.
 
 ### Theming
 

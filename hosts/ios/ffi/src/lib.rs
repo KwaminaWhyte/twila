@@ -257,8 +257,11 @@ fn frame(f: impl FnOnce(&mut App)) -> TwilaBytes {
     let r = guard(None, || {
         APP.with_borrow_mut(|app| {
             let app = app.as_mut()?;
+            app.rt.call_began();
             f(app);
-            Some(app.flush(&mut Host))
+            let ops = app.flush(&mut Host);
+            app.rt.call_ended();
+            Some(ops)
         })
     });
     match r {
@@ -908,7 +911,7 @@ pub extern "C" fn twila_tick(seconds: f64) -> TwilaBytes {
     if !busy {
         return NONE;
     }
-    frame(|app| app.rt.advance(seconds))
+    frame(|app| app.rt.host_tick(seconds))
 }
 
 /// The phone's text size setting (1 as designed), for this app and apps

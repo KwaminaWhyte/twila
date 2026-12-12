@@ -209,6 +209,8 @@ object TwilaWidgets {
         }
         val pad = dp(c, tree.optDouble("padding", if (home) 16.0 else 0.0))
         root.setViewPadding(R.id.twila_box, pad, pad, pad, pad)
+        // The launcher puts an update into the views it already shows.
+        root.removeAllViews(R.id.twila_box)
         for (child in children(tree)) root.addView(R.id.twila_box, node(c, child, d, true))
         link(tree)?.let { root.setOnClickPendingIntent(R.id.twila_box, open(c, it)) }
         return root
@@ -222,9 +224,11 @@ object TwilaWidgets {
     /** One view; [vertical]: its parent is a column (a `Spacer` grows down). */
     private fun node(c: Context, n: JSONObject, d: Boolean, vertical: Boolean): RemoteViews {
         val view = n.optString("view")
+        // One that grows fills the room it gets, so `justify:` has some to share.
+        val grows = n.optDouble("grow", 0.0) > 0
         val r = when (view) {
-            "Column", "Widget" -> box(c, n, d, R.layout.twila_widget_column, true)
-            "Row" -> box(c, n, d, R.layout.twila_widget_row, false)
+            "Column", "Widget" -> box(c, n, d, if (grows) R.layout.twila_widget_column_fill else R.layout.twila_widget_column, true)
+            "Row" -> box(c, n, d, if (grows) R.layout.twila_widget_row_fill else R.layout.twila_widget_row, false)
             "Stack" -> box(c, n, d, R.layout.twila_widget_stack, true)
             "Spacer" -> RemoteViews(c.packageName, if (vertical) R.layout.twila_widget_spacer_v else R.layout.twila_widget_spacer_h)
             "Divider" -> RemoteViews(c.packageName, R.layout.twila_widget_divider).also {
@@ -239,7 +243,7 @@ object TwilaWidgets {
         if (view == "Link") n.optString("to").takeIf { it.isNotEmpty() }?.let {
             r.setOnClickPendingIntent(R.id.twila_box, open(c, it))
         }
-        if (n.optDouble("grow", 0.0) > 0) {
+        if (grows) {
             val g = RemoteViews(c.packageName, if (vertical) R.layout.twila_widget_grow_v else R.layout.twila_widget_grow_h)
             g.addView(R.id.twila_box, r)
             return g
@@ -345,6 +349,8 @@ object TwilaWidgets {
                     val f = File(c.cacheDir, "twila-widget-images/${source.hashCode()}")
                     if (f.exists()) BitmapFactory.decodeFile(f.path) else null
                 }
+                // A picture in the app's folder.
+                source.startsWith("/") -> BitmapFactory.decodeFile(source)
                 else -> c.assets.open("twila-assets/$source").use { BitmapFactory.decodeStream(it) }
             }
         } catch (_: Exception) {
