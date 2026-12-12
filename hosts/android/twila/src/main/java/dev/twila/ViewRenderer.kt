@@ -167,15 +167,20 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                 t.addListener(object : android.transition.Transition.TransitionListener {
                     override fun onTransitionEnd(transition: android.transition.Transition) {
                         // Unless a later one has taken over.
-                        if (slide === t) sliding.clear()
+                        if (slide !== t) return
+                        sliding.clear()
+                        slide = null
+                        landed()
                     }
                     override fun onTransitionStart(transition: android.transition.Transition) {}
                     override fun onTransitionCancel(transition: android.transition.Transition) {}
                     override fun onTransitionPause(transition: android.transition.Transition) {}
                     override fun onTransitionResume(transition: android.transition.Transition) {}
                 })
+                val cut = slide != null
                 slide = t
                 android.transition.TransitionManager.beginDelayedTransition(host, t)
+                if (cut) landed()
             }
         }
         while (b.hasRemaining()) {
@@ -253,6 +258,17 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         settleStack()
         statusBar()
         showConfirm()
+    }
+
+    /** A slide holds its views' layout while it runs. One that another cut
+     *  short leaves them part of the way there, and nothing lays them out
+     *  again: whatever isn't where its frame says is. */
+    private fun landed() {
+        for (n in nodes.values) {
+            val v = n.view
+            val p = v.layoutParams as? TwilaBox.Params ?: continue
+            if (v.left != p.x || v.top != p.y || v.width != p.width || v.height != p.height) v.requestLayout()
+        }
     }
 
     /** Views with `bleed:`, placed at least once, and the room the phone's
@@ -420,9 +436,71 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
     /** `opacity:`, 1 when not given. */
     private fun opacity(n: Node): Float = ((n.props["opacity"] as? Double) ?: 1.0).toFloat().coerceIn(0f, 1f)
 
+    /** A component tapped as a whole gives under the finger and springs
+     *  back (ADR-062). It reads the view's own `scale:` and `opacity:` as it
+     *  goes, so a change the tap makes wins. */
+    private inner class Press(private val n: Node) {
+        private var depth = 0f
+        private var run: android.animation.ValueAnimator? = null
+        private val start = Runnable { play(1f, 90, android.view.animation.DecelerateInterpolator()) }
+        private val wait = 50L
+        private var waiting = false
+        private var held = false
+
+        fun down() {
+            held = true
+            waiting = true
+            n.view.postDelayed(start, wait)
+        }
+
+        fun up(tapped: Boolean) {
+            if (!held) return
+            held = false
+            n.view.removeCallbacks(start)
+            // Quicker than the wait is still a press.
+            if (waiting && depth == 0f && tapped && run == null) depth = 1f
+            waiting = false
+            if (depth > 0f || run != null) play(0f, 260, android.view.animation.OvershootInterpolator(2.5f))
+        }
+
+        /** Something else moves the view now. */
+        fun drop() {
+            run?.cancel()
+            run = null
+            depth = 0f
+        }
+
+        private fun play(to: Float, ms: Long, how: android.animation.TimeInterpolator) {
+            run?.cancel()
+            if (!motion()) { set(to); return }
+            run = android.animation.ValueAnimator.ofFloat(depth, to).apply {
+                duration = ms
+                interpolator = how
+                addUpdateListener { set(it.animatedValue as Float) }
+                addListener(object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(a: android.animation.Animator) { if (run === a) run = null }
+                })
+                start()
+            }
+        }
+
+        private fun set(to: Float) {
+            depth = to
+            val v = n.view
+            val most = dp(8f).toFloat() / maxOf(v.width, v.height, 1)
+            val k = ((n.props["scale"] as? Double) ?: 1.0).toFloat() * (if (motion()) 1f - depth * minOf(0.08f, most) else 1f)
+            v.scaleX = k
+            v.scaleY = k
+            v.alpha = opacity(n) * (1f - depth.coerceIn(0f, 1f) * 0.12f)
+        }
+    }
+
+    private val presses = java.util.WeakHashMap<View, Press>()
+
     /** `offset:`, `rotation:` (degrees) and `scale:`, around the centre. */
     private fun moved(n: Node) {
         val v = n.view
+        presses[v]?.drop()
         if (animated) {
             sliding.add(n.id)
         } else if (n.id in sliding) {
@@ -512,6 +590,7 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             v.setOnClickListener(null)
             v.isClickable = false
             listening.remove(v)
+            presses.remove(v)?.drop()
             if (n.id in menus) heldByListener(v)
             return
         }
@@ -619,8 +698,18 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         var x0 = 0f
         var y0 = 0f
         var tracker: android.view.VelocityTracker? = null
+        val press = if ("tap" in has) Press(n).also { presses[v] = it } else null
+        var downX = 0f
+        var downY = 0f
         v.setOnTouchListener { _, e ->
             if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) pinching = false
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { downX = e.rawX; downY = e.rawY; press?.down() }
+                android.view.MotionEvent.ACTION_MOVE ->
+                    if (kotlin.math.hypot(e.rawX - downX, e.rawY - downY) > slop) press?.up(false)
+                android.view.MotionEvent.ACTION_UP -> press?.up(true)
+                android.view.MotionEvent.ACTION_CANCEL -> press?.up(false)
+            }
             if (pinches || turns) {
                 if (e.actionMasked == android.view.MotionEvent.ACTION_POINTER_DOWN) {
                     v.parent?.requestDisallowInterceptTouchEvent(true)

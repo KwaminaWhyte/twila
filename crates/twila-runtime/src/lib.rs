@@ -4363,7 +4363,18 @@ impl Host for Runtime {
                     Some((key, text?))
                 });
                 let restored = saved.as_ref().and_then(|(key, text)| {
-                    let v = persist::decode(&vm.module.program, text);
+                    let p = &vm.module.program;
+                    let v = persist::decode_filling(p, text, &mut |f| match f.default {
+                        Some(d) => vm.call_fn(d, Vec::new(), self).ok(),
+                        None if matches!(
+                            f.shape,
+                            twila_vm::mir::Shape::Optional(_) | twila_vm::mir::Shape::Any
+                        ) =>
+                        {
+                            Some(Value::None)
+                        }
+                        None => None,
+                    });
                     if v.is_none() {
                         // The type changed in a way old data can't follow.
                         self.log.push(format!(

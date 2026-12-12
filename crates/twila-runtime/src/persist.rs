@@ -1,11 +1,12 @@
 //! `stored state` on disk: values as JSON, tagged so they come back as the
 //! same types (`["rec", "Todo", {...}]`). Fields are matched by name, so
-//! adding a field to a type keeps old data (the new field reads `none`).
+//! adding a field to a type keeps old data: `stored state` gives the new
+//! field its default.
 
 use std::fmt::Write;
 use std::rc::Rc;
 
-use twila_vm::mir::{Program, TypeKind};
+use twila_vm::mir::{FieldDef, Program, TypeKind};
 use twila_vm::{Value, json};
 
 pub fn encode(p: &Program, v: &Value) -> String {
@@ -189,10 +190,20 @@ fn enc(p: &Program, v: &Value, out: &mut String) {
 }
 
 pub fn decode(p: &Program, text: &str) -> Option<Value> {
-    dec(p, &json::parse(text)?)
+    dec(p, &json::parse(text)?, &mut |_| Some(Value::None))
 }
 
-fn dec(p: &Program, v: &Value) -> Option<Value> {
+/// `decode` for values saved by an older build: a field their type didn't
+/// have yet is what `fill` says, or the value can't follow (`None`).
+pub fn decode_filling(
+    p: &Program,
+    text: &str,
+    fill: &mut dyn FnMut(&FieldDef) -> Option<Value>,
+) -> Option<Value> {
+    dec(p, &json::parse(text)?, fill)
+}
+
+fn dec(p: &Program, v: &Value, fill: &mut dyn FnMut(&FieldDef) -> Option<Value>) -> Option<Value> {
     Some(match v {
         Value::None => Value::None,
         Value::Bool(b) => Value::Bool(*b),
@@ -215,7 +226,7 @@ fn dec(p: &Program, v: &Value) -> Option<Value> {
                     let Value::List(items) = at(1)? else {
                         return None;
                     };
-                    let items: Option<Vec<Value>> = items.iter().map(|x| dec(p, x)).collect();
+                    let items: Option<Vec<Value>> = items.iter().map(|x| dec(p, x, fill)).collect();
                     let items = Rc::new(items?);
                     if tag == "list" {
                         Value::List(items)
@@ -230,7 +241,7 @@ fn dec(p: &Program, v: &Value) -> Option<Value> {
                     let mut kv = Vec::new();
                     for e in items.iter() {
                         let Value::List(pair) = e else { return None };
-                        kv.push((dec(p, pair.first()?)?, dec(p, pair.get(1)?)?));
+                        kv.push((dec(p, pair.first()?, fill)?, dec(p, pair.get(1)?, fill)?));
                     }
                     Value::Map(Rc::new(kv))
                 }
@@ -242,12 +253,11 @@ fn dec(p: &Program, v: &Value) -> Option<Value> {
                     let Value::Map(kv) = at(2)? else { return None };
                     let mut vals = Vec::new();
                     for f in &td.fields {
-                        let v = kv
-                            .iter()
-                            .find(|(k, _)| k.as_str() == Some(&f.name))
-                            .map(|(_, v)| dec(p, v))
-                            .unwrap_or(Some(Value::None))?;
-                        vals.push(v);
+                        let saved = kv.iter().find(|(k, _)| k.as_str() == Some(&f.name));
+                        vals.push(match saved {
+                            Some((_, v)) => dec(p, v, fill)?,
+                            None => fill(f)?,
+                        });
                     }
                     if td.kind == TypeKind::Entity {
                         Value::Entity(t, Rc::new(std::cell::RefCell::new(vals)))
@@ -267,7 +277,7 @@ fn dec(p: &Program, v: &Value) -> Option<Value> {
                         let v = kv
                             .iter()
                             .find(|(key, _)| key.as_str() == Some(f))
-                            .map(|(_, v)| dec(p, v))
+                            .map(|(_, v)| dec(p, v, fill))
                             .unwrap_or(Some(Value::None))?;
                         vals.push(v);
                     }
@@ -280,7 +290,7 @@ fn dec(p: &Program, v: &Value) -> Option<Value> {
                         let v = kv
                             .iter()
                             .find(|(k, _)| k.as_str() == Some(f))
-                            .map(|(_, v)| dec(p, v))
+                            .map(|(_, v)| dec(p, v, fill))
                             .unwrap_or(Some(Value::None))?;
                         vals.push((f, v));
                     }
@@ -305,7 +315,12 @@ pub fn decode_fields(p: &Program, text: &str) -> Option<Vec<(String, Option<Valu
     };
     Some(
         kv.iter()
-            .filter_map(|(k, v)| Some((k.as_str()?.to_string(), dec(p, v))))
+            .filter_map(|(k, v)| {
+                Some((
+                    k.as_str()?.to_string(),
+                    dec(p, v, &mut |_| Some(Value::None)),
+                ))
+            })
             .collect(),
     )
 }

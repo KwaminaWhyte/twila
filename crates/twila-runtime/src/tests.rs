@@ -3277,6 +3277,46 @@ fn stored_records_are_kept_queried_and_shown() {
 }
 
 #[test]
+fn stored_values_give_a_new_field_its_default() {
+    let before = r#"
+type Look { accent: Int = 0 }
+app Demo {
+  stored state look = Look()
+  stored state all: List<Look> = []
+  view {
+    Button("Pick") {
+      look = look.with(accent: 3)
+      all = [look]
+    }
+  }
+}
+"#;
+    let mut h = records(before, MemoryStorage::default());
+    h.tap("Pick").unwrap();
+    let saved = h.rt.storage_snapshot();
+    let after = r#"
+type Look {
+  accent: Int = 0
+  coins: Bool = true
+  name: String? = none
+}
+app Demo {
+  stored state look = Look()
+  stored state all: List<Look> = []
+  view {
+    Column {
+      Text("{look.accent} {look.coins} {look.name ?? "unnamed"}")
+      Text("first {all[0].accent} {!all[0].coins}")
+    }
+  }
+}
+"#;
+    let h = records(after, saved);
+    assert!(h.sees("3 true unnamed"), "{}", h.dump());
+    assert!(h.sees("first 3 false"), "{}", h.dump());
+}
+
+#[test]
 fn stored_records_move_to_new_fields() {
     let mut h = records(PAYEES, MemoryStorage::default());
     h.tap("Add Ama").unwrap();

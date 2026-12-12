@@ -549,3 +549,8 @@ Each record: **Context → Decision → Consequences.** Change a decision by add
 ### ADR-061: A route and colored pins on a `Map`
 - **Decision:** `Map(..., route: List<Location>)` draws a line through places, in order, under the pins, in the theme's `primary`. `Pin(..., color:)` takes any color. MapKit overlays, MapLibre polylines, and a GeoJSON line in the web preview. With the default style, Android and the preview draw OpenFreeMap's dark style in dark mode, as Apple's maps do; a style set in twila.toml is used as it is.
 - **Consequences:** One route per map, and straight lines between its places: no directions.
+
+### ADR-062: What's tapped gives under the finger
+- **Context:** A component with `on tap` did nothing until its handler ran. Apps built from their own buttons, chips and cards felt dead beside a `Button`, and there was no way to write a press: no handler hears a finger go down.
+- **Decision:** Any component with `on tap` shrinks a little and dims while it's held, and springs back when let go. Nothing to write and nothing to turn off. The hosts do it, with no Twila work: a layer animation on iOS, a `ValueAnimator` on Android, `:active` in the web preview. It shrinks by at most 8 points or 8%, so a key gives more than a wide card. A touch that becomes a scroll isn't a press, only the innermost thing tapped gives, and with Reduce Motion it only dims.
+- **Consequences:** `on press` was set aside: every app would have written the same four lines. It goes over the view's own `scale:` and `opacity:`, so `animate` in the handler still has its way.

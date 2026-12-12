@@ -3,6 +3,7 @@ import CryptoKit
 import ImageIO
 import MapKit
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 import WebKit
 
 /// A view that puts each child exactly where Rust's layout said (`Frame`
@@ -238,6 +239,9 @@ final class UIKitRenderer {
                 applyOps(&r)
                 return
             }
+            // What changed before this is laid out first, or it would
+            // animate too.
+            UIView.performWithoutAnimation { host.layoutIfNeeded() }
             born.removeAll()
             animating = true
             let (d, damping): (Double, CGFloat) = switch curve {
@@ -1754,7 +1758,10 @@ final class UIKitRenderer {
     }
 
     private func layoutTabs(_ n: Node) {
-        guard let tc = n.tabs else { return }
+        // Not before it has a size: a bar made while the app's first
+        // `animate { }` runs would be squeezed to nothing and back, and
+        // keeps its labels cut off.
+        guard let tc = n.tabs, !n.laidOut.isEmpty else { return }
         // Down to the bottom of the screen: the controller keeps the bar
         // clear of the home indicator (its safe area), as in any app.
         var f = n.laidOut
@@ -1970,6 +1977,7 @@ final class UIKitRenderer {
         }
         if has.contains("tap") {
             let g = TapRecognizer { [weak self] in self?.send { TwilaNative.tap(id) } }
+            g.presses = true
             if let double { g.require(toFail: double) }
             n.recognizers.append(g)
         }
@@ -3255,6 +3263,65 @@ final class TapRecognizer: UITapGestureRecognizer, UIGestureRecognizerDelegate {
     }
 
     @objc private func fire() { action() }
+
+    /// A component tapped as a whole gives under the finger (ADR-062).
+    var presses = false
+    private var down = false
+    private var waiting: DispatchWorkItem?
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesBegan(touches, with: event)
+        guard presses, waiting == nil, !down else { return }
+        // A moment first: a scroll that starts here isn't a press.
+        let work = DispatchWorkItem { [weak self] in self?.press(true) }
+        waiting = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: work)
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        // Quicker than that moment is still a press.
+        if presses, !down, state != .failed, waiting != nil { press(true) }
+        super.touchesEnded(touches, with: event)
+    }
+
+    override func reset() {
+        super.reset()
+        waiting?.cancel()
+        waiting = nil
+        if down { press(false) }
+    }
+
+    /// Added to what the view's own `scale:` and `opacity:` say, on the
+    /// layer, so neither has to know about the other.
+    private func press(_ on: Bool) {
+        guard let v = view, down != on else { return }
+        down = on
+        let small = min(0.08, 8 / max(v.bounds.width, v.bounds.height, 1))
+        func play(_ path: String, _ depth: CGFloat) {
+            let a: CABasicAnimation
+            if on {
+                a = CABasicAnimation(keyPath: path)
+                a.duration = 0.09
+                a.fromValue = 0
+                a.toValue = -depth
+                a.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                a.fillMode = .forwards
+                a.isRemovedOnCompletion = false
+            } else {
+                let spring = CASpringAnimation(keyPath: path)
+                spring.stiffness = 420
+                spring.damping = 18
+                spring.duration = spring.settlingDuration
+                spring.fromValue = -depth
+                spring.toValue = 0
+                a = spring
+            }
+            a.isAdditive = true
+            v.layer.add(a, forKey: "twila.press.\(path)")
+        }
+        if !UIAccessibility.isReduceMotionEnabled { play("transform.scale", small) }
+        play("opacity", 0.12)
+    }
 
     /// The innermost thing tapped wins: a touch on a button, a field, or a
     /// view with its own `on tap` inside this one isn't this view's tap too

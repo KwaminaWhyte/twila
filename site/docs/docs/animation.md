@@ -195,6 +195,8 @@ One component can drag, pinch and turn at once. [Tearaway](/examples/tearaway) m
 
 Each handler runs once per touch event the platform reports, never per frame on its own, and the platform draws the movement in between. iOS uses UIKit gesture recognizers, Android a touch listener with its gesture and scale detectors, and the web preview pointer events: drag with the mouse, double-click for `on doubleTap`, hold the button for half a second for `on longPress`, and pinch on a trackpad (or hold Ctrl and scroll) for `on pinch`.
 
+A component with `on tap` gives under the finger: it shrinks a little and dims while it's held, and springs back when let go. There's nothing to write. A touch that turns into a scroll doesn't count, and with reduced motion it only dims (ADR-062).
+
 A component's `on tap` runs on a real touch on iOS, Android and the web preview. Builds before `22e2d84` only ran it through `twila drive` and tests.
 
 The press-and-hold menu that lists actions for a view is `menu:`, not a gesture handler; see [Context menus](/docs/platform-interactions#context-menus).
