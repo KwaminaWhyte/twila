@@ -27,7 +27,7 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `sound-api.twl` | `crates/twila-types/std/core.twl` | `95ff131c` | 1225-1228 |
 | `device-api.twl` | `crates/twila-types/std/core.twl` | `95ff131c` | 1245-1289 |
 | `picture-api.twl` | `crates/twila-types/std/core.twl` | `95ff131c` | 1294-1310 |
-| `notifications-api.twl` | `crates/twila-types/std/core.twl` | `95ff131c` | 1384-1401 |
+| `notifications-api.twl` | `crates/twila-types/std/core.twl` | `99e67399` | 1384-1402 |
 | `bank-app-bindings.twl` | `examples/bank/app/screens/profile.twl` | `70f0598` | 16-17 |
 | `bank-card-bindings.twl` | `examples/bank/app/screens/cards.twl` | `0155d61` | 39-40 |
 | `bank-go-as.twl` | `examples/bank/app/screens/home.twl` | `0155d61` | 61 |
@@ -50,7 +50,7 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `link-api.twl` | `crates/twila-types/std/core.twl` | `95ff131c` | 620-631 |
 | `bank-animate.twl` | `examples/bank/app/screens/cards.twl` | `0155d61` | 45-50 |
 | `animation-api.twl` | `crates/twila-types/std/core.twl` | `95ff131c` | 878-888 |
-| `animate-api.twl` | `crates/twila-types/std/core.twl` | `95ff131c` | 2120-2123 |
+| `animate-api.twl` | `crates/twila-types/std/core.twl` | `99e67399` | 2121-2124 |
 | `transition-api.twl` | `crates/twila-types/std/core.twl` | `95ff131c` | 862-876 |
 | `counter-full.twl` | `examples/counter.twl` | `22e2d84` | 3-24 |
 | `bank-uses.twl` | `examples/bank/app/app.twl` | `70f0598` | 17-24 |
@@ -154,11 +154,11 @@ Original supplied samples are preserved. Focused excerpts are copied verbatim wi
 | `bank-calendar.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 285-293 |
 | `bank-calendar-test.twl` | `examples/bank/app/screens/send.twl` | `0155d61` | 463-471 |
 | `widget-root-api.twl` | `crates/twila-types/std/core.twl` | `95ff131c` | 1129-1133 |
-| `widget-size-api.twl` | `crates/twila-types/std/core.twl` | `95ff131c` | 1791-1805 |
-| `widgets-api.twl` | `crates/twila-types/std/core.twl` | `95ff131c` | 1810-1821 |
-| `live-activity-api.twl` | `crates/twila-types/std/core.twl` | `95ff131c` | 1823-1841 |
-| `widget-test-api.twl` | `crates/twila-types/std/core.twl` | `95ff131c` | 2080-2086 |
-| `bluetooth-api.twl` | `crates/twila-types/std/core.twl` | `95ff131c` | 1701-1721 |
+| `widget-size-api.twl` | `crates/twila-types/std/core.twl` | `99e67399` | 1792-1806 |
+| `widgets-api.twl` | `crates/twila-types/std/core.twl` | `99e67399` | 1811-1822 |
+| `live-activity-api.twl` | `crates/twila-types/std/core.twl` | `99e67399` | 1824-1842 |
+| `widget-test-api.twl` | `crates/twila-types/std/core.twl` | `99e67399` | 2081-2087 |
+| `bluetooth-api.twl` | `crates/twila-types/std/core.twl` | `99e67399` | 1702-1722 |
 | `bluetooth-found.twl` | `examples/pulse/app/app.twl` | `4ad8f10a` | 48-51 |
 | `bluetooth-strap.twl` | `examples/pulse/app/app.twl` | `4ad8f10a` | 110-129 |
 | `bluetooth-test.twl` | `examples/pulse/app/app.twl` | `4ad8f10a` | 150-167 |

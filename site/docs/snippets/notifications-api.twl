@@ -12,7 +12,8 @@ extern module notifications {
   // A local notification `after` from now. Its id, to cancel it. With
   // `every:` it comes again at the same time each hour, day or week until
   // cancelled, even with the app closed; keep `after` under one of those.
-  fn schedule(title: String, body: String, after: Duration, every: Repeat? = none) -> String
+  // Tapping it opens the app, at `link` through its `on open(link)`.
+  fn schedule(title: String, body: String, after: Duration, every: Repeat? = none, link: String? = none) -> String
   fn cancel(id: String)
   fn cancelAll()
 }
