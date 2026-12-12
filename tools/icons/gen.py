@@ -70,6 +70,18 @@ MAP = {
     "newspaper": "newspaper", "newspaper.fill": "newspaper", "doc.text": "article",
     "music.note": "music-note", "speaker.wave.2": "volume-up",
     "sun.max": "wb-sunny", "moon": "dark-mode", "ellipsis": "more-horiz",
+    "sunrise": "wb-twilight", "sunset": "wb-twilight", "cloud": "cloud-queue", "cloud.fill": "cloud",
+    "cloud.sun": "wb-cloudy", "cloud.drizzle": "grain", "cloud.rain": "water-drop",
+    "cloud.snow": "cloudy-snowing", "snowflake": "ac-unit", "cloud.bolt": "thunderstorm",
+    "cloud.fog": "foggy", "umbrella": "umbrella", "wifi.slash": "wifi-off",
+    "arrow.uturn.backward": "undo", "arrow.uturn.forward": "redo",
+    "arrow.counterclockwise": "replay", "repeat": "repeat", "mappin": "place",
+    "camera.fill": "photo-camera", "arrow.triangle.2.circlepath": "sync",
+    "paintbrush": "brush", "scribble": "gesture", "textformat": "text-fields",
+    "face.smiling": "emoji-emotions", "sparkles": "auto-awesome", "text.alignleft": "notes",
+    "airplane": "flight", "archivebox": "archive", "bubble.left.and.bubble.right": "forum",
+    "circle": "radio-button-unchecked", "checkmark.circle.fill": "check-circle",
+    "square.grid.3x3": "apps", "square.grid.3x3.fill": "apps",
     "square.grid.2x2": "grid-view", "slider.horizontal.3": "tune",
 }
 

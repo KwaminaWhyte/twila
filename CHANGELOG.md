@@ -11,6 +11,7 @@ Every release of Twila, newest first. During the alpha a release may change the 
 - **Pictures** (ADR-058): `Picture.of { view }`, `Picture.crop` and `Picture.cutout`, which takes the background away. Widgets show pictures from the app's folder. `files.delete` takes a file away.
 - **`CameraView()`** shows the camera inside the app's own screen, and `Camera.capture()` takes what it shows.
 - **`Calendar.events(from:, to:)`** reads the phone's calendars, and `Location.name(of:)` names a place.
+- **33 more icons** on Android and in the preview: weather, undo and redo, repeat, brushes, and the `circle` and `checkmark.circle.fill` that drew nothing.
 - **Days and months:** `addingDays`, `addingMonths`, `startOfDay`, `week`, `Date(2026, month: 8, day: 14)`, `.format(.month)`. Also `sqrt`, `pow`, `sin`, `cos`, `Point.distance`, `Point.angle`, `list.drop` and `Text(tracking:)`.
 
 ### Fixed
