@@ -130,7 +130,8 @@ final class TwilaList: UICollectionView, UICollectionViewDataSource, UICollectio
             .scaledFont(for: .systemFont(ofSize: 13, weight: .semibold))
         c.textProperties.color = Palette.muted
         // Beside the rows: 16 points in, or the list's own `padding:`.
-        let side: CGFloat = (self?.pad ?? 0) > 0 ? 0 : 16
+        let side: CGFloat = (self?.pad ?? 0) > 0 ? (self?.pad ?? 0) : 16
+        c.axesPreservingSuperviewLayoutMargins = []
         c.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 6, leading: side, bottom: 6, trailing: side)
         cell.contentConfiguration = c
         cell.accessibilityTraits = .header
