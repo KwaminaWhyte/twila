@@ -19,7 +19,7 @@ On an iPhone that `Button` is a `UIButton`; on Android it's a `MaterialButton`.
 
 **[Docs and tutorial](https://twila-lang.vercel.app)** · [Demo video](docs/launch/demo.mp4) · [Examples](examples/) · [Discussions](https://github.com/KwaminaWhyte/twila/discussions)
 
-> **Status: alpha (0.1.0-alpha.3, 11 Dec 2026).** It works, it has tests, and real apps are built with it, but expect rough edges and breaking changes. Please [tell us what broke](.github/ISSUE_TEMPLATE/alpha-feedback.yml).
+> **Status: alpha (0.1.0-alpha.4, 12 Dec 2026).** It works, it has tests, and real apps are built with it, but expect rough edges and breaking changes. Please [tell us what broke](.github/ISSUE_TEMPLATE/alpha-feedback.yml).
 
 ## Install
 

@@ -91,6 +91,12 @@ It ran at 119 frames a second on the phone's 120 Hz screen, with no dropped fram
 
 A Galaxy S24 is a fast phone. Our goals are for a cheap one, and that run is still to do. The [performance page](/docs/performance#on-a-phone) has every number, and links to the methods and raw data.
 
+## New in alpha.4: paper you can draw on
+
+We built a tear-off calendar, [Tearaway](/examples/tearaway), to find what Twila couldn't do, then added what it needed. You can [draw with a finger](/docs/animation#draw-turn-and-size) and turn, size and drag a sticker at once. [`CameraView()`](/docs/device-apis#a-camera-in-your-own-screen) puts the camera inside your own screen, and [`Picture`](/docs/device-apis#pictures-your-app-makes) cuts a thing out of its photo or draws a view into one. A list [opens at an item](/docs/lists#open-at-an-item-or-go-to-one), and an app can [read the phone's calendar](/docs/purchases#read-the-calendar).
+
+It runs on the iOS simulator and the Android emulator. A run on real phones is still to do.
+
 ## Tell us how it went
 
 Built something on an alpha? Fill in the [alpha feedback form](%GITHUB%/issues/new?template=alpha-feedback.yml), open a [bug report](%GITHUB%/issues/new?template=bug-report.yml), or ask in [Discussions](%GITHUB%/discussions).

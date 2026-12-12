@@ -15,7 +15,7 @@ A tear-off calendar whose pages are yours. Pull today's page up and it tears off
 
 **Level:** complete app. **Files:** [`examples/tearaway/`](%GITHUB%/tree/main/examples/tearaway)
 
-There's no `extern` in it and no server of its own. It was written to find what Twila couldn't do yet, so it uses features newer than 0.1.0-alpha.3: build `twila` from the repository to run it.
+There's no `extern` in it and no server of its own. It was written to find what Twila couldn't do yet, so it needs 0.1.0-alpha.4 or later.
 
 ## What you'll learn
 
