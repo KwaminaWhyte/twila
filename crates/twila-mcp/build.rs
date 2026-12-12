@@ -6,7 +6,9 @@ use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
 fn main() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    // Asked when it runs: a build script kept from before the repository
+    // moved would look in its old folder, and embed nothing.
+    let root = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("../..");
     let mut files: Vec<(String, PathBuf)> = Vec::new();
     let reference = root.join("docs/02-language.md");
     if reference.is_file() {
