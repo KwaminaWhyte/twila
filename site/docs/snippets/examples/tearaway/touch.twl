@@ -1,0 +1,27 @@
+component LayerTouch(layer: Layer, page: Float, chosen: Bool, pick: fn(), drag: fn(Point), size: fn(Float), turn: fn(Float), done: fn()) {
+  on tap { pick() }
+  on drag(d) {
+    if !chosen { pick() }
+    drag(d.translation)
+  }
+  on dragEnd(d) {
+    drag(d.translation)
+    done()
+  }
+  on pinch(p) {
+    if !chosen { pick() }
+    size(p.scale)
+  }
+  on pinchEnd(p) {
+    size(p.scale)
+    done()
+  }
+  on rotate(r) { turn(r.angle) }
+  on rotateEnd(r) {
+    turn(r.angle)
+    done()
+  }
+  view {
+    LayerFace(layer: layer, page: page)
+  }
+}

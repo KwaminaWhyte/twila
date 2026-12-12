@@ -1,0 +1,8 @@
+  fn redraw(page: Page) async {
+    let d = page.day
+    let stuck = page.layers
+    let l = look
+    let made = await Picture.of { PaperPage(day: d, width: 340, look: l, layers: stuck, town: town, lifted: false) }
+    if let f = page.picture { await files.delete(f) catch { log("a page's picture stayed behind") } }
+    page.picture = made
+  }

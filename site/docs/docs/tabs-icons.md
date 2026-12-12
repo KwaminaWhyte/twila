@@ -90,6 +90,12 @@ Don't add a blank spacer to make room for the bar; each host handles the insets 
 | `play.circle`, `play.circle.fill`, `pause.circle`, `pause.circle.fill` | Play and pause in a circle, outlined and filled |
 | `play.rectangle`, `play.rectangle.fill` | A video player's play button |
 | `video`, `video.fill` | Video camera |
+| `sun.max`, `cloud.sun`, `cloud`, `cloud.rain`, `cloud.drizzle`, `cloud.snow`, `cloud.bolt`, `cloud.fog` | The weather |
+| `sunrise`, `sunset`, `umbrella`, `snowflake` | The same |
+| `arrow.uturn.backward`, `arrow.uturn.forward` | Undo and redo |
+| `repeat`, `arrow.counterclockwise` | Repeat and replay |
+| `paintbrush`, `scribble`, `textformat`, `face.smiling`, `sparkles` | Brush, scribble, text, smile and sparkles |
+| `circle`, `checkmark.circle.fill` | An empty circle and a filled check |
 
 The table is a subset of SF Symbols. A variant missing from it draws as its base name: `folder.fill` draws as `folder`. Where Material has no filled twin, both names draw the same glyph on Android and the web: `newspaper` and `newspaper.fill`, `play.rectangle` and `play.rectangle.fill`, `video` and `video.fill`. A name with no base in the table draws nothing on Android and the web, even when iOS knows it, so keep a text label beside icons and look at every platform you support. The full table is the `MAP` in [`tools/icons/gen.py`](%GITHUB%/blob/main/tools/icons/gen.py); to add a name, add it there and regenerate both platform tables. The glyphs ship inside the app, with no icon font to download; their licence is in the [Android notice](%GITHUB%/blob/main/hosts/android/twila/NOTICE).
 

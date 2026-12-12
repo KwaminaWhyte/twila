@@ -1,0 +1,4 @@
+[
+  {"method": "GET", "url": "https://geocoding-api.open-meteo.com/v1/search?name=Ac&", "delay": 3, "status": 200, "body": {"results": [{"name": "Acme", "latitude": 1, "longitude": 1, "admin1": "Elsewhere", "country": "Nowhere"}]}},
+  {"method": "GET", "url": "https://geocoding-api.open-meteo.com/v1/search?name=Accra", "status": 200, "body": {"results": [{"name": "Accra", "latitude": 5.55, "longitude": -0.2, "admin1": "Greater Accra", "country": "Ghana"}]}}
+]

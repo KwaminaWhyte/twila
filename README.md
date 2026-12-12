@@ -75,7 +75,7 @@ Starter templates: `twila new shop --template tabs` (also `app`, `game`, `offlin
 ## Built for AI agents too
 
 - `twila new` writes an `AGENTS.md` and registers the MCP server, so Claude Code and other agents know the rules.
-- `twila mcp` gives an agent 52 tools: check, fix, build, run, and tap through the running app.
+- `twila mcp` gives an agent 54 tools: check, fix, build, run, and tap through the running app.
 - `twila docs --llm` prints the whole reference in one file, about 25,000 tokens.
 - On our [50-task eval](evals/), Claude Haiku finishes every task, and its code compiles on the first try 68 to 74% of the time ([results](evals/results/)). The target is 85%.
 

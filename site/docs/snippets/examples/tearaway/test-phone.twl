@@ -1,0 +1,11 @@
+test "the phone's own plans show under the page" {
+  let t = launch(Main())
+  setUp(t)
+  let nine = Date.now().startOfDay() + time.hours(9)
+  t.addEvent("Choir practice", starts: nine, ends: nine + time.hours(1), place: "Osu")
+  t.tap("Settings")
+  t.tap("Show my phone's plans")
+  t.wait(1)
+  t.goBack()
+  expect(t.sees("Choir practice"))
+}

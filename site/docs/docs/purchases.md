@@ -141,7 +141,7 @@ The field's `mask:` shapes what the app puts in it, as it shapes what's typed. O
 | `allDay: Bool` | `false` |
 | `notes: String?` | `none` |
 
-Like the contact picker, the editor is the system's, so it needs no permission. The app can't read the calendar.
+Like the contact picker, the editor is the system's, so it needs no permission. To show what's already there, see [Read the calendar](#read-the-calendar).
 
 This program picks a guest from the contacts and puts the supper in the calendar:
 
@@ -150,6 +150,23 @@ This program picks a guest from the contacts and puts the supper in the calendar
 Ridge Bank's receipt for a bill offers a reminder of the next one, a month on:
 
 <<< @/snippets/bank-calendar.twl
+
+## Read the calendar
+
+`await Calendar.events(from:, to:)` gives what's in the phone's calendars between two moments, earliest first. Reading does need a permission, `.calendar`: the phone asks the first time, with your reason from twila.toml.
+
+```toml
+[permissions]
+calendar = "To show your plans beside the app's"
+```
+
+Someone who says no gets an empty list, as an empty day does, so ask `Permissions.status(.calendar)` which it was:
+
+<<< @/snippets/standalone/agenda.twl
+
+A `CalendarEvent` has `title`, `starts`, `ends`, `allDay`, `place: String?`, `notes: String?`, `calendar` (the one it's in, such as "Work") and `repeats`. Each time a repeating event happens is an event of its own, with its own `id`. The app can't change or delete the phone's events.
+
+Tests start with an empty calendar; `addEvent(...)` puts an event in it. `twila drive addEvent "Dentist" <starts> <ends>` does the same in a driven app, with times in seconds since 1970.
 
 ## What the builds add
 

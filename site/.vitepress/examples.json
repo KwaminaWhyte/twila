@@ -28,6 +28,7 @@
     "icon": "phone",
     "items": [
       { "slug": "chat", "title": "Natter (chat)", "description": "A chat app: sign-in by SMS code, conversations kept on the phone, live messages over a WebSocket, photos, and messages written offline that go later.", "level": "Complete app", "file": "examples/chat/app/app.twl", "features": ["stored entity", "http.socket", "queue: true", "upload", "swipeActions", "push", "26 tests"] },
+      { "slug": "tearaway", "title": "Tearaway (calendar)", "description": "A tear-off calendar you decorate: pull a page off, stick on stickers cut from photos, draw, and see your plans under it.", "level": "Complete app", "file": "examples/tearaway/app/app.twl", "image": "/examples/tearaway-day.webp", "features": ["on drag", "on rotate", "Path", "CameraView", "Picture", "List(at:)", "Calendar.events", "8 tests"] },
       { "slug": "delivery", "title": "Dispatch (delivery)", "description": "A delivery tracker: the courier rides to the door on a map from a live feed, with the time left, a nearly-there notification and a rating.", "level": "Complete app", "file": "examples/delivery/app/app.twl", "features": ["Map", "api.events", "location", "notifications", "push", "drag", "21 tests"] }
     ]
   },

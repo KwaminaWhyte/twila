@@ -20,9 +20,12 @@ Todos records when each to-do was made:
 
 | `Date` has | |
 | --- | --- |
-| Fields | `year`, `month`, `day`, `hour`, `minute`, `weekday` (1 is Monday, 7 Sunday), `iso` |
+| `Date(2026, month: 8, day: 14)` | That day at midnight, in the phone's time zone; `hour:` and `minute:` too. What's past the end carries over: month 13 is next January |
+| Fields | `year`, `month`, `day`, `hour`, `minute`, `weekday` (1 is Monday, 7 Sunday), `week` (of the year, 1 to 53, ISO 8601), `iso` |
 | `format(style)` | Text for display, in a `DateStyle`; below |
 | `adding(duration)`, `date + d` | A later date |
+| `addingDays(3)`, `addingMonths(1)` | The same time that many days or months on; below 0, back |
+| `startOfDay()` | Midnight, as the day began |
 | `date - d` | An earlier date |
 | `later - earlier` | The `Duration` between them |
 | `Date.parse(text)` | A date from text; can fail with `ParseError` |
@@ -38,6 +41,7 @@ Ridge Bank parses its sample dates with a fallback: `Date.parse(text) catch { Da
 | `format()`, the same as `format(.date)` | 8 Dec 2026 | 8 déc. 2026 |
 | `format(.long)` | Tuesday, 8 December 2026 | mardi 8 décembre 2026 |
 | `format(.weekday)` | Tuesday | mardi |
+| `format(.month)` | December | décembre |
 | `format(.time)` | 2:30 PM | 14:30 |
 | `format(.dateAndTime)` | 8 Dec 2026, 2:30 PM | 8 déc. 2026, 14:30 |
 
@@ -48,6 +52,8 @@ A view that shows `.relative` time, or reads `Date.now()`, draws again each minu
 ### Date arithmetic
 
 With `use time`, `due + time.days(3)` is three days later and `due - time.hours(2)` two hours earlier. Subtracting one date from another gives a `Duration`: `(due + time.days(3) - due).days` is `3`. Compare dates with `<` and `>`.
+
+Count by the calendar with `addingDays` and `addingMonths`, not with durations: on the night the clocks change, a day isn't 24 hours. A month too short for the day gives its last one, so a month after 31 January is 28 February (29 in a leap year).
 
 ## Durations and waiting
 

@@ -33,6 +33,8 @@ Location, the camera and the microphone need a reason in [twila.toml](/docs/app-
 | `accuracy` | How far off the reading may be, in metres; 0 for a place the app made |
 | `distance(to:)` | How far it is to another `Location`, in metres, over the Earth's surface |
 
+`await Location.name(of: here)` says what's there, in the person's language: a `PlaceName` with `area` ("Osu"), `city`, `region`, `country` and `countryCode` ("GH"). Only `country` and `countryCode` are always there. It needs no permission, because the app says where, and is `none` at sea or offline. In a test, `setPlace(city: "Accra", country: "Ghana", countryCode: "GH")` is the answer everywhere.
+
 A screen, or the `app`, with `on location(here)` hears where the phone is, then again each time it moves 10 m or so, while it shows. It never asks by itself: updates start once `Location.current()` or `Permissions.ask(.location)` has been allowed. So ask where the person can see why, from a button. A screen that appears hears the last place at once.
 
 This program shows how far a shop is, and keeps the distance up to date as the person walks. Its tests move the phone:
@@ -65,8 +67,9 @@ The test puts the phone near Osu, then walks it to Makola market; the screen fol
 | `files.pick(types: [.pdf, .image], limit: 1)` | The phone's document picker (Files on iOS, the system picker on Android). `FileKind` is `.any` (the default), `.pdf`, `.image`, `.video`, `.audio` or `.text` (plain text, CSV and JSON). A list of paths; needs `use files` |
 | `Camera.takePhoto()` | The camera. One photo's path, or `none` |
 | `Camera.recordVideo()` | The camera, filming. One video's path, or `none` |
+| `CameraView()` | The camera, in your own screen; see [A camera in your own screen](/docs/device-apis#a-camera-in-your-own-screen) |
 
-What the person picks, takes or films is copied into the app's folder and keeps its name. The paths are full paths, so they work with `Image`, `Video`, `Audio.play`, `files.read` and `http.upload`. The photo pickers are the system's own (PHPicker on iOS, the photo picker on Android): they show the app only what the person picks, so they need no permission. HEIC photos and HEVC videos come as JPEG and H.264. The camera needs a `camera` reason; filming needs a `microphone` reason too.
+What the person picks, takes or films is copied into the app's folder and keeps its name. The paths are full paths, so they work with `Image`, `Video`, `Audio.play`, `files.read` and `http.upload`. The photo pickers are the system's own (PHPicker on iOS, the photo picker on Android): they show the app only what the person picks, so they need no permission. HEIC photos and HEVC videos come as JPEG and H.264. `await files.delete(path)` takes one away again. The camera needs a `camera` reason; filming needs a `microphone` reason too.
 
 <<< @/snippets/standalone/attach.twl
 

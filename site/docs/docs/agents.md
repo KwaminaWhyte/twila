@@ -200,7 +200,7 @@ An agent that speaks MCP can do all of the above as tool calls. In a folder `twi
 claude mcp add twila -- twila mcp
 ```
 
-The server has 52 tools: `check`, `fix`, `build`, `run`, one `drive_` tool per `twila drive` command, `docs_search`, `explain`, `screenshot` and `bench`. See [The MCP server](/docs/mcp).
+The server has 54 tools: `check`, `fix`, `build`, `run`, one `drive_` tool per `twila drive` command, `docs_search`, `explain`, `screenshot` and `bench`. See [The MCP server](/docs/mcp).
 
 ## 6. Check on the phone
 

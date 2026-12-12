@@ -656,3 +656,14 @@ Checked against a release build of `4ad8f10a` (`target/release/twila`, `twila 0.
 - Performance page: new On a phone and A game on a phone sections from `bench/results/2026-12-11-galaxy-scg25-android.md`, `2026-12-11-galaxy-scg25-dodge.md` and `scorecard.md`. The Galaxy S24 is labelled a fast phone, not the low-end one; Dodge's 141-146 MB is marked as missing the 60 MB goal. The landing page's goals note now points at those results; `llms.txt`'s line on numbers says measured ones name their device.
 - 0.1.0-alpha.2 post (`blog/alpha-2.md`) and its entry on the blog page. Its language samples are verbatim lines of `standalone/loops.twl`, `iflet.twl` and `signup.twl`; Bluetooth and the phone runs are said to be on `main`, after alpha.2.
 - Re-pinned to `4ad8f10a` where Bluetooth moved `core.twl` lines: `animate-api`, `widget-size-api`, `widgets-api`, `live-activity-api`, `widget-test-api`; `dodge-play.twl` to 68-128. `npm run check` passes (481 excerpts match), and the changed files have no em or en dashes.
+
+## Tearaway example, drawing, camera, pictures, calendar (12 December)
+
+Checked against a debug build of `abebebf0`. These features are on `main`, after 0.1.0-alpha.3; Install now says the docs follow `main`.
+
+- New Tearaway guide from `examples/tearaway`, listed in `examples.json` and on Examples: 19 excerpts and 17 full files, pinned in `docs/snippets/README.md`. `twila test examples/tearaway` (8 passed) is the page's output. Things to try, in a scratch copy: `t.y < -240` fails the first page test; keeping what's dropped and a fourth pen both check and pass. The three screenshots are the iPhone 17 simulator.
+- New samples `standalone/sketch.twl`, `days.twl`, `sticker.twl` and `agenda.twl`, each checked, formatted and tested. The inline `confirm` and `Path` lines on Views, and `.month` in French, were run in a scratch app.
+- Pages brought up to date: Animation, Lists, Time and money, Views, Device APIs, Location and media, Purchases (it said the app can't read the calendar), Widgets, Permissions, App configuration, Tabs and icons, Tests, Drive, MCP (54 tools, and the Bluetooth ones it left out), Built-in views, Standard library. `Share.image` no longer gives up on pictures after 150 ms: it waits for them, five seconds at most.
+- `core.twl` moved: 19 excerpts re-pinned; `file-api`, `device-api` and `gesture-api` copied again, `picture-api` added.
+- `npm run check` passes. Every `#anchor` link on the changed pages was checked against the built HTML. The guide, Examples, Views and Device APIs were looked at in headless Chromium at 1280 and 390 wide, light and dark; ten other changed pages were loaded at 390 with no sideways scroll or errors.
+- Not checked: two-finger gestures by real fingers, the iPhone camera and the widgets on an iPhone.

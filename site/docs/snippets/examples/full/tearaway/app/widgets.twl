@@ -1,0 +1,42 @@
+// The home screen widgets: today's page, and what's planned.
+
+pub widget TodayPage(weekday: String = "Friday", number: String = "14", month: String = "August 2026", picture: String = "", day: Int = 0, size: WidgetSize = .small) {
+  view {
+    Widget(title: "Today's Page", description: "Today as a tear-off page.", sizes: [.small, .large], link: "tearaway://day/{day}", background: .background) {
+      if picture.isEmpty {
+        Column(align: .center, justify: .center, grow: 1) {
+          Text(weekday, style: .wordSerif)
+          Text(number, style: .huge)
+          Text(month, style: .smallSerif, color: .muted)
+        }
+      } else {
+        Column(align: .center, justify: .center, grow: 1) {
+          Image(picture, description: "{weekday} {number} {month}, your page", fit: .contain)
+        }
+      }
+    }
+  }
+}
+
+pub widget NextPlans(title: String = "Friday 14", plans: String = "07:30\tMorning run\n09:00\tDentist", count: Int = 2, day: Int = 0, size: WidgetSize = .medium) {
+  derived fits = if size == .small { 2 } else { 3 }
+  view {
+    Widget(title: "Upcoming Events", description: "Today's plans at a glance.", sizes: [.medium, .small], link: "tearaway://day/{day}", background: .background) {
+      Column(gap: 6) {
+        Text(title, style: .wordSerif)
+        if plans.isEmpty {
+          Text("Nothing planned", color: .muted, style: .label)
+        }
+        for line in plans.split("\n").filter({ !it.isEmpty }).take(fits) {
+          Row(gap: 8, align: .center) {
+            Text(line.split("\t").get(0) ?? "", style: .mono, color: .muted, width: 54)
+            Text(line.split("\t").get(1) ?? "", style: .label, lines: 1)
+          }
+        }
+        if count > fits {
+          Text("and {count - fits} more", color: .muted, style: .label)
+        }
+      }
+    }
+  }
+}

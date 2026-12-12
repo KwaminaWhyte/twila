@@ -1,0 +1,300 @@
+// The page's look, a step at a time: paper, lettering, colour, layout. It's
+// how the app starts, and where Settings comes back to.
+
+use time
+use device
+use "../model" { Look, Part, Spot, firstLook, partNames }
+use "../dates" { dateOf }
+use "../style" { softInk, inkColour, paperColour, paperNames, textures, textureNames, faceNames, miniFace }
+use "../components/controls" { IconButton, Pill, BigButton, Choice, Gap }
+use "../components/page" { PaperPage, PartView, partSize, corner, tall }
+
+pub screen Customize {
+  view {
+    Screen(title: "Customize", bar: .hidden, presentation: .fullScreen) {
+      Steps(first: false, done: { back }, leave: { back })
+    }
+  }
+}
+
+let stepNames = ["Paper", "Lettering", "Colour", "Layout"]
+
+pub component Steps(first: Bool, done: fn(), leave: (fn())? = none) {
+  state step = 0
+  state look = app.look
+  state undone: List<List<Part>> = []
+  state redone: List<List<Part>> = []
+  derived width = (device.window().width - 44).min(350)
+
+  view {
+    Column(grow: 1) {
+      Row(align: .center, justify: .spaceBetween, padding: 12) {
+        Column(width: 100, align: .start) {
+          if step > 0 || !first {
+            Pill { IconButton(icon: if step > 0 { "chevron.left" } else { "xmark" }, label: if step > 0 { "Back" } else { "Close" }, act: { stepBack() }) }
+          } else {
+            Gap(height: 48)
+          }
+        }
+        Text(if first && step == 0 { "Make it yours" } else { stepNames[step] }, style: .header)
+        Column(width: 100, align: .end) {
+          if step == 3 {
+            Pill {
+              IconButton(icon: "arrow.uturn.backward", label: "Undo", live: !undone.isEmpty, act: { undo() })
+              IconButton(icon: "arrow.uturn.forward", label: "Redo", live: !redone.isEmpty, act: { redo() })
+            }
+          } else {
+            Gap(height: 48)
+          }
+        }
+      }
+      Column(grow: 1, align: .center, gap: 18) {
+        match step {
+          0 => PaperStep(look: look, width: width, pick: { i in look.paper = i })
+          1 => LetterStep(look: look, width: width, pick: { i in letter(i) })
+          2 => ColourStep(look: look, width: width, pick: { i in look.colour = i })
+          _ => LayoutStep(look: look, width: width, change: { parts in change(parts) })
+        }
+      }
+      Column(gap: 16, padding: 18) {
+        Row(gap: 6, justify: .center, says: "Step {step + 1} of 4") {
+          for i in 0..<4 {
+            Column(width: 30, height: 4, radius: 2, background: if i <= step { .strong } else { .well }) {}
+          }
+        }
+        BigButton(label: if step < 3 { "Next" } else { "Done" }, act: { await next() })
+      }
+    }
+  }
+
+  fn stepBack() {
+    if step > 0 {
+      animate(.smooth) { step -= 1 }
+    } else if let l = leave {
+      l()
+    }
+  }
+
+  fn next() async {
+    if step < 3 {
+      Haptics.impact(.light)
+      animate(.smooth) { step += 1 }
+      return
+    }
+    let changed = app.look != look
+    app.look = look
+    Haptics.notify(.success)
+    if changed {
+      await app.redrawAll()
+    }
+    done()
+  }
+
+  fn letter(i: Int) {
+    for n in 0..<look.parts.count {
+      look.parts[n].face = i
+    }
+  }
+
+  fn change(parts: List<Part>) {
+    undone.append(look.parts)
+    redone = []
+    look.parts = parts
+  }
+
+  fn undo() {
+    if let p = undone.last {
+      redone.append(look.parts)
+      look.parts = p
+      undone.remove(at: undone.count - 1)
+    }
+  }
+
+  fn redo() {
+    if let p = redone.last {
+      undone.append(look.parts)
+      look.parts = p
+      redone.remove(at: redone.count - 1)
+    }
+  }
+}
+
+component PaperStep(look: Look, width: Float, pick: fn(Int)) {
+  view {
+    Column(align: .center, gap: 18) {
+      PaperPage(day: app.now, width: width, look: look, town: app.town, sky: app.skyOn(app.now))
+      Text("Pick the paper your days are printed on.", color: .muted, style: .label)
+      Row(gap: 8) {
+        for i, n in textureNames {
+          Choice(label: n, chosen: look.paper == i, act: { pick(i) }) { Text(n, style: .label) }
+        }
+      }
+    }
+  }
+}
+
+component LetterStep(look: Look, width: Float, pick: fn(Int)) {
+  derived face = look.parts.first?.face ?? 0
+  view {
+    Column(align: .center, gap: 18) {
+      PaperPage(day: app.now, width: width, look: look, town: app.town, sky: app.skyOn(app.now))
+      Text("Pick the lettering. You can mix them in Layout.", color: .muted, style: .label)
+      Row(gap: 8) {
+        for i, n in faceNames {
+          Choice(label: n, chosen: face == i, act: { pick(i) }, height: 64) {
+            Text("14", style: miniFace(i))
+            Text(n, style: .label)
+          }
+        }
+      }
+    }
+  }
+}
+
+// A pad of coloured paper in a tray: pull the top sheet off to see the next.
+component ColourStep(look: Look, width: Float, pick: fn(Int)) {
+  state pull = 0.0
+  state flying = false
+  derived next = (look.colour + 1) % paperNames.count
+  on drag(d) {
+    if !flying {
+      pull = d.translation.y.min(20)
+    }
+  }
+  on dragEnd(d) {
+    if flying {
+      return
+    }
+    if d.translation.y < -50 || d.velocity.y < -700 {
+      await turn()
+    } else if d.translation.y > 50 {
+      animate(.spring) { pull = 0 }
+      pick((look.colour + paperNames.count - 1) % paperNames.count)
+      Haptics.impact(.light)
+    } else {
+      animate(.spring) { pull = 0 }
+    }
+  }
+  view {
+    Column(align: .center, gap: 18) {
+      Stack(width: width, height: width, says: "{paperNames[look.colour]} paper") {
+        Image("tray.png", width: width, height: width, fit: .fill, shadow: 10)
+        Sheet(i: next, width: width * 0.62, inset: width * 0.19, lift: 0)
+        Sheet(i: look.colour, width: width * 0.62, inset: width * 0.19, lift: pull)
+      }
+      Text("Pull to tear · ↑ Next · ↓ Previous", style: .tiny, color: .muted, tracking: 0.5)
+      Row(gap: 4) {
+        for i, n in paperNames {
+          PaperDot(i: i, chosen: look.colour == i, act: { pick(i) })
+        }
+      }
+    }
+  }
+  fn turn() async {
+    flying = true
+    Haptics.impact(.medium)
+    animate(.smooth, duration: 0.28) { pull = -560 }
+    await time.sleep(0.28)
+    pick(next)
+    pull = 0
+    flying = false
+  }
+}
+
+component PaperDot(i: Int, chosen: Bool, act: fn()) {
+  on tap { act() }
+  view {
+    Column(width: 44, height: 44, align: .center, justify: .center, says: if chosen { "{paperNames[i]}, chosen" } else { paperNames[i] }, role: .button) {
+      Column(width: 26, height: 26, radius: 13, background: paperColour(i), border: if chosen { .text } else { .line }) {}
+    }
+  }
+}
+
+component Sheet(i: Int, width: Float, inset: Float, lift: Float) {
+  view {
+    Column(width: width, height: width, align: .center, justify: .center, gap: 6, background: paperColour(i), radius: 12, shadow: 4, place: .topLeading, offset: (inset, inset - 6 + lift), rotation: lift / 40) {
+      Text(paperNames[i].uppercase(), style: .tiny, color: softInk, tracking: 2)
+      Text("Colour", style: .wordSerif, color: inkColour(0))
+    }
+  }
+}
+
+// Every part of the date can be dragged, lettered another way, or hidden.
+component LayoutStep(look: Look, width: Float, change: fn(List<Part>)) {
+  state chosen: String? = "number"
+  // The part under the finger, and how far it has moved.
+  state moved: Point = (0, 0)
+
+  derived part = look.parts.find { it.id == (chosen ?? "") }
+
+  view {
+    Column(align: .center, gap: 18) {
+      Stack(width: width, height: width * tall) {
+        PaperPage(day: app.now, width: width, look: look, parts: false)
+        for p in look.parts {
+          if p.shown {
+            MovingPart(part: p, width: width, chosen: chosen == p.id, pick: { chosen = p.id }, drop: { by in drop(p, by: by) })
+          }
+        }
+      }
+      Text("Drag a part to move it. Tap one below to change or hide it.", color: .muted, style: .label)
+      Row(wrap: true, gap: 8, justify: .center, padding: 8) {
+        for p in look.parts {
+          Choice(label: "{partNames[p.id] ?? ""}{if p.shown { "" } else { ", hidden" }}", chosen: chosen == p.id, act: { chosen = p.id }, width: 76, height: 44) {
+            Text(partNames[p.id] ?? "", style: .label, color: if p.shown { .text } else { .muted }, strike: !p.shown)
+          }
+        }
+      }
+      Row(gap: 8, align: .center) {
+        if let p = part {
+          Pill {
+            IconButton(icon: if p.shown { "eye.slash" } else { "eye" }, label: if p.shown { "Hide {partNames[p.id] ?? ""}" } else { "Show {partNames[p.id] ?? ""}" }, act: { set(p.id, make: { q in Part(id: q.id, x: q.x, y: q.y, shown: !q.shown, face: q.face) }) })
+            if lettered(p.id) {
+              IconButton(icon: "textformat", label: "Change the lettering", act: { set(p.id, make: { q in Part(id: q.id, x: q.x, y: q.y, shown: q.shown, face: (q.face + 1) % faceNames.count) }) })
+            }
+            IconButton(icon: "arrow.counterclockwise", label: "Start the layout again", act: { change(firstLook().parts) })
+          }
+        }
+      }
+    }
+  }
+
+  fn lettered(id: String) -> Bool {
+    return id == "number" || id == "weekday" || id == "month" || id == "year"
+  }
+
+  fn set(id: String, make: fn(Part) -> Part) {
+    change(look.parts.map { if it.id == id { make(it) } else { it } })
+  }
+
+  fn drop(p: Part, by: Point) {
+    let room = partSize(p.id)
+    // It stays on the page, whole.
+    let edge = room.x / 2 / width
+    let top = room.y / 2 / (width * tall)
+    let x = (p.x + by.x / width).clamp(edge..(1 - edge))
+    let y = (p.y + by.y / (width * tall)).clamp(top..(1 - top))
+    set(p.id, make: { q in Part(id: q.id, x: x, y: y, shown: q.shown, face: q.face) })
+  }
+}
+
+component MovingPart(part: Part, width: Float, chosen: Bool, pick: fn(), drop: fn(Point)) {
+  state by: Point = (0, 0)
+  derived room = partSize(part.id)
+  derived spot = corner(part.x, y: part.y, page: width, width: room.x, height: room.y)
+  on tap { pick() }
+  on drag(d) {
+    if !chosen { pick() }
+    by = d.translation
+  }
+  on dragEnd(d) {
+    let far = d.translation
+    by = (0, 0)
+    drop(far)
+  }
+  view {
+    Stack(width: room.x, height: room.y, radius: 8, border: if chosen { softInk } else { .background }, dashed: true, place: .topLeading, offset: (spot.x + by.x, spot.y + by.y), says: "Move {partNames[part.id] ?? ""}") {
+      PartView(part: Part(id: part.id, x: room.x / 2 / width, y: room.y / 2 / (width * tall), face: part.face), day: app.now, page: width, town: app.town, sky: app.skyOn(app.now))
+    }
+  }
+}

@@ -1,0 +1,65 @@
+// What the person draws, and a stamp two fingers turn and size.
+component Pad() {
+  state lines: List<List<Point>> = []
+  state line: List<Point> = []
+
+  on drag(d) { line.append(d.location) }
+  on dragEnd(_d) {
+    lines.append(line)
+    line = []
+  }
+
+  view {
+    Stack(height: 300, background: .surface, says: "Page") {
+      for l in lines {
+        Path(l, thickness: 4, color: .primary, place: .topLeading)
+      }
+      Path(line, thickness: 4, color: .primary, place: .topLeading)
+      Text("Lines: {lines.count}", place: .bottomTrailing)
+    }
+  }
+}
+
+component Stamp() {
+  // What it was when the fingers went down; each gesture starts again.
+  state size = 1.0
+  state angle = 0.0
+  state grown = 1.0
+  state turned = 0.0
+
+  on pinch(p) { grown = p.scale }
+  on pinchEnd(p) {
+    size = size * p.scale
+    grown = 1
+  }
+  on rotate(r) { turned = r.angle }
+  on rotateEnd(r) {
+    angle += r.angle
+    turned = 0
+  }
+
+  view {
+    Column(gap: 4, align: .center) {
+      Icon("star.fill", size: 64, color: .primary, scale: size * grown, rotation: angle + turned)
+      Text("Turned {angle.round()}°")
+    }
+  }
+}
+
+app Sketch {
+  view {
+    Column(gap: 16, padding: 16) {
+      Pad()
+      Stamp()
+    }
+  }
+}
+
+test "a finger draws a line, and two turn the stamp" {
+  let sketch = launch(Sketch())
+  sketch.drag("Page", by: (80, 40))
+  expect(sketch.sees("Lines: 1"))
+  sketch.rotate("Turned 0°", by: 30)
+  sketch.rotate("Turned 30°", by: 15)
+  expect(sketch.sees("Turned 45°"))
+}

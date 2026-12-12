@@ -1,0 +1,12 @@
+  fn done() {
+    // Dropped off the page is thrown away; most of it stays on, else.
+    let n = now
+    by = (0, 0)
+    grown = 1
+    turned = 0
+    if n.x < -0.06 || n.x > 1.06 || n.y < -0.06 || n.y > 1.06 {
+      bin()
+    } else if n != layer {
+      changed(n)
+    }
+  }

@@ -121,7 +121,7 @@ camera = "To scan a merchant's QR code to pay"
 contacts = "To pick who to send money to"
 ```
 
-The keys are the `Permission` cases: `camera`, `photos`, `notifications`, `microphone`, `location`, `locationAlways` and `contacts`. Another key, or an empty reason, is an error that names the line.
+The keys are the `Permission` cases: `camera`, `photos`, `notifications`, `microphone`, `location`, `locationAlways`, `contacts`, `calendar` and `bluetooth`. Another key, or an empty reason, is an error that names the line.
 
 Ridge Bank scans shops' QR codes, photographs receipts and finds the nearest branch:
 
@@ -129,11 +129,12 @@ Ridge Bank scans shops' QR codes, photographs receipts and finds the nearest bra
 
 | Feature | Needs |
 | --- | --- |
-| `Camera.takePhoto`, `Scanner.scan` | `camera` |
+| `Camera.takePhoto`, `CameraView`, `Scanner.scan` | `camera` |
 | `Camera.recordVideo` | `camera` and `microphone` |
 | `Audio.record` | `microphone` |
 | `Location.current`, `on location` | `location` (while the app is in use) |
 | `Location.watch`, `on region` | `location` and `locationAlways` (with the app behind or closed); see [Watching places](/docs/geofencing) |
+| `Calendar.events` | `calendar`: `NSCalendarsFullAccessUsageDescription` on iOS, `READ_CALENDAR` on Android. Only an app that names it carries the code that reads |
 | `Photos.pick`, `files.pick` | Nothing: the system pickers show the app only what the person picks |
 | `Contacts.pick`, `Calendar.add` | Nothing: the system's contact picker and event editor. The iOS build writes their Info.plist reasons itself. Don't add `contacts` for the picker alone: that key is for `Permissions.ask(.contacts)`, and adds `READ_CONTACTS` on Android |
 | `Store.products`, `buy`, `entitlements`, `restore` | Nothing. Products are set up in App Store Connect and the Play Console, and named in code |

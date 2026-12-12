@@ -1,0 +1,43 @@
+use time
+
+app Agenda {
+  state plans: List<CalendarEvent> = []
+  state denied = false
+
+  view {
+    Screen(title: "Today") {
+      Column(gap: 12, padding: 16) {
+        Button("Show my calendar") { await read() }
+        if denied {
+          Text("The calendar is off for this app.")
+          Button("Open Settings") { Permissions.openSettings() }
+        }
+        for p in plans {
+          Text("{if p.allDay { "All day" } else { p.starts.format(.time) }}  {p.title}")
+        }
+      }
+    }
+  }
+
+  fn read() async {
+    let day = Date.now().startOfDay()
+    plans = await Calendar.events(from: day, to: day.addingDays(1))
+    // An empty day, or a no? The permission tells them apart.
+    denied = await Permissions.status(.calendar) != .granted
+  }
+}
+
+test "today's plans show" {
+  let agenda = launch(Agenda())
+  let day = Date.now().startOfDay()
+  agenda.addEvent("Dentist", starts: day.adding(time.hours(9)), ends: day.adding(time.hours(10)), place: "Osu")
+  agenda.tap("Show my calendar")
+  agenda.waitFor(text: "Dentist")
+}
+
+test "a no says so" {
+  let agenda = launch(Agenda())
+  agenda.setPermission(.calendar, to: .denied)
+  agenda.tap("Show my calendar")
+  expect(agenda.sees("The calendar is off for this app."))
+}

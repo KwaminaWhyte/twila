@@ -1,6 +1,8 @@
 extern module files {
   fn read(path: String) async -> String ! FileError
   fn write(path: String, text: String) async ! FileError
+  // Takes the file away; one that isn't there is fine.
+  fn delete(path: String) async ! FileError
   // The phone's document picker (Files on iOS, the system picker on
   // Android), showing `types`. The picked files are copied into the app's
   // folder, each keeping its name: their full paths, for `files.read`,

@@ -1,0 +1,131 @@
+// What the app keeps: how the paper looks, what's stuck on each page, and
+// the plans under it. A day is its number (days since 1 January 1970), not a
+// moment, so a page stays on its day when the clocks change.
+
+pub type Spot {
+  x: Float
+  y: Float
+}
+
+// The parts of a page that can be moved, hidden or lettered another way.
+// `x` and `y` are the part's middle, in shares of the page.
+pub type Part {
+  id: String
+  x: Float
+  y: Float
+  shown: Bool = true
+  face: Int = 0
+}
+
+pub type Look {
+  colour: Int = 0
+  paper: Int = 0
+  parts: List<Part>
+}
+
+pub enum Kind {
+  sticker
+  washi
+  words
+  ink
+}
+
+// One thing on a page. `x`, `y` (its middle) and `size` are shares of the
+// page's width and height, so a page looks the same at any size.
+pub type Layer {
+  id: Id = Id.new()
+  kind: Kind
+  x: Float = 0.5
+  y: Float = 0.5
+  size: Float = 0.3
+  angle: Float = 0
+  // A sticker's or tape's picture, or the words.
+  source: String = ""
+  face: Int = 0
+  tint: Int = 0
+  points: List<Spot> = []
+}
+
+// A decorated page. `picture` is the page drawn whole, for the month, the
+// week and the widget.
+pub stored entity Page {
+  id: Id = Id.new()
+  indexed var day: Int
+  var layers: List<Layer> = []
+  var picture: String? = none
+}
+
+pub enum Repeat {
+  never
+  daily
+  weekly
+  monthly
+  yearly
+}
+
+// A plan of the person's own. Times are minutes after midnight.
+pub stored entity Event {
+  id: Id = Id.new()
+  indexed var day: Int
+  var title: String
+  var place: String = ""
+  var allDay: Bool = false
+  var starts: Int = 540
+  var ends: Int = 600
+  var tint: Int = 0
+  var repeats: Repeat = .never
+  // One of the example plans, which go together.
+  var example: Bool = false
+}
+
+// A plan on one day, the person's own or from the phone's calendar.
+pub type Plan {
+  id: String
+  title: String
+  place: String = ""
+  allDay: Bool = false
+  starts: Int = 0
+  ends: Int = 0
+  tint: Int = 0
+  repeats: Bool = false
+  // The `Event` it comes from; none for the phone's, which are read only.
+  event: Id? = none
+}
+
+pub type Town {
+  name: String
+  latitude: Float
+  longitude: Float
+  // Seconds ahead of UTC there.
+  offset: Int = 0
+}
+
+// A day's weather, as Open-Meteo forecast it.
+pub type Sky {
+  day: Int
+  code: Int
+  high: Int
+  low: Int
+}
+
+pub let partNames: Map<String, String> = [
+  "number": "Number",
+  "weekday": "Weekday",
+  "month": "Month",
+  "year": "Year",
+  "weather": "Weather",
+  "sunrise": "Sunrise",
+  "sunset": "Sunset",
+]
+
+pub fn firstLook() -> Look {
+  return Look(parts: [
+    Part(id: "number", x: 0.5, y: 0.47),
+    Part(id: "weekday", x: 0.5, y: 0.155),
+    Part(id: "month", x: 0.4, y: 0.7),
+    Part(id: "year", x: 0.6, y: 0.7),
+    Part(id: "weather", x: 0.2, y: 0.9),
+    Part(id: "sunrise", x: 0.1, y: 0.14),
+    Part(id: "sunset", x: 0.9, y: 0.14),
+  ])
+}

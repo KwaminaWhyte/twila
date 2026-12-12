@@ -8,7 +8,7 @@ next: {"text":"Install and run","link":"/docs/quick-start"}
 
 # Install
 
-The current release is [0.1.0-alpha.3](%GITHUB%/releases/tag/v0.1.0-alpha.3), for macOS (Apple silicon or Intel) and Linux (x86_64 or arm64). Pick one way. The first two need no Rust.
+The current release is [0.1.0-alpha.3](%GITHUB%/releases/tag/v0.1.0-alpha.3), for macOS (Apple silicon or Intel) and Linux (x86_64 or arm64). These docs follow the `main` branch, so a page can describe something newer than the release; the [changelog](%GITHUB%/blob/main/CHANGELOG.md) lists that under Unreleased. Pick one way. The first two need no Rust.
 
 ## Homebrew
 

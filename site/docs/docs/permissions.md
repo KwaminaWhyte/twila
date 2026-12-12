@@ -12,7 +12,7 @@ One model for everything the person must allow, and one shape for everything the
 
 ## Permissions
 
-A `Permission` is `.camera`, `.photos`, `.notifications`, `.microphone`, `.location`, `.locationAlways` or `.contacts`. `.locationAlways` is location with the app behind or closed too, which [watching places](/docs/geofencing#location-all-the-time) needs; asking for it asks for `.location` first.
+A `Permission` is `.camera`, `.photos`, `.notifications`, `.microphone`, `.location`, `.locationAlways`, `.contacts`, `.calendar` or `.bluetooth`. `.locationAlways` is location with the app behind or closed too, which [watching places](/docs/geofencing#location-all-the-time) needs; asking for it asks for `.location` first.
 
 | Call | Does |
 | --- | --- |
@@ -49,6 +49,8 @@ contacts = "To pick who to send money to"
 ```
 
 The iOS build writes the reasons into Info.plist, and the Android build adds the matching `<uses-permission>` entries. iOS leaves out the code for photos, contacts and location an app doesn't name, as the App Store wants. Asking for a permission that isn't named is a no, never a crash, and the log says what to add. See [App configuration](/docs/app-configuration#permissions).
+
+`Calendar.events` reads the phone's calendars, so it needs `.calendar` and a `calendar` reason; see [Read the calendar](/docs/purchases#read-the-calendar).
 
 The contact picker and the calendar editor need no permission and no reason here: the system shows them, and the app sees only what the person picks or saves. The iOS build writes their Info.plist reasons itself (`NSContactsUsageDescription`, `NSCalendarsWriteOnlyAccessUsageDescription`), as App Store checks look for one. See [In-app purchases, contacts and calendar](/docs/purchases#what-the-builds-add).
 

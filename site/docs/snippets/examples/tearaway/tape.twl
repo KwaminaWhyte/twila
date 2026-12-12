@@ -1,0 +1,4 @@
+  fn between(to: Point) -> Layer {
+    let a = from ?? to
+    return Layer(kind: .washi, x: (a.x + to.x) / 2 / width, y: (a.y + to.y) / 2 / (width * tall), size: a.distance(to: to) / width, angle: a.angle(to: to), source: tape)
+  }

@@ -9,11 +9,22 @@ interface Drag {
   velocity: Point
 }
 
-// A pinch on a component: `on pinch(p)`.
+// A pinch on a component: `on pinch(p)` as the fingers move, `on pinchEnd(p)`
+// when they lift (keep the size then: the next pinch starts from 1 again).
 interface Pinch {
   // 1 at the start; above 1 the fingers spread, below they close.
   scale: Float
   // How fast the scale changes, per second.
+  velocity: Float
+}
+
+// Two fingers turning on a component: `on rotate(r)` as they turn,
+// `on rotateEnd(r)` when they lift.
+interface Rotate {
+  // How far they've turned since they went down, in degrees, clockwise:
+  // add it to where the view was, and give that to `rotation:`.
+  angle: Float
+  // How fast they turn, in degrees per second.
   velocity: Float
 }
 

@@ -1,0 +1,48 @@
+use files
+
+app Stickers {
+  state made: String? = none
+  state note = ""
+
+  view {
+    Screen(title: "Sticker") {
+      Column(grow: 1, gap: 12) {
+        if let s = made {
+          Image(s, description: "Your sticker", height: 300, fit: .contain, shadow: 6)
+          Button("Delete it") { await remove(s) }
+        } else if Camera.available() {
+          CameraView(bleed: true)
+          Button("Take") { await take() }
+        } else {
+          Text("This phone has no camera.", padding: 16)
+        }
+        Text(note)
+      }
+    }
+  }
+
+  fn take() async {
+    note = ""
+    if let photo = await Camera.capture() {
+      // The middle of what the camera showed, then only its subject.
+      let middle = await Picture.crop(photo, x: 0.1, y: 0.25, width: 0.8, height: 0.5) ?? photo
+      made = await Picture.cutout(middle, border: 0.03)
+      if made == none {
+        note = "Nothing stood out. Try a plainer background."
+      }
+    }
+  }
+
+  fn remove(path: String) async {
+    made = none
+    await files.delete(path) catch { log("the sticker stayed behind") }
+  }
+}
+
+test "a photo becomes a sticker, and goes" {
+  let t = launch(Stickers())
+  t.tap("Take")
+  t.waitFor(text: "Your sticker")
+  t.tap("Delete it")
+  expect(!t.sees("Your sticker"))
+}
