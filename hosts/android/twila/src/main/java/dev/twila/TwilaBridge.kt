@@ -56,6 +56,10 @@ object TwilaBridge {
 
     /** The showing activity: presents the share sheet and the camera. */
     internal var activity: TwilaActivity? = null
+
+    /** The app's, with a screen or without one: the phone may have woken it
+     *  for a stop, a region or a refresh with nothing showing. */
+    internal val context: Context? get() = activity?.applicationContext ?: TwilaAwake.context
     /** Applies a runtime call's ops (the activity's). */
     internal var send: (() -> ByteBuffer?) -> Unit = {}
     internal var assetsDir: String? = null
@@ -268,30 +272,31 @@ internal object BuiltIns {
             TwilaBridge.Answer.Later
         }
         TwilaBridge.register("notifications", "schedule") { args, _ ->
-            val a = TwilaBridge.activity ?: return@register TwilaBridge.Answer.Now("")
+            val a = TwilaBridge.context ?: return@register TwilaBridge.Answer.Now("")
             val id = UUID.randomUUID().toString()
             val at = System.currentTimeMillis() + (maxOf(1.0, args.optDouble("after", 1.0)) * 1000).toLong()
             // `every:` is "hour", "day" or "week": each time it shows, it sets the next.
             val every = if (args.isNull("every")) "" else args.optString("every")
-            TwilaAlarm.set(a, id, args.optString("title"), args.optString("body"), at, every)
+            val link = if (args.isNull("link")) "" else args.optString("link")
+            TwilaAlarm.set(a, id, args.optString("title"), args.optString("body"), at, every, link)
             TwilaBridge.Answer.Now(id)
         }
         TwilaBridge.register("notifications", "cancel") { args, _ ->
-            TwilaBridge.activity?.let { TwilaAlarm.cancel(it, args.optString("id")) }
+            TwilaBridge.context?.let { TwilaAlarm.cancel(it, args.optString("id")) }
             TwilaBridge.Answer.Now(null)
         }
         TwilaBridge.register("notifications", "cancelAll") { _, _ ->
-            TwilaBridge.activity?.let { a -> TwilaAlarm.pending(a).forEach { TwilaAlarm.cancel(a, it) } }
+            TwilaBridge.context?.let { a -> TwilaAlarm.pending(a).forEach { TwilaAlarm.cancel(a, it) } }
             TwilaBridge.Answer.Now(null)
         }
         // `secure stored state`: the runtime asks for and saves values as it
         // needs them, so both answer now.
         TwilaBridge.register("secure", "get") { args, _ ->
-            val a = TwilaBridge.activity ?: return@register TwilaBridge.Answer.Now(null)
+            val a = TwilaBridge.context ?: return@register TwilaBridge.Answer.Now(null)
             TwilaBridge.Answer.Now(SecureStore.get(a, args.optString("key")))
         }
         TwilaBridge.register("secure", "set") { args, _ ->
-            val a = TwilaBridge.activity ?: return@register TwilaBridge.Answer.Now("the app isn't showing")
+            val a = TwilaBridge.context ?: return@register TwilaBridge.Answer.Now("the app isn't running")
             val key = args.optString("key")
             val error = if (args.isNull("value")) SecureStore.remove(a, key) else SecureStore.set(a, key, args.optString("value"))
             TwilaBridge.Answer.Now(error ?: true)
@@ -403,7 +408,17 @@ class TwilaAlarm : BroadcastReceiver() {
             nm.createNotificationChannel(NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_DEFAULT))
         }
         val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
-        val tap = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE)
+        // `link:` opens through the app's `on open(link)`, as a push's does.
+        val link = intent.getStringExtra("link") ?: ""
+        if (open != null && link.isNotEmpty()) {
+            open.action = Intent.ACTION_VIEW
+            open.data = android.net.Uri.parse(link)
+            open.removeCategory(Intent.CATEGORY_LAUNCHER)
+        }
+        val tap = PendingIntent.getActivity(
+            context, if (link.isEmpty()) 0 else id.hashCode(), open,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
         @Suppress("DEPRECATION")
         val b = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(context, CHANNEL) else android.app.Notification.Builder(context)
         val n = b.setContentTitle(intent.getStringExtra("title"))
@@ -419,7 +434,7 @@ class TwilaAlarm : BroadcastReceiver() {
             return
         }
         val at = intent.getLongExtra("at", System.currentTimeMillis())
-        set(context, id, intent.getStringExtra("title") ?: "", intent.getStringExtra("body") ?: "", next(at, every), every)
+        set(context, id, intent.getStringExtra("title") ?: "", intent.getStringExtra("body") ?: "", next(at, every), every, link)
     }
 
     companion object {
@@ -428,9 +443,9 @@ class TwilaAlarm : BroadcastReceiver() {
         private const val WINDOW = 10 * 60_000L
 
         /** Shows `title` at [at] (wall-clock ms), and again each [every] ("", "hour", "day", "week"). */
-        fun set(c: Context, id: String, title: String, body: String, at: Long, every: String) {
+        fun set(c: Context, id: String, title: String, body: String, at: Long, every: String, link: String = "") {
             val i = Intent(c, TwilaAlarm::class.java).putExtra("id", id).putExtra("title", title).putExtra("body", body)
-                .putExtra("at", at).putExtra("every", every)
+                .putExtra("at", at).putExtra("every", every).putExtra("link", link)
             val p = PendingIntent.getBroadcast(c, id.hashCode(), i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             // `set` lets Android wait up to three quarters of the delay (hours,
             // for tomorrow evening's), and a window can't be under 10 minutes;
@@ -442,7 +457,7 @@ class TwilaAlarm : BroadcastReceiver() {
             } else {
                 alarms.setWindow(AlarmManager.RTC_WAKEUP, at, WINDOW, p)
             }
-            val saved = org.json.JSONObject().put("title", title).put("body", body).put("at", at).put("every", every)
+            val saved = org.json.JSONObject().put("title", title).put("body", body).put("at", at).put("every", every).put("link", link)
             val prefs = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             prefs.edit().putStringSet("ids", pending(c) + id).putString("alarm.$id", saved.toString()).apply()
         }
@@ -470,7 +485,7 @@ class TwilaAlarm : BroadcastReceiver() {
                 val every = saved.optString("every")
                 var at = saved.optLong("at", now)
                 if (at <= now) at = if (every.isEmpty()) now + 1000 else next(at, every)
-                set(c, id, saved.optString("title"), saved.optString("body"), at, every)
+                set(c, id, saved.optString("title"), saved.optString("body"), at, every, saved.optString("link"))
             }
         }
 

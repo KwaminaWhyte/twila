@@ -300,6 +300,8 @@ private enum BuiltIns {
             content.title = args["title"] as? String ?? ""
             content.body = args["body"] as? String ?? ""
             content.sound = .default
+            // Opens through the app's `on open(link)`, as a push's does.
+            if let link = args["link"] as? String { content.userInfo["link"] = link }
             let after = max(1, args["after"] as? Double ?? 1)
             // `every:`: a calendar trigger on the first time's minute (and
             // hour, and weekday), so a daily one keeps its clock time

@@ -85,7 +85,7 @@ object TwilaWidgets {
         }
     }
 
-    private fun context(): Context? = TwilaBridge.activity?.applicationContext
+    private fun context(): Context? = TwilaBridge.context
 
     /** Draw widget [name] again wherever it's on the home screen. */
     fun refresh(c: Context, name: String) {

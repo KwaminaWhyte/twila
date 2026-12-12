@@ -54,7 +54,7 @@ internal object DeviceServices {
         // What's at a place, in the person's language: no permission, as the
         // app gives the place (ADR-058).
         TwilaBridge.register("location", "name") { args, reply ->
-            val c = TwilaBridge.activity?.applicationContext
+            val c = TwilaBridge.context
             val of = args.optJSONObject("of")
             if (c == null || of == null || !android.location.Geocoder.isPresent()) return@register TwilaBridge.Answer.Now(null)
             Pictures.away(reply) {

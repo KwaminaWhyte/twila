@@ -32,7 +32,7 @@ internal object TwilaStops {
 
     fun register() {
         TwilaBridge.register("location", "stops") { args, _ ->
-            val c = TwilaBridge.activity?.applicationContext ?: TwilaAwake.context
+            val c = TwilaBridge.context
             if (c != null) {
                 val p = prefs(c)
                 val on = args.optBoolean("on")

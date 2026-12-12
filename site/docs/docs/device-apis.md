@@ -89,6 +89,7 @@ In tests `Camera.capture()` gives what `willPick([...])` says, else a sample fil
 | `await Notifications.ask()` | Asks once to show notifications; later calls give the answer. The same as `Permissions.ask(.notifications)` |
 | `Notifications.schedule(title:, body:, after:)` | Schedules a local notification after a `Duration`; gives an ID |
 | `Notifications.schedule(title:, body:, after:, every: .day)` | The same, coming again at that time every `.hour`, `.day` or `.week` until cancelled |
+| `Notifications.schedule(..., link: "shop://orders/7")` | Tapping it opens the app there, through its [`on open(link)`](/docs/links) |
 | `Notifications.cancel(id)` | Cancels one |
 | `Notifications.cancelAll()` | Cancels all pending ones |
 
