@@ -7,6 +7,20 @@ Every release of Twila, newest first. During the alpha a release may change the 
 ### New
 
 - **Drawing and stickers** (ADR-057): `Path(points)` draws a line through points, `on rotate`, `on rotateEnd` and `on pinchEnd` join the gestures, and any border can be `dashed:`.
+- **Fixed:** a button that closed its own screen or component and then set its own state crashed the screen.
+- **Fixed (Android):** a home screen widget drew each update under the last one, and ignored `justify:` in a `Column` or `Row` that grows.
+- **Fixed (Android):** a view with a `menu:` let no tap or drag through to its component; a view put somewhere just as its `animate` ended could stay where the animation left it; a sheet that `expands` stayed under the keyboard; a list could lose its `gap`.
+- **Fixed:** a `time.sleep`, a toast or a retry that began while another timer waited could end early, by as long as the app had sat idle.
+- The status bar's icons go light over the camera or a dark view that `bleed`s.
+- **Fixed:** a `Toggle`'s knob can be seen on a very light `primary` (iOS), and `Toggle` and `Checkbox` use the app's `primary` (Android).
+- **Fixed (iOS):** an empty part of a `Stack`'s upper layer took the taps meant for what's under it.
+- **Fixed:** a child bigger than its `Stack` is placed over its edges (`place: .center` centres it), not from its top corner.
+- **Fixed:** `Share.image` and `Picture.of` draw once the pictures inside have loaded, not after a guess; on Android an `Image` keeps its `opacity:` once loaded.
+- **Android draws behind clear status and navigation bars** from Android 8, as Android 15 does.
+- **`await confirm("Delete this plan?", yes: "Delete", destructive: true)`** asks in the phone's own dialog and gives the answer.
+- **`Phone.hideKeyboard()`** puts the keyboard away.
+- **`List(padding:)`** works on iOS and Android, as it did in the web preview: rows scroll through it.
+- **`bleed: true`** runs a list, picture, map or camera on under the status bar and home indicator.
 - **`List(at: $row)`** opens a list at a row, scrolls it there, and says which row is first.
 - **Pictures** (ADR-058): `Picture.of { view }`, `Picture.crop` and `Picture.cutout`, which takes the background away. Widgets show pictures from the app's folder. `files.delete` takes a file away.
 - **`CameraView()`** shows the camera inside the app's own screen, and `Camera.capture()` takes what it shows.

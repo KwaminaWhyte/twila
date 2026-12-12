@@ -244,7 +244,7 @@ impl Runtime {
             } else {
                 Step::Open
             };
-            let at = self.now + m.delay;
+            let at = self.clock() + m.delay;
             if let Some(st) = self.streams.get_mut(&id) {
                 st.mock = Some(i);
             }
@@ -358,7 +358,7 @@ impl Runtime {
                 let outbox = std::mem::take(&mut st.outbox);
                 let url = st.url.clone();
                 // A mock sends what it hasn't yet, spaced as it says.
-                let mut at = self.now;
+                let mut at = self.now + self.late;
                 let mut steps = Vec::new();
                 if let Some(m) = st.mock.and_then(|i| self.mocks.get(i)) {
                     for (k, msg) in m.messages.iter().enumerate().skip(st.sent) {
@@ -419,7 +419,7 @@ impl Runtime {
                     self.next_pending += 1;
                     let t = self.next_pending;
                     self.timers
-                        .insert(t, (self.now + wait, Timer::Stream(id, Step::Reconnect)));
+                        .insert(t, (self.clock() + wait, Timer::Stream(id, Step::Reconnect)));
                 }
             }
         }

@@ -34,10 +34,8 @@ internal object Pictures {
         // screen as node `node` (as for `Share.image`).
         TwilaBridge.register("picture", "view") { args, reply ->
             val node = args.optInt("node")
-            // A moment for the ops to land and pictures inside to load.
-            main.postDelayed({
-                val v = TwilaBridge.activity?.viewOf(node)
-                if (v == null || v.width <= 0 || v.height <= 0) return@postDelayed reply(null)
+            whenDrawn(node) { v ->
+                if (v == null || v.width <= 0 || v.height <= 0) return@whenDrawn reply(null)
                 val bitmap = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
                 val drawn = try {
                     v.draw(Canvas(bitmap))
@@ -46,9 +44,9 @@ internal object Pictures {
                     android.util.Log.w("Twila", "Picture.of: couldn't draw it: ${e.message}")
                     false
                 }
-                if (!drawn) return@postDelayed reply(null)
+                if (!drawn) return@whenDrawn reply(null)
                 away(reply) { save(bitmap) }
-            }, 200)
+            }
             TwilaBridge.Answer.Later
         }
         TwilaBridge.register("picture", "crop") { args, reply ->
@@ -70,6 +68,28 @@ internal object Pictures {
             }
             TwilaBridge.Answer.Later
         }
+    }
+
+    /** The view showing [node], once this batch of ops is in and the
+     *  pictures inside it have loaded (or five seconds have gone). */
+    fun whenDrawn(node: Int, tries: Int = 100, then: (android.view.View?) -> Unit) {
+        main.postDelayed({
+            val v = TwilaBridge.activity?.viewOf(node)
+            if (v != null && tries > 0 && (v.width <= 0 || waits(v))) whenDrawn(node, tries - 1, then)
+            else then(v)
+        }, 50)
+    }
+
+    /** A picture in [v] is on its way; one fading in shows at once. */
+    private fun waits(v: android.view.View): Boolean {
+        if (v is TwilaImage) {
+            v.settle()
+            return v.waiting
+        }
+        val g = v as? android.view.ViewGroup ?: return false
+        var any = false
+        for (i in 0 until g.childCount) any = waits(g.getChildAt(i)) || any
+        return any
     }
 
     /** [work] off the main thread, its answer back on it. */

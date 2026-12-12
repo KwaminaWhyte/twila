@@ -258,10 +258,8 @@ private enum BuiltIns {
             let node = args["node"] as? Int ?? 0
             let text = args["text"] as? String ?? ""
             DispatchQueue.main.async {
-                // A moment for pictures inside to finish loading.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                    let renderer = (TwilaBridge.controller as? TwilaViewController)?.renderer
-                    guard let view = renderer?.view(of: node), view.bounds.width > 0, view.bounds.height > 0 else {
+                Pictures.whenDrawn(node) { view in
+                    guard let view, view.bounds.width > 0, view.bounds.height > 0 else {
                         return reply(false)
                     }
                     view.layoutIfNeeded()

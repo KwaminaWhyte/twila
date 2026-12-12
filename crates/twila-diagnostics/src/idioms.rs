@@ -174,7 +174,7 @@ pub fn value(name: &str) -> Option<Idiom> {
         ),
         "alert" => say(
             "toast",
-            "`toast(\"Saved\")` for a short message, or an `Alert` view for a question",
+            "`toast(\"Saved\")` for a short message, or `await confirm(\"Delete?\", yes: \"Delete\")` for a question",
         ),
         _ => return None,
     })

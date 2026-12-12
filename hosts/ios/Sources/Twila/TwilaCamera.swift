@@ -70,6 +70,9 @@ final class TwilaCamera: UIView, AVCapturePhotoCaptureDelegate {
         }
     }
 
+    /// How much of it runs under the status bar and home indicator.
+    var covered = UIEdgeInsets.zero
+
     func photoOutput(_: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
         let data = error == nil ? photo.fileDataRepresentation() : nil
         DispatchQueue.main.async { [self] in
@@ -78,7 +81,9 @@ final class TwilaCamera: UIView, AVCapturePhotoCaptureDelegate {
             guard let reply else { return }
             guard let data, let image = UIImage(data: data), let cg = image.cgImage else { return reply(nil) }
             // Only what the view shows: the sensor sees more.
-            let r = preview.metadataOutputRectConverted(fromLayerRect: bounds)
+            // With `bleed:`, only the part that isn't under the phone's bars,
+            // which is the box the app knows.
+            let r = preview.metadataOutputRectConverted(fromLayerRect: bounds.inset(by: covered))
             let w = CGFloat(cg.width), h = CGFloat(cg.height)
             let seen = cg.cropping(to: CGRect(x: r.minX * w, y: r.minY * h, width: r.width * w, height: r.height * h)) ?? cg
             let shot = UIImage(cgImage: seen, scale: 1, orientation: front ? .leftMirrored : image.imageOrientation)

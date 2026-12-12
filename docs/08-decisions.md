@@ -514,6 +514,7 @@ Each record: **Context → Decision → Consequences.** Change a decision by add
   - **`List(at: $row)`** is a two-way binding to the first row showing. A `scrollTo` method was set aside: Twila has no handles on views, and the binding also answers "which row is it on".
   - **`dashed:`** on every view's border, **`tracking:`** on `Text`, and `shadow:` drawn alike on both phones, following a picture's own shape.
   - **Dates count in days and months**: `addingDays`, `addingMonths` (31 January and one is 28 February), `startOfDay`, `week` (ISO 8601), `Date(2026, month: 8, day: 14)` and `.format(.month)`. `sqrt`, `pow`, `sin` and `cos` (degrees), `Point.distance`, `Point.angle` and `list.drop` came with them.
+  - **`bleed: true`** runs a view on under the status bar and home indicator. It's the host's to do, and layout never hears of it: a list gets the room back as an inset, so nothing the app placed moves. A whole screen without safe areas was set aside, since each app would then have to keep its buttons clear of them.
   - Built-in records such as `Location` are JSON objects when sent to native code or a server; they were text.
 - **Consequences:** The app has one time zone offset at a time, so days kept for years are better stored as text or numbers than as a moment. `Path` has no gradient or dashes yet.
 

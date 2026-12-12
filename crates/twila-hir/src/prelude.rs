@@ -71,7 +71,7 @@ builtins! {
     "Sprite" Type Everywhere, "Shape" Type Everywhere, "Particles" Type Everywhere,
     "Timer" Type Everywhere, "Sound" Type Everywhere, "Background" View Everywhere,
     "random" Function Everywhere, "animate" Function Everywhere, "gradient" Function Everywhere,
-    "toast" Function Everywhere, "plural" Function Everywhere, "log" Function Everywhere,
+    "toast" Function Everywhere, "confirm" Function Everywhere, "plural" Function Everywhere, "log" Function Everywhere,
     "track" Function Everywhere,
     "input" Value Games,
     // docs/02 §14 native modules the phone answers (ADR-017)

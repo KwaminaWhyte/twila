@@ -156,10 +156,19 @@ internal class TwilaCamera(context: Context) : FrameLayout(context), TextureView
 
     /** What the box shows: the texture's bitmap has the camera's whole
      *  picture, so it's drawn as it's shown. */
+    private var overTop = 0
+    private var overBottom = 0
+
+    /** How much of it runs under the phone's bars (`bleed:`). */
+    fun hide(top: Int, bottom: Int) {
+        overTop = top
+        overBottom = bottom
+    }
+
     private fun shown(): Bitmap? {
         val raw = screen.getBitmap() ?: return null
-        val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        android.graphics.Canvas(out).drawBitmap(raw, screen.getTransform(null), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+        val out = Bitmap.createBitmap(width, maxOf(1, height - overTop - overBottom), Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(out).apply { translate(0f, -overTop.toFloat()) }.drawBitmap(raw, screen.getTransform(null), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
         return out
     }
 

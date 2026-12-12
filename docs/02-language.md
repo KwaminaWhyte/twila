@@ -195,7 +195,7 @@ let thumbs = await background {                       // runs on a worker thread
 }
 ```
 
-- **Tasks belong to the screen that started them.** Leave the screen and they're cancelled. A finished request can never update a screen that's gone.
+- **Tasks belong to the screen that started them.** Leave the screen and they're cancelled. A finished request can never update a screen that's gone: what it sets there is dropped.
 - **`background { }`** is the only way onto another thread. Only values (`type`, `enum`, primitives) can go in or come out. `entity` and UI state can't, and the compiler enforces it. **Data races are impossible.**
 - UI code runs on the main thread, compiled, in the same frame as the event.
 
@@ -476,7 +476,7 @@ QRCode("LPA:1$smdp.example.com$ABC123")
 
 `RichText(article.body, base: "https://news.example.com/", open: { l in Link.open(l.url) })` shows an article's HTML as the app's own views, not a web page (ADR-040): paragraphs, headings, bold, italic, underlined and struck words, links, quotes, lists, images, figures, tables, and YouTube or Vimeo cards. Scripts and styles are dropped; other tags show their words. A tapped link runs `open:`; without it, the phone opens it. Tests see the words and tap a link by its words.
 
-`List(stories, more: { await next() }) { s in ... }` loads the next page when the last rows near the screen, never twice at once, with a spinner under the rows meanwhile (ADR-041). A test reaches the end with `app.scrollToEnd()`.
+`List(stories, more: { await next() }) { s in ... }` loads the next page when the last rows near the screen, never twice at once, with a spinner under the rows meanwhile (ADR-041).
 
 `List(days, at: $first) { d in ... }` keeps `first` (an `Int`) at the first row showing, counted from 0: the list opens there, setting it scrolls there, and scrolling changes it, so a heading can follow the month on screen (ADR-057). A test goes to a row with `app.scrollTo(row: 40)`.
 
@@ -492,6 +492,8 @@ QRCode("LPA:1$smdp.example.com$ABC123")
 
 Layout args: `gap`, `padding`, `align`, `justify`, `width`, `height`, `grow`
 Style args: `color`, `background`, `radius`, `border`, `dashed` (the border in dashes), `shadow`, `style` (theme token)
+
+`bleed: true` runs a `List`, `Scroll`, `Image`, `CameraView`, `Map` or `Video` that reaches the edge on under the status bar and home indicator; what scrolls in it still starts and ends clear of them.
 
 `shadow: 6` lifts a view that many points. A picture with clear parts and no background casts its own shape, as a sticker does.
 
@@ -538,7 +540,9 @@ screen Forex {
 QuickAction(icon: "creditcard", label: "Accounts") { go Accounts() as .fullScreen }
 ```
 
-**Asking before leaving.** `Screen(confirmLeave: "Discard this payment?")` asks the person before they leave a screen they've half filled: the back button, the edge swipe, a drag down, a tap outside a sheet and the system back all show the platform's own dialog with **Discard** and **Keep editing**. Set it only when there is something to lose (`confirmLeave: if amount.isEmpty { none } else { "Discard this payment?" }`). A `back` in code doesn't ask: the program chose to leave.
+**Asking before leaving.** `Screen(confirmLeave: "Discard this payment?")` asks before the person leaves by any of the platform's ways (back, a swipe, a drag down, a tap outside), in its own dialog with **Discard** and **Keep editing**. Set it only when there is something to lose (`confirmLeave: if amount.isEmpty { none } else { "Discard this payment?" }`). A `back` in code doesn't ask: the program chose to leave.
+
+`if await confirm("Delete this plan?", yes: "Delete", destructive: true) { ... }` asks in the same dialog.
 
 Tests and `twila drive` go back as the person would: `bank.goBack()` (`twila drive back`) asks first like the back button, and `bank.dismiss()` (`twila drive dismiss`) closes the modal or sheet showing. The dialog's buttons are tapped by name: `bank.tap("Discard")`.
 
@@ -613,7 +617,7 @@ camera = "To scan a merchant's QR code to pay"
 contacts = "To pick who to send money to"
 ```
 
-**Handing off to the phone.** `Clipboard.copy(number)` puts text on the clipboard and `await Clipboard.text()` reads it (`none` when empty). `Link.open("https://wa.me/233500000000")` opens a web page or another app by its link, as a `Link` view does when tapped. `Phone.call("0302 000 000")` opens the phone app with the number in, and `Phone.text(to: "1515", body: "BAL")` a new text message; the person taps to call or send. `Store.askForReview()` shows the App Store's or Google Play's rating prompt without leaving the app; the store decides if it shows, so ask once something went well, not from a button. The web preview copies, and opens links, calls and texts in the browser.
+**Handing off to the phone.** `Clipboard.copy(number)` puts text on the clipboard and `await Clipboard.text()` reads it (`none` when empty). `Link.open("https://wa.me/233500000000")` opens a web page or another app by its link, as a `Link` view does when tapped. `Phone.call("0302 000 000")` opens the phone app with the number in, and `Phone.text(to: "1515", body: "BAL")` a new text message; the person taps to call or send. `Phone.hideKeyboard()` puts the keyboard away. `Store.askForReview()` shows the store's rating prompt in the app, if the store agrees: ask once something went well, not from a button. The web preview copies, and opens links, calls and texts in the browser.
 
 **Sharing** (ADR-044). `await Share.text("Paid", url: link)` opens the share sheet with text, `await Share.file(path, text: "Statement")` with a file, and `await Share.image(text: "My receipt") { ReceiptCard(txn: txn) }` with a picture of a view: the view is laid out off the screen at the screen's width (give it a `width` to make it narrower), drawn into a PNG and shared. Each is `true` once the sheet showed (`false` with no sheet or no file); neither phone says whether the person sent it. In tests nothing opens: `handedOff()` has `shared text: Paid https://...` (the text, then the link), `shared receipt.pdf` or `shared a picture: Paid GHS 120.00` (the picture's words, so a test can check what it shows).
 
@@ -842,16 +846,16 @@ The screen fades in under the flight unless its `Screen(transition:)` says other
 
 **Moving a view after layout.** Any view takes `opacity:` (0 to 1), `scale:` (1 is as laid out), `rotation:` (degrees, clockwise) and `offset: (x, y)` (points). They move the view without moving what's around it, and inside `animate { }` they animate: `Column(offset: (0, y), scale: size) { ... }`.
 
-**Gestures.** A component hears gestures with `on` handlers, like `on tap`: `on doubleTap`, `on longPress`, `on swipe(dir)` (a `Direction`: `.left`, `.right`, `.up`, `.down`), `on drag(d)` while the finger moves and `on dragEnd(d)` when it lifts (a `Drag`: `translation`, `location` and `velocity`, each a `Point`), `on pinch(p)` and `on pinchEnd(p)` (a `Pinch`: `scale` and `velocity`), and `on rotate(r)` and `on rotateEnd(r)` (a `Rotate`: `angle`, in degrees, and `velocity`). A view can pinch, turn and drag at once. Each runs once per touch event the platform reports, never per frame on its own. Tests (`let bank = launch(...)`) use `bank.longPress("Card")`, `bank.doubleTap(...)`, `bank.swipe("Card", to: .right)`, `bank.drag("Card", by: (0, 120))` `bank.pinch("Card", scale: 2)` and `bank.rotate("Card", by: 15)`; `twila drive` has the same verbs.
+**Gestures.** A component hears gestures with `on` handlers, like `on tap`: `on doubleTap`, `on longPress`, `on swipe(dir)` (a `Direction`: `.left`, `.right`, `.up`, `.down`), `on drag(d)` while the finger moves and `on dragEnd(d)` when it lifts (a `Drag`: `translation`, `location` and `velocity`, each a `Point`), `on pinch(p)` and `on pinchEnd(p)` (a `Pinch`: `scale` and `velocity`), and `on rotate(r)` and `on rotateEnd(r)` (a `Rotate`: `angle`, in degrees, and `velocity`). A view can pinch, turn and drag at once. Tests (`let bank = launch(...)`) use `bank.longPress("Card")`, `bank.doubleTap(...)`, `bank.swipe("Card", to: .right)`, `bank.drag("Card", by: (0, 120))` `bank.pinch("Card", scale: 2)` and `bank.rotate("Card", by: 15)`; `twila drive` has the same verbs.
 
 **Accessibility.** VoiceOver, TalkBack and the web preview's screen readers read the views in the order they're written. Built-ins name themselves: a `Text` its words (`.title` and `.headline` are headings), a `Button` its label, a field its placeholder and `error:`, an `Image` its `description:`; an `Icon` says nothing. A component with `on tap` is one button named by the words inside it. Every view, a component included, also takes:
 - `says:` what a screen reader says in place of what it shows. On a `Row` or `Column` the group is read as one: `Row(says: "Balance, GHS 40.00") { ... }`. Tests and `twila drive` find a view by it too: `app.tap("Saved stories")` taps a `Column(says: "Saved stories")` with `on tap`.
 - `hint:` what happens when it's used, read after a pause.
 - `role:` a `Role`: `.header`, `.button`, `.link`, `.image`, or `.decoration` (skipped).
 
-A test reads the screen as a screen reader would with `bank.spoken()`: a `List<String>`, one item per swipe, like `["Home, heading", "Send, button", "Home, tab, selected"]`. `twila check` warns (W0701) when a component tapped as a whole has no words inside, and (W0702) when the theme's text colors are under 4.5:1 against what they sit on. Warnings don't stop a run or a build.
+`bank.spoken()` reads the screen as a screen reader would, one item per swipe: `["Home, heading", "Send, button", "Home, tab, selected"]`. `twila check` warns (W0701) when a component tapped as a whole has no words inside, and (W0702) when the theme's text colors are under 4.5:1 against what they sit on.
 
-**Snapshots.** `bank.snapshot("short PIN")` saves the screen as text (each view, its arguments, no ids) in `snapshots/<file>/<test> - <name>.txt` beside the test file on the first run, and fails the test on later runs if the screen differs, showing the first line that changed. `twila test --update` saves them again after a change you meant. On a phone the file ends `.ios.txt` or `.android.txt`. Commit the files with the tests.
+**Snapshots.** `bank.snapshot("short PIN")` saves the screen as text in `snapshots/<file>/<test> - <name>.txt` beside the test file on the first run, and fails the test on later runs if the screen differs, showing the first line that changed. `twila test --update` saves them again after a change you meant. On a phone the file ends `.ios.txt` or `.android.txt`. Commit the files with the tests.
 
 ```twila
 component Card() {

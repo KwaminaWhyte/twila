@@ -36,6 +36,8 @@ final class TwilaList: UICollectionView, UICollectionViewDataSource, UICollectio
     /// `columns:` and `gap:`: a grid of rows, `gap` points apart.
     private var columns = 1
     private var gap: CGFloat = 0
+    /// `padding:`: round the rows, which scroll through it to the edge.
+    private var pad: CGFloat = 0
 
     /// Row `path` as the item's index in the whole list.
     private func flat(_ path: IndexPath) -> Int {
@@ -85,12 +87,18 @@ final class TwilaList: UICollectionView, UICollectionViewDataSource, UICollectio
             guard let self else { return nil }
             return self.swipeActions(self.flat(path))
         }
-        return UICollectionViewCompositionalLayout.list(using: config)
+        let pad = self.pad
+        guard pad > 0 else { return UICollectionViewCompositionalLayout.list(using: config) }
+        return UICollectionViewCompositionalLayout { _, around in
+            let section = NSCollectionLayoutSection.list(using: config, layoutEnvironment: around)
+            section.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: pad, bottom: 0, trailing: pad)
+            return section
+        }
     }
 
     /// `List(columns:)`: rows side by side, each as tall as it lays out.
     private func grid(headers: Bool) -> UICollectionViewLayout {
-        let columns = self.columns, gap = self.gap
+        let columns = self.columns, gap = self.gap, pad = self.pad
         return UICollectionViewCompositionalLayout { _, _ in
             let item = NSCollectionLayoutItem(layoutSize: NSCollectionLayoutSize(
                 widthDimension: .fractionalWidth(1 / CGFloat(columns)), heightDimension: .estimated(120)))
@@ -100,6 +108,7 @@ final class TwilaList: UICollectionView, UICollectionViewDataSource, UICollectio
             group.interItemSpacing = .fixed(gap)
             let section = NSCollectionLayoutSection(group: group)
             section.interGroupSpacing = gap
+            section.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: pad, bottom: 0, trailing: pad)
             if headers {
                 let h = NSCollectionLayoutBoundarySupplementaryItem(
                     layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .estimated(30)),
@@ -304,9 +313,15 @@ final class TwilaList: UICollectionView, UICollectionViewDataSource, UICollectio
         let newSections = n.props["sections"] as? String ?? ""
         let newColumns = max(1, Int((n.props["columns"] as? Double) ?? 1))
         let newGap = CGFloat((n.props["gap"] as? Double) ?? 0)
-        if newColumns != columns || newGap != gap {
+        let newPad = CGFloat((n.props["padding"] as? Double) ?? 0)
+        if newColumns != columns || newGap != gap || newPad != pad {
+            let top = contentOffset.y <= -adjustedContentInset.top + 1
+            contentInset.top += newPad - pad
+            contentInset.bottom += newPad - pad
+            if top { contentOffset.y = -adjustedContentInset.top }
             columns = newColumns
             gap = newGap
+            pad = newPad
             collectionViewLayout = layout(headers: !starts.isEmpty)
             reloadData()
         }

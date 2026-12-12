@@ -100,6 +100,7 @@ abstract class TwilaActivity : Activity() {
         root = FrameLayout(this).apply { setBackgroundColor(ViewRenderer.BG) }
         renderer = ViewRenderer(this, root)
         renderer.onCall = { afterCall(it) }
+        renderer.onDarkTop = { darkTop = it; systemBars() }
         shell = FrameLayout(this)
         shell.addView(root)
         setContentView(shell)
@@ -108,9 +109,13 @@ abstract class TwilaActivity : Activity() {
             if (Build.VERSION.SDK_INT >= 30) {
                 val i = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
                 v.setPadding(i.left, i.top, i.right, i.bottom)
+                renderer.edges(i.top, i.bottom)
+                if (insets.isVisible(WindowInsets.Type.ime())) renderer.keyboardUp()
             } else {
                 @Suppress("DEPRECATION")
                 v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+                @Suppress("DEPRECATION")
+                renderer.edges(insets.systemWindowInsetTop, insets.systemWindowInsetBottom)
             }
             insets
         }
@@ -294,23 +299,43 @@ abstract class TwilaActivity : Activity() {
         return changed
     }
 
+    /** A dark view runs under the status bar (`bleed:`). */
+    private var darkTop = false
+
     /** Status and navigation bar icons that show on the background. */
     private fun systemBars() {
         // Behind the bars is the shell (its padding is their insets).
         if (::shell.isInitialized) shell.setBackgroundColor(ViewRenderer.BG)
         window.decorView.setBackgroundColor(ViewRenderer.BG)
+        // The app draws behind clear bars, as Android 15 has it for all
+        // (`bleed:` runs there). Before 8, the navigation bar's buttons are
+        // white: the bars keep their colour.
+        if (Build.VERSION.SDK_INT >= 26) {
+            @Suppress("DEPRECATION")
+            window.statusBarColor = android.graphics.Color.TRANSPARENT
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = android.graphics.Color.TRANSPARENT
+        }
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
         if (Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false)
             val light = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
                 android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            window.insetsController?.setSystemBarsAppearance(if (dark) 0 else light, light)
+            window.insetsController?.setSystemBarsAppearance(if (dark || darkTop) 0 else light, light)
         } else {
             @Suppress("DEPRECATION")
-            window.statusBarColor = ViewRenderer.BG
-            @Suppress("DEPRECATION")
-            window.navigationBarColor = ViewRenderer.BG
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = if (dark) 0 else
-                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or (if (Build.VERSION.SDK_INT >= 26) View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0)
+            window.decorView.systemUiVisibility = if (Build.VERSION.SDK_INT >= 26) {
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                    (if (dark || darkTop) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR)
+            } else {
+                window.statusBarColor = ViewRenderer.BG
+                window.navigationBarColor = ViewRenderer.BG
+                if (dark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+            }
         }
     }
 
@@ -391,7 +416,8 @@ abstract class TwilaActivity : Activity() {
         TwilaNative.logs()?.lines()?.forEach { android.util.Log.i("Twila", it) }
         logCrashes()
         TwilaNative.error()?.let { showError(it) }
-        if (TwilaNative.busy()) ticking()
+        // Nothing left to wait for: the next sleep counts from when it's asked.
+        if (TwilaNative.busy()) ticking() else if (ticking) wake(0.0)
     }
 
     /** `twila crashes` reads these from logcat. */

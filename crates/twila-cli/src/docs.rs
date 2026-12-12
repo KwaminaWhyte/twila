@@ -33,17 +33,17 @@ const HEADER: &str = "\
 
 > Twila is one language for native iOS and Android apps: `.twl` files compile to native views
 > (UIKit, Android Views), with a browser preview and a headless host for tests and agents.
-> This file is the complete reference: the language, the standard library, the CLI and the errors.
+> This is the whole reference: the language, the standard library, the CLI and the errors.
 
 ## How to work
 
-- After every edit run `twila check --json` (or the MCP `check` tool) and fix every error before going on.
+- After every edit run `twila check --json` (or the MCP `check` tool) and fix every error.
   Each diagnostic has a code, a place and often a fix; `twila fix` applies the safe ones; `twila explain <code>` says more.
 - Run the app with `twila run --headless app.twl` and use it with `twila drive` (`tree`, `tap`, `type`, `wait`).
 - Write tests as `test \"...\" { }` blocks next to the screen they test; run them with `twila test`.
-- `twila fmt` formats; there are no options. Keep files formatted.
-- Only use syntax shown here or in the project's examples. Don't invent views, arguments or keywords:
-  if something isn't here, it doesn't exist yet.
+- `twila fmt` formats files.
+- Only use syntax shown here or in the project's examples. If something isn't here,
+  it doesn't exist yet.
 
 ## Common mistakes
 
@@ -54,7 +54,7 @@ const HEADER: &str = "\
 - Other frameworks' words aren't Twila's: `Column`/`Row` (not `VStack`/`HStack`), `.count` (not `length`), `log` (not `print`),
   `if c { a } else { b }` (not `c ? a : b`), `n += 1` (not `n++`), a button's action in its `{ }` block (not `onClick:`).
   `twila check` names Twila's word, often with a fix (E0134).
-- Tests check with `expect(cond)`: `expect(shop.sees(\"Paid\"))`, `expect(total == 3)`. Name what `launch` gives
+- Tests check with `expect(shop.sees(\"Paid\"))`, `expect(total == 3)`. Name what `launch` gives
   anything but a keyword (`screen`, `app`, `view`): `let shop = launch(Home())`, then `shop.tap(\"Buy\")` (E0126).
 - Controls that change state take a binding with `$`: `TextField(\"Name\", text: $name)`, `Toggle(\"On\", on: $on)` (E0401).
 - `let` can't change; `var` can. State that views show is `state` on a screen, a component or the app.
@@ -62,7 +62,7 @@ const HEADER: &str = "\
 - `match` must handle every case (E0209). There are no tuples (E0128): declare a `type`.
 - Views can't change state while they draw (E0411): change it in `on tap`, a button's block or a function.
 - Screens read the app's state as `app.name`. Another file's declarations need `pub` and `use \"./file\" { Name }` (E0603).
-  Standard modules are lowercase and need a `use` in each file: `use http`, `use time`, `use device` (E0102).
+  Standard modules need a `use` in each file: `use http`, `use time`, `use device` (E0102).
 ";
 
 pub fn run(args: &[&str]) -> ExitCode {

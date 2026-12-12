@@ -511,6 +511,7 @@ impl StandIn {
                 self.handed_off.push(HandOff::Opened(arg("url")));
                 "null".into()
             }
+            ("phone", "hideKeyboard") => "null".into(),
             ("phone", "call") => {
                 self.handed_off.push(HandOff::Called(arg("number")));
                 "null".into()

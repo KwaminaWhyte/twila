@@ -11,9 +11,8 @@ enum Pictures {
         TwilaBridge.register("picture", "view") { args, reply in
             let node = args["node"] as? Int ?? 0
             // A moment for this batch of ops, and for pictures inside.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                let renderer = (TwilaBridge.controller as? TwilaViewController)?.renderer
-                guard let view = renderer?.view(of: node), view.bounds.width > 0, view.bounds.height > 0 else {
+            whenDrawn(node) { view in
+                guard let view, view.bounds.width > 0, view.bounds.height > 0 else {
                     return reply(nil)
                 }
                 view.layoutIfNeeded()
@@ -63,6 +62,21 @@ enum Pictures {
         let k = min(1, most / max(px.width, px.height, 1))
         let size = CGSize(width: (px.width * k).rounded(), height: (px.height * k).rounded())
         return draw(size) { _ in i.draw(in: CGRect(origin: .zero, size: size)) }
+    }
+
+    /// The view showing `node`, once this batch of ops is in and the
+    /// pictures inside it have loaded (or five seconds have gone).
+    static func whenDrawn(_ node: Int, tries: Int = 100, _ then: @escaping (UIView?) -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            let view = (TwilaBridge.controller as? TwilaViewController)?.renderer.view(of: node)
+            view?.layoutIfNeeded()
+            if let view, tries > 0, waits(view) { return whenDrawn(node, tries: tries - 1, then) }
+            then(view)
+        }
+    }
+
+    private static func waits(_ v: UIView) -> Bool {
+        (v as? TwilaImage)?.waiting == true || v.subviews.contains(where: waits)
     }
 
     static func draw(_ size: CGSize, _ body: (CGContext) -> Void) -> UIImage {

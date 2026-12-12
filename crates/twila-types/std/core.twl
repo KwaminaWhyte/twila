@@ -950,6 +950,9 @@ interface ViewArgs {
   background_: Color
   radius: Float
   border: Color
+  // At the app's edge, a List, Scroll, Image, CameraView, Map or Video runs on
+  // under the status bar and home indicator; its rows stay clear of them.
+  bleed: Bool
   // `border:` drawn in dashes: a place to add something.
   dashed: Bool
   // How far it stands off what's behind it, in points. A rounded box with
@@ -1429,6 +1432,8 @@ extern module phone {
   fn call(number: String)
   // A new text message to `to`, with `body` written in; the person sends it.
   fn text(to: String, body: String = "")
+  // Put the keyboard away.
+  fn hideKeyboard()
 }
 
 interface Store {
@@ -2062,6 +2067,8 @@ extern module global {
   // A short message near the bottom of the screen that goes away by
   // itself: `toast("Copied")`. A newer one takes its place.
   fn toast(message: String)
+  // A question in the phone's own dialog: true for `yes`.
+  fn confirm(title: String, yes: String, no: String = "Cancel", destructive: Bool = false) async -> Bool
   // Words for a count, in the forms the language has:
   // `plural(n, one: "{n} account", other: "{n} accounts")`. `zero:`, if
   // given, is for none. A translation gives a form per category (ADR-024).

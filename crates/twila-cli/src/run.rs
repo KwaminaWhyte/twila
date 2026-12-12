@@ -695,15 +695,15 @@ Usage: twila drive [--port N] <command>
   push <open|tap> <json>          A push message, as {\"title\": ..., \"data\": {\"link\": ...}}: with the
                                   app open (its `on push`), or tapped (its link opens)
   backgroundRefresh               Run the app's `on backgroundRefresh` to the end
-  biometrics <pass|reject|unavailable> [face|fingerprint]  On a phone: how Face ID or the fingerprint reader answers
+  biometrics <pass|reject|unavailable> [face|fingerprint]  How Face ID or the fingerprint reader answers
   products <id>...                The store sells only these products (a test's stand-in)
   willBuy <purchased|pending|cancelled|failed>  How each `Store.buy` turns out
   completePurchase <id>           Bought outside `Store.buy`: the app's `on purchase(t)` runs
   willPickContact <name> <phone>  Who the person picks in the contact picker next
-  addEvent <title> <starts> <ends>  An event in the calendar (seconds since 1970)
+  addEvent <title> <starts> <ends>  A calendar event (seconds since 1970)
   setPlace <city> <country>       What `Location.name` answers
-  willSignIn <provider> [pass|cancel|reject|unavailable] [email] [name]  How sign-ins with a provider turn out, without a browser
-  willPay <pass|cancel|decline|unavailable> [token]  How Apple Pay and Google Pay sheets turn out, without a wallet
+  willSignIn <provider> [pass|cancel|reject|unavailable] [email] [name]  How a provider's sign-ins turn out
+  willPay <pass|cancel|decline|unavailable> [token]  How wallet sheets turn out
   willCheckout [url]              Where checkout pages come back to (none: the person closes them)
   willInstallESim <installed|handedOff|cancelled|failed|unsupported>  How the next eSIM install turns out
   visit <city> <country> [code]   The phone arrived somewhere: the app's `on visit(place)` runs

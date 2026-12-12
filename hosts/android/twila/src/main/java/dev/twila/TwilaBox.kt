@@ -21,6 +21,10 @@ open class TwilaBox(context: Context) : ViewGroup(context) {
     class Params : ViewGroup.LayoutParams(0, 0) {
         var x = 0
         var y = 0
+
+        /** How far `bleed:` takes it past what layout gave. */
+        var bledTop = 0
+        var bledBottom = 0
     }
 
     override fun generateDefaultLayoutParams() = Params()
@@ -147,5 +151,7 @@ internal fun place(v: View, x: Float, y: Float, w: Float, h: Float, density: Flo
     p.y = Math.round(y * density)
     p.width = Math.round(w * density)
     p.height = Math.round(h * density)
+    p.bledTop = 0
+    p.bledBottom = 0
     v.layoutParams = p
 }

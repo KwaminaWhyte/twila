@@ -814,7 +814,7 @@ impl Runtime {
                 self.replay_backoff = (wait * 2.0).min(MAX_REPLAY_BACKOFF);
                 self.next_pending += 1;
                 let t = self.next_pending;
-                self.timers.insert(t, (self.now + wait, Timer::Replay));
+                self.timers.insert(t, (self.clock() + wait, Timer::Replay));
             }
             return;
         }
@@ -880,7 +880,7 @@ impl Runtime {
             self.timers.insert(
                 id,
                 (
-                    self.now + OFFLINE_DELAY.min(timeout),
+                    self.clock() + OFFLINE_DELAY.min(timeout),
                     Timer::Http(HttpReply::failed(OFFLINE)),
                 ),
             );
@@ -929,7 +929,7 @@ impl Runtime {
                     let p = self.next_pending;
                     let f = k as f64 / 4.0;
                     self.timers
-                        .insert(p, (self.now + at * f, Timer::Progress(id, f)));
+                        .insert(p, (self.clock() + at * f, Timer::Progress(id, f)));
                 }
             }
             let reply = if download && (200..300).contains(&reply.status) {
@@ -937,7 +937,7 @@ impl Runtime {
             } else {
                 Timer::Http(reply)
             };
-            self.timers.insert(id, (self.now + at, reply));
+            self.timers.insert(id, (self.clock() + at, reply));
             return;
         }
         let headers = self.headers_of(id);
@@ -1016,7 +1016,7 @@ impl Runtime {
                 .map(|s| s.clamp(0.0, 60.0))
                 .unwrap_or(call.backoff);
             call.backoff *= 2.0;
-            self.timers.insert(id, (self.now + wait, Timer::Retry));
+            self.timers.insert(id, (self.clock() + wait, Timer::Retry));
             return;
         }
         let call = self.calls.remove(&id).expect("found above");
@@ -1267,7 +1267,7 @@ impl Runtime {
             self.timers.insert(
                 id,
                 (
-                    self.now + OFFLINE_DELAY,
+                    self.clock() + OFFLINE_DELAY,
                     Timer::Http(HttpReply::failed(OFFLINE)),
                 ),
             );

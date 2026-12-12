@@ -105,6 +105,19 @@ internal object DeviceServices {
             }
             TwilaBridge.Answer.Now(null)
         }
+        TwilaBridge.register("phone", "hideKeyboard") { _, _ ->
+            TwilaBridge.activity?.let { a ->
+                // Not now: losing focus can tell the program, which is
+                // still running.
+                a.window.decorView.post {
+                    val on = a.currentFocus ?: a.window.decorView
+                    a.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                        ?.hideSoftInputFromWindow(on.windowToken, 0)
+                    a.currentFocus?.clearFocus()
+                }
+            }
+            TwilaBridge.Answer.Now(null)
+        }
         TwilaBridge.register("phone", "call") { args, _ ->
             // The dialler with the number in: the person taps to call, so
             // the app needs no CALL_PHONE permission.

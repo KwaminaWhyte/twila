@@ -378,9 +378,17 @@ pub struct Runtime {
     pub rewrites: Vec<(String, String)>,
     /// Virtual seconds since launch.
     now: f64,
+    /// When the host last ticked, while something waits; none when the
+    /// host isn't ticking.
+    ticked: Option<std::time::Instant>,
+    /// Seconds from that tick to the host call being answered: `now` stands
+    /// still between ticks, and a timer starts from the real time.
+    late: f64,
     next_pending: u64,
     /// Asking whether to leave the top screen (`Screen(confirmLeave:)`).
     confirming: Option<String>,
+    /// `await confirm(...)`: the task waiting on the person, and the question.
+    asking: Option<(u64, RNode)>,
     /// What leaving does once confirmed: back to the first screen of the
     /// tab (its tab tapped again), not one screen back.
     leave_tab: bool,
@@ -584,8 +592,11 @@ impl Runtime {
             pool: None,
             rewrites: Vec::new(),
             now: 0.0,
+            ticked: None,
+            late: 0.0,
             next_pending: 0,
             confirming: None,
+            asking: None,
             leave_tab: false,
             waits: HashMap::new(),
             results: Vec::new(),
@@ -757,6 +768,8 @@ impl Runtime {
         }
         new.rewrites = self.rewrites;
         new.now = self.now;
+        new.ticked = self.ticked;
+        new.late = self.late;
         new.next_pending = self.next_pending;
         new.next_node = self.next_node;
         new.log = self.log;
@@ -973,6 +986,12 @@ impl Runtime {
         }
     }
 
+    /// A task went on after its own screen closed (`back`, then more): it
+    /// ends there, as one waiting would have.
+    fn ended(&self, c: &Crash, screen: InstanceId) -> bool {
+        c.message == GONE && !self.instances.contains_key(&screen)
+    }
+
     /// Run a handler (a function value with its arguments) as a task of
     /// the showing screen.
     /// The task's id while it waits.
@@ -998,6 +1017,7 @@ impl Runtime {
                 }
                 Some(id)
             }
+            Err(c) if screen.is_some_and(|s| self.ended(&c, s)) => None,
             Err(c) => {
                 self.log.push(format!("crash: {c}"));
                 self.report(&c);
@@ -1019,13 +1039,13 @@ impl Runtime {
                 let mut all = vec![Value::Instance(inst)];
                 all.extend(args);
                 let vm = self.vm.clone();
-                let before = self.acting.replace(self.instances[&inst].screen);
+                let screen = self.instances[&inst].screen;
+                let before = self.acting.replace(screen);
                 let started = vm.start_fn(f, all, self);
                 self.acting = before;
                 match started {
                     Ok(Outcome::Done(_)) => {}
                     Ok(Outcome::Waiting(fiber, id)) => {
-                        let screen = self.instances[&inst].screen;
                         self.tasks.insert(
                             id,
                             Task {
@@ -1038,6 +1058,7 @@ impl Runtime {
                             },
                         );
                     }
+                    Err(c) if self.ended(&c, screen) => {}
                     Err(c) => {
                         self.log.push(format!("crash: {c}"));
                         self.report(&c);
@@ -1380,6 +1401,8 @@ impl Runtime {
         }
         new.rewrites = self.rewrites;
         new.now = self.now;
+        new.ticked = self.ticked;
+        new.late = self.late;
         new.log = self.log;
         new.log.push("reloaded".into());
         new.next_node = self.next_node;
@@ -1500,6 +1523,19 @@ impl Runtime {
                 self.report(&c);
                 self.crash = Some(c);
             }
+            self.end_event();
+            return Ok(());
+        }
+        // `await confirm(...)`: the answer goes to the task that asked.
+        if let Some(Value::Token(t)) = self.handler(node, "tap")
+            && matches!(&*t, "yes" | "no")
+        {
+            if let Some((id, _)) = self.asking.take() {
+                self.results.push((id, Value::Bool(&*t == "yes")));
+            }
+            self.crash = None;
+            self.full = true;
+            self.dirty = true;
             self.end_event();
             return Ok(());
         }
@@ -1910,7 +1946,7 @@ impl Runtime {
         if !self.clock_shown || self.behind || self.mounted.is_none() {
             self.clock_tick = None;
         } else if self.clock_tick.is_none() {
-            self.clock_tick = Some(self.now + CLOCK_TICK);
+            self.clock_tick = Some(self.clock() + CLOCK_TICK);
         }
     }
 
@@ -1957,7 +1993,36 @@ impl Runtime {
     }
 
     fn waits_on_screen(&self, id: u64) -> bool {
-        self.waits.values().any(|w| *w == id)
+        self.waits.values().any(|w| *w == id) || self.asking.as_ref().is_some_and(|a| a.0 == id)
+    }
+
+    /// The time a timer set now counts from.
+    fn clock(&self) -> f64 {
+        self.now + self.late
+    }
+
+    /// The host's clock moved on: `advance`, called by a phone's host.
+    pub fn host_tick(&mut self, seconds: f64) {
+        self.late = 0.0;
+        self.ticked = Some(std::time::Instant::now());
+        self.advance(seconds);
+    }
+
+    /// A host call other than a tick begins (a tap, an answer from the
+    /// phone), perhaps long after the last tick.
+    pub fn call_began(&mut self) {
+        self.late = self.ticked.map_or(0.0, |t| t.elapsed().as_secs_f64());
+    }
+
+    /// The call is answered. The host counts from its last tick while
+    /// something waits, or from when something began to.
+    pub fn call_ended(&mut self) {
+        self.late = 0.0;
+        if self.wake_in().is_none() {
+            self.ticked = None;
+        } else if self.ticked.is_none() {
+            self.ticked = Some(std::time::Instant::now());
+        }
     }
 
     /// How many seconds the host may wait before calling
@@ -2044,6 +2109,10 @@ impl Runtime {
                 if let Some((list, prop)) = refresh {
                     self.list_done(list, prop);
                 }
+                // What it belonged to went while it waited: it ends there.
+                if c.message == GONE {
+                    return;
+                }
                 self.log.push(format!("crash: {c}"));
                 self.report(&c);
                 self.crash = Some(c);
@@ -2075,7 +2144,7 @@ impl Runtime {
     fn pending(&mut self, delay: f64, t: Timer) -> Value {
         self.next_pending += 1;
         let id = self.next_pending;
-        self.timers.insert(id, (self.now + delay, t));
+        self.timers.insert(id, (self.clock() + delay, t));
         Value::Pending(id)
     }
 
@@ -2392,7 +2461,15 @@ impl Runtime {
         }
         // Asking before the person leaves a screen (`confirmLeave:`).
         if let Some(text) = &self.confirming {
-            root.children.push(confirm_node(text));
+            let (go, stay) = (
+                ("Discard", "leave", "destructive"),
+                ("Keep editing", "stay", "cancel"),
+            );
+            root.children
+                .push(confirm_node("confirm", text, [go, stay]));
+        }
+        if let Some((_, n)) = &self.asking {
+            root.children.push(n.clone());
         }
         root
     }
@@ -3780,6 +3857,12 @@ impl Runtime {
         // The screen and everything it owns goes, and so do its tasks.
         self.instances.retain(|_, i| i.screen != screen);
         self.tasks.retain(|_, t| t.screen != screen);
+        // A question whose screen closed goes with it.
+        if let Some((id, _)) = &self.asking
+            && !self.tasks.contains_key(id)
+        {
+            self.asking = None;
+        }
         self.drop_calls();
         self.drop_streams();
         self.shown_as.remove(&screen);
@@ -3817,16 +3900,13 @@ fn row_key(vm: &Vm, item: &Value) -> Option<String> {
 
 /// The `presentation:` and `transition:` of the first `Screen` in a
 /// screen's tree.
-/// The dialog that asks before leaving: `Discard` goes back, `Keep
-/// editing` stays. Hosts show it as their own confirmation dialog.
-fn confirm_node(text: &str) -> RNode {
-    let mut c = RNode::new("Confirm", "confirm".into());
+/// A question with two buttons: before leaving (`Discard` goes back, `Keep
+/// editing` stays), or `confirm(...)`. Hosts show it as their own dialog.
+fn confirm_node(key: &str, text: &str, buttons: [(&str, &str, &str); 2]) -> RNode {
+    let mut c = RNode::new("Confirm", key.into());
     c.props.insert("title".into(), Prop::Str(text.into()));
-    for (label, then, style) in [
-        ("Discard", "leave", "destructive"),
-        ("Keep editing", "stay", "cancel"),
-    ] {
-        let mut b = RNode::new("Button", format!("confirm/{then}"));
+    for (label, then, style) in buttons {
+        let mut b = RNode::new("Button", format!("{key}/{then}"));
         b.props.insert("label".into(), Prop::Str(label.into()));
         b.props.insert("style".into(), Prop::Token(style.into()));
         b.handlers.push(("tap", Value::Token(then.into())));
@@ -4151,6 +4231,9 @@ fn same(m: &Mounted, n: &RNode, at: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// Reading or setting what a closed screen held.
+const GONE: &str = "this screen is gone";
+
 /// How often views that read the clock draw again, in seconds: "just now"
 /// becomes "1 min ago" at most this late, and the phone wakes no more often.
 const CLOCK_TICK: f64 = 60.0;
@@ -4167,10 +4250,7 @@ fn invalidate(instances: &mut HashMap<InstanceId, Instance>) {
 
 impl Host for Runtime {
     fn member(&mut self, vm: &Vm, inst: InstanceId, k: u32) -> twila_vm::Result<Value> {
-        let i = self
-            .instances
-            .get(&inst)
-            .ok_or_else(|| Crash::new("this screen is gone"))?;
+        let i = self.instances.get(&inst).ok_or_else(|| Crash::new(GONE))?;
         let def = vm.module.program.ui(i.ui);
         match (&i.slots[k as usize], &def.members[k as usize]) {
             (Slot::Value(v), _) => Ok(v.clone()),
@@ -4238,6 +4318,11 @@ impl Host for Runtime {
     }
 
     fn set_member(&mut self, vm: &Vm, inst: InstanceId, k: u32, v: Value) -> twila_vm::Result<()> {
+        // Its screen closed, or an `if` took the component away, while a task
+        // of it waited: there's nothing left to show it.
+        if !self.instances.contains_key(&inst) {
+            return Ok(());
+        }
         // Make sure it has its first value (and stored state is restored).
         let old = self.member(vm, inst, k)?;
         if old.same(&v) && !matches!(v, Value::Entity(..) | Value::Object(_)) {
@@ -4246,7 +4331,7 @@ impl Host for Runtime {
         let i = self
             .instances
             .get_mut(&inst)
-            .ok_or_else(|| Crash::new("this screen is gone"))?;
+            .ok_or_else(|| Crash::new(GONE))?;
         i.slots[k as usize] = Slot::Value(v);
         self.changed.insert((inst, k));
         if self.stored_key(inst, k).is_some() {
@@ -4261,7 +4346,7 @@ impl Host for Runtime {
         self.instances
             .get(&inst)
             .and_then(|i| i.params.get(k as usize).cloned())
-            .ok_or_else(|| Crash::new("this screen is gone"))
+            .ok_or_else(|| Crash::new(GONE))
     }
 
     fn app(&mut self) -> twila_vm::Result<Value> {
@@ -4445,10 +4530,33 @@ impl Host for Runtime {
                     _ => String::new(),
                 };
                 let words = message.split_whitespace().count() as f64;
-                self.toast = Some((message, self.now + (2.0 + words * 0.25).min(6.0)));
+                self.toast = Some((message, self.clock() + (2.0 + words * 0.25).min(6.0)));
                 self.full = true;
                 self.dirty = true;
                 Some(Ok(Value::Unit))
+            }
+            ("global", "confirm") => {
+                let yes = text(1);
+                let no = match args.get(2) {
+                    Some(Value::Str(s)) => s.to_string(),
+                    _ => "Cancel".to_string(),
+                };
+                let red = matches!(args.get(3), Some(Value::Bool(true)));
+                self.next_pending += 1;
+                let id = self.next_pending;
+                let style = if red { "destructive" } else { "primary" };
+                let n = confirm_node(
+                    &format!("ask{id}"),
+                    &text(0),
+                    [(&yes, "yes", style), (&no, "no", "cancel")],
+                );
+                // One question at a time: the newer one answers the older no.
+                if let Some((old, _)) = self.asking.replace((id, n)) {
+                    self.results.push((old, Value::Bool(false)));
+                }
+                self.full = true;
+                self.dirty = true;
+                Some(Ok(Value::Pending(id)))
             }
             ("global", "track") => {
                 self.track(&text(0), args.get(1).cloned().unwrap_or(Value::Missing));

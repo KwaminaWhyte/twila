@@ -117,8 +117,11 @@ fn frame(env: &mut JNIEnv, f: impl FnOnce(&mut App)) -> jobject {
     let r = guard(None, || {
         APP.with_borrow_mut(|app| {
             let app = app.as_mut()?;
+            app.rt.call_began();
             f(app);
-            Some(app.flush(&mut Jni { env }))
+            let ops = app.flush(&mut Jni { env });
+            app.rt.call_ended();
+            Some(ops)
         })
     });
     match r {
@@ -775,7 +778,7 @@ pub extern "system" fn Java_dev_twila_TwilaNative_tick<'l>(
     if !busy {
         return std::ptr::null_mut();
     }
-    frame(&mut env, |app| app.rt.advance(seconds))
+    frame(&mut env, |app| app.rt.host_tick(seconds))
 }
 
 #[unsafe(no_mangle)]

@@ -51,6 +51,14 @@ enum DeviceServices {
             open("tel:" + dial(args["number"] as? String ?? ""))
             return .now(nil)
         }
+        TwilaBridge.register("phone", "hideKeyboard") { _, _ in
+            // Not now: the keyboard going lays the app out again, and the
+            // program is still running.
+            DispatchQueue.main.async {
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            }
+            return .now(nil)
+        }
         TwilaBridge.register("phone", "text") { args, _ in
             text(to: args["to"] as? String ?? "", body: args["body"] as? String ?? "")
             return .now(nil)

@@ -366,3 +366,183 @@ fn a_path_is_drawn_through_its_points() {
     let f = h.layout.frame(path).unwrap();
     assert_eq!(f.height, 30.0);
 }
+
+#[test]
+fn a_button_that_closes_its_screen_ends_there() {
+    for wait in ["", "await time.sleep(0.1)"] {
+        let mut h = inline(&format!(
+            r#"
+use time
+
+component Busy(act: fn() async) {{
+  state busy = false
+  on tap {{
+    busy = true
+    await act()
+    busy = false
+  }}
+  view {{
+    Column(says: "Send", role: .button) {{ Text("Send") }}
+  }}
+}}
+
+screen Note returns String {{
+  view {{
+    Screen(title: "Note") {{ Busy(act: {{ await send() }}) }}
+  }}
+  fn send() async {{
+    {wait}
+    back with "hello"
+  }}
+}}
+
+app Notes {{
+  start Home()
+}}
+
+screen Home {{
+  state got = "nothing"
+  view {{
+    Screen(title: "Home") {{
+      Text("Got {{got}}")
+      Button("Write") {{
+        if let n = await go Note() {{ got = n }}
+      }}
+    }}
+  }}
+}}
+"#
+        ));
+        h.tap("Write").unwrap();
+        h.tap("Send").unwrap();
+        h.wait_for("Got hello", 1.0);
+        assert!(h.rt.crash.is_none(), "{}", h.dump());
+        assert!(h.sees("Got hello"), "{}", h.dump());
+        assert!(
+            !h.rt.log.iter().any(|l| l.contains("crash")),
+            "{:?}",
+            h.rt.log
+        );
+    }
+}
+
+#[test]
+fn a_component_taken_away_while_it_waits_ends_there() {
+    let mut h = inline(
+        r#"
+use time
+
+component Finder(taken: fn() async) {
+  state busy = false
+  on tap {
+    busy = true
+    await taken()
+    busy = false
+    if !busy { log("still here") }
+  }
+  view {
+    Column(says: "Shoot", role: .button) { Text("Shoot") }
+  }
+}
+
+app Snap {
+  state shot = false
+  state after = "waiting"
+  view {
+    Column {
+      if shot { Text("Got it, {after}") } else { Finder(taken: { await keep() }) }
+    }
+  }
+  fn keep() async {
+    shot = true
+    await time.sleep(0.1)
+    after = "trimmed"
+  }
+}
+"#,
+    );
+    h.tap("Shoot").unwrap();
+    h.wait_for("Got it, trimmed", 1.0);
+    assert!(h.sees("Got it, trimmed"), "{}", h.dump());
+    assert!(h.rt.crash.is_none());
+    assert!(
+        !h.rt.log.iter().any(|l| l.contains("crash")),
+        "{:?}",
+        h.rt.log
+    );
+}
+
+#[test]
+fn confirm_asks_and_the_task_gets_the_answer() {
+    let mut h = inline(
+        r#"
+app Plans {
+  state said = "nothing"
+  view {
+    Column {
+      Text("Said {said}")
+      Button("Delete") {
+        let sure = await confirm("Delete this plan?", yes: "Remove", no: "Keep", destructive: true)
+        said = if sure { "yes" } else { "no" }
+      }
+      Button("Share") {
+        said = if await confirm("Share it?", yes: "Go") { "shared" } else { "kept" }
+      }
+    }
+  }
+}
+"#,
+    );
+    h.tap("Delete").unwrap();
+    assert!(h.sees("Delete this plan?"), "{}", h.dump());
+    assert!(!h.rt.busy(), "the person takes as long as they like");
+    h.tap("Keep").unwrap();
+    assert!(h.sees("Said no"), "{}", h.dump());
+    assert!(!h.sees("Delete this plan?"), "{}", h.dump());
+    h.tap("Delete").unwrap();
+    h.tap("Remove").unwrap();
+    assert!(h.sees("Said yes"), "{}", h.dump());
+    h.tap("Share").unwrap();
+    h.tap("Cancel").unwrap();
+    assert!(h.sees("Said kept"), "{}", h.dump());
+}
+
+#[test]
+fn a_sleep_starts_when_its_asked_for_not_at_the_last_tick() {
+    let mut h = inline(
+        r#"use time
+
+app Waits {
+  state said = "nothing"
+  on appear {
+    await time.sleep(60)
+    said = "a minute"
+  }
+  view {
+    Column {
+      Text("Said {said}")
+      Button("Go") {
+        await time.sleep(0.5)
+        said = "done"
+      }
+    }
+  }
+}
+"#,
+    );
+    // The host ticks, then sleeps until the minute is up; a tap comes long
+    // after that tick.
+    h.rt.host_tick(0.0);
+    h.rt.call_ended();
+    std::thread::sleep(std::time::Duration::from_millis(600));
+    h.rt.call_began();
+    h.tap("Go").unwrap();
+    h.rt.call_ended();
+    // Counted from the last tick, as the host counts.
+    h.rt.host_tick(0.65);
+    h.pass(0.0);
+    assert!(h.sees("Said nothing"), "{}", h.dump());
+    h.rt.host_tick(0.6);
+    h.pass(0.0);
+    assert!(h.sees("Said done"), "{}", h.dump());
+}
