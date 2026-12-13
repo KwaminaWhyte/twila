@@ -8,7 +8,7 @@
 class Twila < Formula
   desc "One language for native mobile apps and games"
   homepage "https://twila.dev"
-  version "0.1.0-alpha.5"
+  version "0.1.0-alpha.6"
   license any_of: ["MIT", "Apache-2.0"]
 
   on_macos do

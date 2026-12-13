@@ -4,6 +4,10 @@ Every release of Twila, newest first. During the alpha a release may change the 
 
 ## Unreleased
 
+## 0.1.0-alpha.6 (2026-12-13)
+
+Upgrade with `brew upgrade twila`, or run the install script again.
+
 ### New
 
 - **What's tapped gives under the finger** (ADR-062): a component with `on tap` shrinks a little while it's held and springs back, on both phones and the web preview. Nothing to write.
