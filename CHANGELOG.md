@@ -17,6 +17,7 @@ Upgrade with `brew upgrade twila`, or run the install script again.
 - **`stored state` whose type gained a field** gives the field its default. It read `none`, which crashed the code that used it, on phones updating from an older version of the app.
 - **A view no longer stops part of the way on Android** when a second `animate { }` starts while it's still moving: a button's words could end up cut off.
 - **Tab labels are whole on iOS** in an app that animates something as it opens.
+- **What's above the tab bar stays above it on iOS** when the tabs come after the app opened, as after signing in. It sat behind the bar until the next launch.
 
 ## 0.1.0-alpha.5 (2026-12-12)
 

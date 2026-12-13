@@ -1769,7 +1769,17 @@ final class UIKitRenderer {
             let bottom = sup.convert(CGPoint(x: 0, y: w.bounds.maxY), from: w).y
             f.size.height = max(f.height, bottom - f.minY)
         }
-        if tc.view.frame != f { tc.view.frame = f }
+        if tc.view.frame != f {
+            tc.view.frame = f
+            // The bar finds its own place when the controller is next laid
+            // out: look again then. Tabs that come after the app opened
+            // (a sign-in) have nothing else to bring this round.
+            DispatchQueue.main.async { [weak self, weak n] in
+                guard let self, let n, let tc = n.tabs, tc.view.window != nil else { return }
+                tc.view.layoutIfNeeded()
+                self.layoutTabs(n)
+            }
+        }
         // Tab content runs under the floating bar (`twila_tab_bar`), and
         // each screen on a page keeps room at the end of its content for
         // the part the bar covers (`twila_tab_cover`): a map that fills the
