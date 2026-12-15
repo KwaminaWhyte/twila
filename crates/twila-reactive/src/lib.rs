@@ -30,13 +30,14 @@ pub fn plan(mut p: Program) -> Program {
     cx.summarize(&p);
     let mut work: Vec<FnId> = p.uis.iter().filter_map(|u| u.view).collect();
     let mut done = BTreeSet::new();
+    let mut values = BTreeSet::new();
     while let Some(f) = work.pop() {
         if !done.insert(f) {
             continue;
         }
         let mut body = std::mem::replace(&mut p.fns[f.index()].body, Expr::unit());
         let mut spots = Vec::new();
-        cx.rewrite(&p, f, &mut body, &mut spots, &mut work);
+        cx.rewrite(&p, f, &mut body, &mut spots, &mut work, &mut values);
         p.fns[f.index()].body = body;
         for (func, caps) in spots {
             let id = FnId(p.fns.len() as u32);
@@ -50,6 +51,11 @@ pub fn plan(mut p: Program) -> Program {
         }
         let shape = cx.read_fn(&p, f, true);
         let r = cx.reads(f, &shape);
+        p.fns[f.index()].reads = Some(p.reads.len() as u32);
+        p.reads.push(r);
+    }
+    for f in values {
+        let r = cx.reads(f, &cx.sums[f.index()]);
         p.fns[f.index()].reads = Some(p.reads.len() as u32);
         p.reads.push(r);
     }
@@ -103,8 +109,14 @@ const NOT_SPOTS: &[&str] = &[
     "style",
 ];
 
-/// Blocks of children: each is its own part of the view.
-const BLOCKS: &[&str] = &["content", "actions", "row"];
+/// Blocks of children: each is its own part of the view. The buttons in a
+/// screen's bar and in a `menu:` are blocks too: unplanned, the whole
+/// screen they're on would run again after every change.
+const BLOCKS: &[&str] = &["content", "actions", "row", "leading", "trailing", "menu"];
+
+/// Functions the runtime calls for values while it builds a view: what they
+/// read shapes it, but they have no views inside.
+const VALUES: &[&str] = &["sections"];
 
 impl Cx {
     fn new(p: &Program) -> Cx {
@@ -349,6 +361,7 @@ impl Cx {
         e: &mut Expr,
         spots: &mut Vec<(Func, Vec<Slot>)>,
         work: &mut Vec<FnId>,
+        values: &mut BTreeSet<FnId>,
     ) {
         if let Expr::Call {
             callee: Callee::View(kind, params),
@@ -366,6 +379,8 @@ impl Cx {
                     Expr::Closure(c, _) => {
                         if BLOCKS.contains(&name) {
                             work.push(*c);
+                        } else if VALUES.contains(&name) {
+                            values.insert(*c);
                         }
                     }
                     Expr::Binding(_) => {}
@@ -385,14 +400,14 @@ impl Cx {
                             *a = Expr::Closure(id, caps.clone());
                             spots.push((func, caps));
                         } else {
-                            self.rewrite(p, f, a, spots, work);
+                            self.rewrite(p, f, a, spots, work, values);
                         }
                     }
                 }
             }
             return;
         }
-        e.each_child_mut(&mut |c| self.rewrite(p, f, c, spots, work));
+        e.each_child_mut(&mut |c| self.rewrite(p, f, c, spots, work, values));
     }
 }
 

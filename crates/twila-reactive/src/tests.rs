@@ -173,3 +173,32 @@ app Notes {
     let p = crate::plan(twila_mir::lower(&c));
     assert!(p.reads.iter().any(|r| r.tables == vec![0]), "{:?}", p.reads);
 }
+
+/// The buttons in a screen's bar and a list's `sections:` say what they
+/// read. Without it the screen they're on ran again after every change.
+#[test]
+fn bars_and_sections_say_what_they_read() {
+    let p = plan(
+        r#"
+app Notes {
+  state names = ["Ama", "Kofi"]
+  state editing = false
+  state letters = 1
+
+  view {
+    Screen(title: "Notes", trailing: { if editing { Button("Done") { editing = false } } }) {
+      List(names, sections: { it.take(letters) }) { n in Text(n) }
+    }
+  }
+}
+"#,
+    );
+    let editing = member(&p, "Notes", "editing");
+    let letters = member(&p, "Notes", "letters");
+    let all: Vec<Vec<u32>> = p.reads.iter().map(|r| r.state.clone()).collect();
+    assert!(all.contains(&vec![editing]), "the bar: {all:?}");
+    assert!(all.contains(&vec![letters]), "the sections: {all:?}");
+    for r in &p.reads {
+        assert!(!r.any, "nothing here reads anything else: {r:?}");
+    }
+}
