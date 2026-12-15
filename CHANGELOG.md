@@ -4,6 +4,17 @@ Every release of Twila, newest first. During the alpha a release may change the 
 
 ## Unreleased
 
+### New
+
+- **The bar at the top of a screen is the system's own on iOS** (ADR-063): `leading:` and `trailing:` buttons are its buttons, in Liquid Glass on iOS 26, and the content scrolls on under it and under the status bar. A `Picker(style: .segmented)` in the bar takes the title's place, on every platform.
+- **The status bar's words go light over a dark color on iOS**, as the content scrolls under them.
+- **`Slider(color:)`** colors it.
+
+### Fixed
+
+- **A screen with `leading:` or `trailing:` buttons, or a `List` with `sections:`, no longer runs again after every change** in the app. In an app with a long list, typing anywhere lagged.
+- **A form taller than the phone scrolls on to the bottom edge on iOS** in a modal. It was cut off above the home indicator.
+
 ## 0.1.0-alpha.6 (2026-12-13)
 
 Upgrade with `brew upgrade twila`, or run the install script again.

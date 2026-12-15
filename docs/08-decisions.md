@@ -554,3 +554,12 @@ Each record: **Context → Decision → Consequences.** Change a decision by add
 - **Context:** A component with `on tap` did nothing until its handler ran. Apps built from their own buttons, chips and cards felt dead beside a `Button`, and there was no way to write a press: no handler hears a finger go down.
 - **Decision:** Any component with `on tap` shrinks a little and dims while it's held, and springs back when let go. Nothing to write and nothing to turn off. The hosts do it, with no Twila work: a layer animation on iOS, a `ValueAnimator` on Android, `:active` in the web preview. It shrinks by at most 8 points or 8%, so a key gives more than a wide card. A touch that becomes a scroll isn't a press, only the innermost thing tapped gives, and with Reduce Motion it only dims.
 - **Consequences:** `on press` was set aside: every app would have written the same four lines. It goes over the view's own `scale:` and `opacity:`, so `animate` in the handler still has its way.
+
+### ADR-063: The system's own bar at the top of a screen on iOS
+- **Context:** The bar was drawn by the host: a title label, a back button and a fade behind them. Beside the system's tab bar, which has been Liquid Glass since iOS 26, it looked like another app's. The content was also cut off at the status bar instead of running on under it.
+- **Decision:** Each screen has a `UINavigationBar` with one item. The stack, its transitions and the back swipe stay the runtime's (a `UINavigationController` would own them), so only the bar is the system's.
+  - **What's in `leading:` and `trailing:` becomes its buttons:** a `Button`, and a tapped view that only shows an `Icon`. Any other view goes in as it is.
+  - **A segmented `Picker` there takes the title's place**, on every platform. It's how the system's apps switch between days, weeks and months, and needs no new syntax.
+  - **The content runs under the bar, the status bar and the home indicator,** kept clear of them with insets. iOS 26's scroll edge effect fades it there; older ones get the fade the host drew.
+  - **The status bar's words follow the color behind them,** as the content scrolls.
+- **Consequences:** The bar's height and the layout's room for it are unchanged. Android and the web preview keep their own bars.

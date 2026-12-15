@@ -1206,6 +1206,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             bar.setBackgroundColor(if (style == "transparent") Color.TRANSPARENT else BG)
             val large = style == "large"
             n.title?.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (large) 34f else 22f)
+            // A segmented `Picker` in the bar takes the title's place.
+            n.title?.visibility = if (!large && n.children.mapNotNull { nodes[it] }.any { it.kind == "Bar" && segmentedIn(it) }) View.INVISIBLE else View.VISIBLE
             // `leading:` buttons go after the up arrow; the title between
             // them and the `trailing:` ones (or under both, when large).
             val rows = n.bars?.let { b -> (0 until b.childCount).map { b.getChildAt(it) } } ?: emptyList()
@@ -1902,7 +1904,11 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     "label" -> b.text = value as? String ?: ""
                 }
             }
-            "Slider" -> if (name == "value" || name == "min" || name == "max") {
+            "Slider" -> if (name == "color") {
+                val tint = android.content.res.ColorStateList.valueOf(color(value) ?: PRIMARY)
+                (v as SeekBar).progressTintList = tint
+                v.thumbTintList = tint
+            } else if (name == "value" || name == "min" || name == "max") {
                 val lo = (n.props["min"] as? Double) ?: 0.0
                 val hi = (n.props["max"] as? Double) ?: 1.0
                 val x = (n.props["value"] as? Double) ?: lo
@@ -2330,6 +2336,10 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
         // Password input types switch to a monospace face: keep the app's.
         e.typeface = Typeface.DEFAULT
     }
+
+    private fun segmentedIn(n: Node): Boolean =
+        n.kind == "Picker" && (n.props["style"] as? Tok)?.name == "segmented" ||
+            n.children.any { c -> nodes[c]?.let { segmentedIn(it) } == true }
 
     /** `Picker(style: .segmented)`: the choices side by side, one selected. */
     private fun segmented(n: Node, options: List<String>, selected: Int) {

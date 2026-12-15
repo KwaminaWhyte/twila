@@ -81,10 +81,7 @@ final class UIKitRenderer {
         var links: [(NSRange, String)] = []
         /// Set while we change the view, so its handler doesn't echo back.
         var updating = false
-        var title: UILabel?
-        var subtitle: UILabel?
         var message: UILabel?
-        var backButton: UIButton?
         var scroll: UIScrollView?
         /// An expandable sheet the person dragged up to full height.
         var expanded = false
@@ -333,9 +330,138 @@ final class UIKitRenderer {
             if let n = nodes[id], let list = n.view as? TwilaList { list.update(n) }
         }
         changedLists.removeAll()
+        fillBars()
         bleedOut()
         for id in scrolls { if let n = nodes[id] { fitScroll(n) } }
         settleStack()
+        statusBar()
+    }
+
+    // ------------------------------------------------------- navigation bars
+
+    /// `Screen(leading:, trailing:)`: what's in them as the navigation bar's
+    /// own buttons, so they look and press as the system's do (Liquid Glass
+    /// on iOS 26). Filled again only when what they show changes.
+    private func fillBars() {
+        for n in nodes.values where n.kind == "Screen" {
+            guard let screen = n.view as? ScreenView else { continue }
+            let bars = n.children.compactMap { nodes[$0] }.filter { $0.kind == "Bar" }
+            let shows = bars.map { barText($0) }.joined(separator: "|")
+            if screen.barShows != shows {
+                screen.barShows = shows
+                var leading: [UIBarButtonItem] = [], trailing: [UIBarButtonItem] = []
+                var middle: UIView?
+                for b in bars {
+                    let items = b.children.compactMap { nodes[$0] }.flatMap { barButtons($0, &middle) }
+                    if (b.props["edge"] as? Tok)?.name == "leading" { leading += items } else { trailing += items }
+                }
+                // The system lays trailing buttons out from the edge inward.
+                screen.fill(leading: leading, trailing: trailing.reversed(), middle: middle)
+            }
+            // A button it has no item for is the view itself, as laid out.
+            for b in bars { sizeBarViews(b) }
+        }
+    }
+
+    /// A tappable view that only shows an icon (`RoundButton`'s kind).
+    private func iconOf(_ n: Node) -> Node? {
+        var icon: Node?
+        var only = true
+        func look(_ n: Node) {
+            switch n.kind {
+            case "Icon": only = only && icon == nil; icon = n
+            case "Column", "Row", "Stack": n.children.compactMap { nodes[$0] }.forEach(look)
+            case _ where n.kind.hasPrefix("@"): n.children.compactMap { nodes[$0] }.forEach(look)
+            default: only = false
+            }
+        }
+        look(n)
+        return only ? icon : nil
+    }
+
+    private func taps(_ n: Node) -> Bool {
+        (n.props["gestures"] as? String)?.split(separator: " ").contains("tap") == true
+    }
+
+    /// The node inside `n` (a component's outer views have no look of their
+    /// own) that's tapped, and its icon.
+    private func iconButton(_ n: Node) -> (tap: Node, icon: Node)? {
+        guard let icon = iconOf(n) else { return nil }
+        var p: Node? = icon
+        while let a = p {
+            if taps(a) { return (a, icon) }
+            if a === n { return nil }
+            p = nodes[a.parent]
+        }
+        return nil
+    }
+
+    private func barButtons(_ n: Node, _ middle: inout UIView?) -> [UIBarButtonItem] {
+        if n.kind == "Button" {
+            let id = n.id
+            let item = UIBarButtonItem(primaryAction: UIAction(title: n.props["label"] as? String ?? "") { [weak self] _ in
+                self?.send { TwilaNative.tap(id) }
+            })
+            item.isEnabled = n.props["enabled"] as? Bool != false
+            switch (n.props["style"] as? Tok)?.name {
+            case "primary":
+                if #available(iOS 26.0, *) { item.style = .prominent } else { item.style = .done }
+                item.tintColor = Palette.primary
+            case "destructive": item.tintColor = Palette.danger
+            default: item.tintColor = color(n.props["color"]) ?? Palette.primary
+            }
+            return [item]
+        }
+        if n.kind == "Picker", let seg = n.segments {
+            // In the title's place, as in the system's own apps.
+            seg.removeFromSuperview()
+            seg.translatesAutoresizingMaskIntoConstraints = true
+            middle = seg
+            return []
+        }
+        if let (tap, icon) = iconButton(n) {
+            let id = tap.id
+            let item = UIBarButtonItem(primaryAction: UIAction(
+                image: UIImage(systemName: icon.props["name"] as? String ?? "")) { [weak self] _ in
+                self?.send { TwilaNative.tap(id) }
+            })
+            var said: Node? = icon
+            while let a = said, a !== n, a.props["says"] == nil { said = nodes[a.parent] }
+            item.accessibilityLabel = said?.props["says"] as? String
+            item.tintColor = Palette.ink
+            item.isEnabled = said.map { Self.opacity($0) > 0.5 } ?? true
+            return [item]
+        }
+        // A component's own views: what's inside them.
+        if n.kind.hasPrefix("@") { return n.children.compactMap { nodes[$0] }.flatMap { barButtons($0, &middle) } }
+        n.view.removeFromSuperview()
+        n.view.translatesAutoresizingMaskIntoConstraints = false
+        return [UIBarButtonItem(customView: n.view)]
+    }
+
+    /// What a bar's content shows, to tell when to fill it again.
+    private func barText(_ n: Node) -> String {
+        let own = ["edge", "label", "enabled", "style", "name", "says", "color", "opacity", "options"].compactMap { k -> String? in
+            guard let v = n.props[k] else { return nil }
+            return "\(k)=\((v as? Tok)?.name ?? (v as? Col)?.hex ?? "\(v)")"
+        }
+        return "\(n.id)\(n.kind)(\(own.joined(separator: ",")))" + n.children.compactMap { nodes[$0] }.map(barText).joined()
+    }
+
+    private func sizeBarViews(_ b: Node) {
+        for c in b.children.compactMap({ nodes[$0] }) where !c.view.translatesAutoresizingMaskIntoConstraints {
+            let size = c.view.bounds.size
+            guard size.width > 0 else { continue }
+            let own = c.view.constraints.filter { $0.identifier == "bar" }
+            if own.count == 2 {
+                own[0].constant = size.width
+                own[1].constant = size.height
+            } else {
+                let w = c.view.widthAnchor.constraint(equalToConstant: size.width)
+                let h = c.view.heightAnchor.constraint(equalToConstant: size.height)
+                for x in [w, h] { x.identifier = "bar"; x.isActive = true }
+            }
+        }
     }
 
     private func place(_ n: Node, _ f: CGRect) {
@@ -361,6 +487,8 @@ final class UIKitRenderer {
             let bottom = slot.convert(CGPoint(x: 0, y: w.bounds.maxY), from: w).y
             f.size.height = max(f.height, bottom - f.minY)
             n.view.frame = f
+        } else if n.kind == "Picker", let slot = nodes[n.parent]?.slot, n.view.superview !== slot {
+            // In the navigation bar's middle, which places it.
         } else if n.parent != 0, !n.view.transform.isIdentity {
             // Scaled, turned or moved: its frame is what layout gave it
             // before that.
@@ -401,7 +529,11 @@ final class UIKitRenderer {
             let at = sup.convert(n.laidOut, to: screen)
             let safe = w.safeAreaInsets
             let top = at.minY <= 1 ? safe.top : 0
-            let bottom = at.maxY >= min(screen.bounds.height, root.bounds.height) - 1 ? safe.bottom : 0
+            // On a tab's page the floating bar covers the end: on under it.
+            let cover = barOverlap(screen)
+            let bottom = cover > 0 && at.maxY >= screen.bounds.height - cover - 1
+                ? max(0, screen.bounds.height - at.maxY)
+                : at.maxY >= min(screen.bounds.height, root.bounds.height) - 1 ? safe.bottom : 0
             let f = n.laidOut.inset(by: UIEdgeInsets(top: -top, left: 0, bottom: -bottom, right: 0))
             // What holds it lets it out.
             up = sup
@@ -412,6 +544,7 @@ final class UIKitRenderer {
             let old = bled[id] ?? .zero
             bled[id] = inset
             if let s = (n.view as? TwilaList) ?? n.scroll {
+                if top > 0 { (screen as? ScreenView)?.follow(s) }
                 if old != inset {
                     let atTop = s.contentOffset.y <= -s.adjustedContentInset.top + 1
                     s.contentInset.top += inset.top - old.top
@@ -431,7 +564,7 @@ final class UIKitRenderer {
     /// `Scroll(.horizontal)`).
     private func fitScroll(_ n: Node) {
         guard let scroll = n.scroll, let content = n.slot as? TwilaBox else { return }
-        scroll.frame = n.view.bounds
+        if let screen = n.view as? ScreenView { screen.placeScroll() } else { scroll.frame = n.view.bounds }
         if (n.props["axis"] as? Tok)?.name == "horizontal" {
             let w = max(content.subviews.reduce(0) { max($0, $1.frame.maxX) }, scroll.bounds.width)
             content.frame = CGRect(x: 0, y: 0, width: w, height: scroll.bounds.height)
@@ -444,7 +577,7 @@ final class UIKitRenderer {
         // A screen on a tab's page runs under the floating bar: its content
         // scrolls on until the last of it clears the bar.
         let under = n.kind == "Screen" ? barOverlap(scroll) : 0
-        let room = scroll.bounds.height - (n.kind == "Scroll" ? scroll.contentInset.top + scroll.contentInset.bottom : 0)
+        let room = scroll.bounds.height - scroll.contentInset.top - scroll.contentInset.bottom
         let h = max(content.contentHeight + under, room)
         content.frame = CGRect(x: 0, y: 0, width: scroll.bounds.width, height: h)
         scroll.contentSize = content.frame.size
@@ -695,25 +828,10 @@ final class UIKitRenderer {
             let content = TwilaBox()
             scroll.addSubview(content)
             frame.addSubview(scroll)
-            let title = label(22)
-            title.font = kfont(22, weight: .bold)
-            title.numberOfLines = 1
-            let sub = label(16, color: Palette.muted)
-            sub.numberOfLines = 1
-            sub.isHidden = true
-            let back = UIButton(type: .system)
-            back.setImage(UIImage(systemName: "chevron.backward"), for: .normal)
-            back.tintColor = Palette.primary
-            back.isHidden = true
-            back.addAction(UIAction { [weak self] _ in self?.goBack() }, for: .touchUpInside)
-            frame.addSubview(title)
-            frame.addSubview(sub)
-            frame.addSubview(back)
-            frame.parts = (title, sub, back)
+            frame.back = { [weak self] in self?.goBack() }
+            frame.scroll = scroll
+            frame.scrolls = { [weak self] in self?.statusBar() }
             node = Node(id, kind, frame, content)
-            node.title = title
-            node.subtitle = sub
-            node.backButton = back
             node.scroll = scroll
         // `toast("Saved")`: a dark pill near the bottom that fades in;
         // VoiceOver reads it out.
@@ -1098,6 +1216,7 @@ final class UIKitRenderer {
             case "value": s.value = Float((value as? Double) ?? 0)
             case "min": s.minimumValue = Float((value as? Double) ?? 0)
             case "max": s.maximumValue = Float((value as? Double) ?? 1)
+            case "color": s.minimumTrackTintColor = color(value) ?? Palette.primary
             default: break
             }
             n.updating = false
@@ -1263,12 +1382,10 @@ final class UIKitRenderer {
         case "Screen":
             switch name {
             case "title":
-                n.title?.text = value as? String ?? ""
+                (n.view as? ScreenView)?.title = value as? String ?? ""
                 if let t = tabsAbove(n.id) { tabBar(t) }
             case "subtitle":
-                n.subtitle?.text = value as? String ?? ""
-                n.subtitle?.isHidden = value == nil
-                (n.view as? ScreenView)?.setNeedsLayout()
+                (n.view as? ScreenView)?.subtitle = value as? String
             case "bar":
                 (n.view as? ScreenView)?.barStyle = (value as? Tok)?.name ?? "standard"
             case "search":
@@ -1869,10 +1986,7 @@ final class UIKitRenderer {
             return
         }
         if c.kind == "Bar", let screen = p.view as? ScreenView {
-            // In the bar, over the content: it doesn't scroll with it.
-            c.view.removeFromSuperview()
-            screen.addSubview(c.view)
-            screen.bars.append(c.view)
+            // Its buttons become the navigation bar's (`fillBars`).
             p.children.insert(child, at: min(index, p.children.count))
             c.parent = parent
             screen.setNeedsLayout()
@@ -2127,14 +2241,7 @@ final class UIKitRenderer {
                 p = nodes[a.parent]
             }
             // `depth` counts the screens on the stack: the first is 1.
-            n.backButton?.isHidden = depth < 2
-            let icon = shown == "push" ? "chevron.backward" : "xmark"
-            if n.backButton?.accessibilityIdentifier != icon {
-                n.backButton?.accessibilityIdentifier = icon
-                n.backButton?.setImage(UIImage(systemName: icon), for: .normal)
-                n.backButton?.accessibilityLabel = shown == "push" ? "Back" : "Close"
-            }
-            (n.view as? ScreenView)?.setNeedsLayout()
+            (n.view as? ScreenView)?.leaves = depth < 2 ? .none : shown == "push" ? .back : .close
         }
     }
 
@@ -2523,20 +2630,37 @@ final class UIKitRenderer {
     private(set) var gameShowing = false
 
     private func statusBar() {
-        let showing = stack.last.flatMap { nodes[$0] }.map { Self.bleeding(in: $0.view) || darkTop($0.view) } ?? false
+        let showing = stack.last.flatMap { nodes[$0] }.map { Self.bleeding(in: $0.view) } == true || darkTop()
         guard showing != gameShowing else { return }
         gameShowing = showing
         controller?.setNeedsStatusBarAppearanceUpdate()
     }
 
-    private func darkTop(_ screen: UIView) -> Bool {
-        bleeding.contains { id in
-            guard (bled[id]?.top ?? 0) > 0, let v = nodes[id]?.view, v.isDescendant(of: screen) else { return false }
-            if v is TwilaCamera { return true }
-            var w: CGFloat = 1, a: CGFloat = 0
-            guard v.backgroundColor?.getWhite(&w, alpha: &a) == true else { return false }
-            return a > 0.5 && w < 0.4
+    /// Whether what shows behind the status bar is dark: its words go light
+    /// over it, as the content scrolls under them.
+    private func darkTop() -> Bool {
+        guard let root = nodes[rootId]?.slot, let w = root.window else { return false }
+        let at = CGPoint(x: w.bounds.midX, y: w.safeAreaInsets.top / 2)
+        guard let c = Self.paint(at: at, in: root, of: w) else { return false }
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        c.resolvedColor(with: w.traitCollection).getRed(&r, green: &g, blue: &b, alpha: &a)
+        func linear(_ x: CGFloat) -> CGFloat { x <= 0.04 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
+        return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b) < 0.18
+    }
+
+    /// The color of the topmost filled view over a point of the window.
+    private static func paint(at p: CGPoint, in v: UIView, of w: UIWindow) -> UIColor? {
+        if v.isHidden || v.alpha < 0.5 || v is UINavigationBar { return nil }
+        let inside = v.bounds.contains(v.convert(p, from: w))
+        // A scroll view's content only shows where the scroll view is.
+        if !inside && v.clipsToBounds { return nil }
+        for c in v.subviews.reversed() {
+            if let found = paint(at: p, in: c, of: w) { return found }
         }
+        guard inside else { return nil }
+        if v is TwilaCamera { return .black }
+        guard let c = v.backgroundColor, c.cgColor.alpha > 0.9 else { return nil }
+        return c
     }
 
     private static func bleeding(in v: UIView) -> Bool {
@@ -2757,97 +2881,253 @@ final class UIKitRenderer {
     }
 }
 
-/// A native screen: the toolbar (title, subtitle, back) over scrolling content.
-final class ScreenView: UIView {
-    var parts: (UILabel, UILabel, UIButton)?
-    /// `Screen(leading:, trailing:)`: their rows of buttons.
-    var bars: [UIView] = []
+/// A native screen: the system's navigation bar over scrolling content.
+/// The content runs on under the bar and the status bar.
+final class ScreenView: UIView, UINavigationBarDelegate {
+    enum Leave { case none, back, close }
+
+    var title = "" { didSet { if title != oldValue { named() } } }
+    var subtitle: String? { didSet { if subtitle != oldValue { named() } } }
+    /// How its bar leaves it: a back chevron when it was pushed, a close
+    /// mark when it was presented.
+    var leaves = Leave.none { didSet { if leaves != oldValue { leading() } } }
+    var back: () -> Void = {}
+    /// Its content went under the status bar, or out from under it.
+    var scrolls: () -> Void = {}
+    private var told: CGFloat = 0
+    /// What `leading:` and `trailing:` last put in the bar.
+    var barShows = ""
     /// `Screen(bar:)`: standard, large, hidden or transparent.
-    var barStyle = "standard" { didSet { if barStyle != oldValue { setNeedsLayout() } } }
+    var barStyle = "standard" { didSet { if barStyle != oldValue { named(); setNeedsLayout() } } }
     /// `search:`; the layout leaves room for it under the title.
     var search: UISearchBar?
     var searchDelegate: SearchDelegate?
-    /// Behind the toolbar once content scrolls under it, as iOS 26's scroll
-    /// edge effect: the screen's color, fading out at its bottom edge.
+    weak var scroll: UIScrollView?
+
+    let bar = UINavigationBar()
+    private let item = UINavigationItem()
+    private var items: [UIBarButtonItem] = []
+    /// `bar: .large`: the big title, which scrolls away with the content.
+    private let big = UILabel()
+    private let bigSub = UILabel()
+    /// The screen's color under the status bar, which is outside its frame.
+    private let backdrop = UIView()
+    /// Before iOS 26: behind the bar once content scrolls under it. Since,
+    /// the system's own scroll edge effect does this.
     private let shade = CAGradientLayer()
     private var scrolled: NSKeyValueObservation?
+    /// How far it runs on up, under the status bar.
+    private var over: CGFloat = 0
+    private var under: CGFloat = 0
+    /// Where the edge effect is when there's no bar: the status bar.
+    private let strip = UIView()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        insertSubview(backdrop, at: 0)
+        backdrop.isUserInteractionEnabled = false
+        strip.isUserInteractionEnabled = false
+        let look = UINavigationBarAppearance()
+        look.configureWithTransparentBackground()
+        look.titleTextAttributes = [.foregroundColor: Palette.ink]
+        bar.standardAppearance = look
+        bar.scrollEdgeAppearance = look
+        bar.compactAppearance = look
+        bar.tintColor = Palette.primary
+        bar.delegate = self
+        bar.items = [item]
+        addSubview(strip)
+        addSubview(bar)
+        for (l, size, weight, c) in [(big, 34.0, UIFont.Weight.bold, Palette.ink), (bigSub, 16.0, .regular, Palette.muted)] {
+            l.font = kfont(size, weight: weight)
+            l.textColor = c
+            l.adjustsFontSizeToFitWidth = true
+            l.minimumScaleFactor = 0.7
+        }
+        big.accessibilityTraits = .header
+    }
+
+    required init?(coder: NSCoder) { fatalError("not from a storyboard") }
+
+    override var backgroundColor: UIColor? { didSet { backdrop.backgroundColor = backgroundColor } }
+
+    func position(for bar: UIBarPositioning) -> UIBarPosition { .topAttached }
+
+    private func named() {
+        let large = barStyle == "large"
+        big.text = title
+        bigSub.text = subtitle
+        item.title = title
+        if #available(iOS 26.0, *) { item.subtitle = large ? nil : subtitle }
+        setNeedsLayout()
+    }
+
+    private func leading() {
+        var all = items
+        if leaves != .none {
+            let action = UIAction { [weak self] _ in self?.back() }
+            let b = leaves == .close
+                ? UIBarButtonItem(systemItem: .close, primaryAction: action)
+                : UIBarButtonItem(image: UIImage(systemName: "chevron.backward"), primaryAction: action)
+            if leaves == .back { b.image = UIImage(systemName: "chevron.backward") }
+            b.accessibilityLabel = leaves == .back ? "Back" : "Close"
+            b.tintColor = Palette.ink
+            all.insert(b, at: 0)
+        }
+        item.leftBarButtonItems = all
+    }
+
+    func fill(leading: [UIBarButtonItem], trailing: [UIBarButtonItem], middle: UIView?) {
+        items = leading
+        self.leading()
+        item.rightBarButtonItems = trailing
+        if item.titleView !== middle { item.titleView = middle }
+        setNeedsLayout()
+    }
+
+    /// The scroll view, on up under the status bar; what's in it starts and
+    /// ends clear.
+    func placeScroll() {
+        guard let s = scroll else { return }
+        var top: CGFloat = 0, bottom: CGFloat = 0
+        if let w = window {
+            // At the top of the app's area, not in a card lower down.
+            let y = convert(CGPoint.zero, to: w).y
+            if abs(y - w.safeAreaInsets.top) < 1 { top = w.safeAreaInsets.top }
+            // And on down past the home indicator, unless the keyboard or a
+            // tab bar ends it higher.
+            let end = convert(CGPoint(x: 0, y: bounds.maxY), to: w).y
+            let safe = w.safeAreaInsets.bottom
+            if abs(end - (w.bounds.maxY - safe)) < 1 { bottom = safe }
+        } else {
+            (top, bottom) = (over, under)
+        }
+        let all = CGRect(x: 0, y: -top, width: bounds.width, height: bounds.height + top + bottom)
+        if s.frame != all { s.frame = all }
+        if bottom != under {
+            s.contentInset.bottom += bottom - under
+            s.verticalScrollIndicatorInsets.bottom = bottom
+            under = bottom
+        }
+        if top != over {
+            let atTop = s.contentOffset.y <= -s.contentInset.top + 1
+            s.contentInset.top = top
+            s.verticalScrollIndicatorInsets.top = top
+            if atTop { s.contentOffset.y = -top }
+            over = top
+        }
+        backdrop.frame = all
+        // What holds it lets it out, as for `bleed:`.
+        if top > 0 {
+            clipsToBounds = false
+            var up = superview
+            while let v = up, !(v is UIWindow) { v.clipsToBounds = false; up = v.superview }
+        }
+    }
+
+    /// A finger on the status bar's strip or the bar's still reaches it.
+    override func point(inside p: CGPoint, with e: UIEvent?) -> Bool {
+        super.point(inside: CGPoint(x: p.x, y: p.y < 0 && p.y >= -over ? 0 : p.y), with: e)
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        guard let (title, sub, back) = parts else { return }
-        bars.removeAll { $0.superview !== self }
+        placeScroll()
         let large = barStyle == "large"
         let shown = barStyle != "hidden"
-        title.isHidden = !shown
-        sub.alpha = shown ? 1 : 0
-        back.alpha = shown ? 1 : 0
-        back.isUserInteractionEnabled = shown
-        back.frame = CGRect(x: 4, y: 10, width: 40, height: 32)
-        // `leading:` buttons go after the back button; the title between
-        // them and the `trailing:` ones (or under both, when large).
-        var lead: CGFloat = back.isHidden ? 16 : 44
-        var trail = bounds.width - 16
-        for b in bars {
-            b.isHidden = !shown
-            if b.frame.midX < bounds.midX {
-                b.frame.origin.x = back.isHidden ? 8 : 40
-                lead = max(lead, b.frame.maxX + 8)
-            } else {
-                trail = min(trail, b.frame.minX - 8)
-            }
-        }
-        if large {
-            title.font = kfont(34, weight: .bold)
-            title.frame = CGRect(x: 16, y: 52, width: bounds.width - 32, height: 42)
-            sub.frame = CGRect(x: 16, y: 96, width: bounds.width - 32, height: 22)
+        let clear = barStyle == "transparent"
+        bar.isHidden = !shown
+        bar.frame = CGRect(x: 0, y: 2, width: bounds.width, height: 50)
+        if large, let s = scroll {
+            if big.superview !== s { s.addSubview(big); s.addSubview(bigSub) }
+            big.frame = CGRect(x: 16, y: 52, width: bounds.width - 32, height: 42)
+            bigSub.frame = CGRect(x: 16, y: 96, width: bounds.width - 32, height: 22)
         } else {
-            title.font = kfont(22, weight: .bold)
-            title.frame = CGRect(x: lead, y: 10, width: max(0, trail - lead), height: 30)
-            sub.frame = CGRect(x: lead, y: 42, width: max(0, trail - lead), height: 22)
+            big.removeFromSuperview()
+            bigSub.removeFromSuperview()
         }
-        let scroll = subviews.first { $0 is UIScrollView } as? UIScrollView
-        scroll?.frame = bounds
-        var bottom = sub.isHidden ? title.frame.maxY : sub.frame.maxY
-        if !shown { bottom = 0 }
+        var bottom: CGFloat = shown ? bar.frame.maxY : 0
         if let s = search {
             // Where the layout left room for it (`twila-layout`'s Screen).
-            let y: CGFloat = !shown || barStyle == "transparent" ? 0 : large ? (sub.isHidden ? 100 : 124) : (sub.isHidden ? 50 : 66)
+            let sub = subtitle != nil
+            let y: CGFloat = !shown || clear ? 0 : large ? (sub ? 124 : 100) : (sub ? 66 : 50)
             s.frame = CGRect(x: 8, y: y, width: bounds.width - 16, height: 48)
             bottom = s.frame.maxY
         }
-        // `.transparent` and `.hidden` put nothing behind the bar.
-        shade.isHidden = barStyle == "transparent" || !shown
-        // Over the content, under the toolbar.
+        strip.frame = CGRect(x: 0, y: -over, width: bounds.width, height: max(1, over))
+        edge(bottom: bottom, clear: clear)
+        if scrolled == nil, let s = scroll {
+            scrolled = s.observe(\.contentOffset, options: [.initial, .new]) { [weak self] s, _ in
+                self?.moved(s)
+            }
+        }
+        if let s = scroll { moved(s) }
+        sendSubviewToBack(backdrop)
+        bringSubviewToFront(strip)
+        bringSubviewToFront(bar)
+        if let s = search { bringSubviewToFront(s) }
+    }
+
+    private var edged = false
+    private var effects: [UIInteraction] = []
+    private weak var filling: UIScrollView?
+    private var filled: NSKeyValueObservation?
+
+    private func tell(_ s: UIScrollView) {
+        guard abs(s.contentOffset.y - told) > 8 else { return }
+        told = s.contentOffset.y
+        scrolls()
+    }
+
+    /// A `bleed:` list or scroll view fills it: that one goes under the bar.
+    func follow(_ s: UIScrollView) {
+        if #available(iOS 26.0, *) {
+            for case let i as UIScrollEdgeElementContainerInteraction in effects where i.scrollView !== s { i.scrollView = s }
+        }
+        guard filling !== s else { return }
+        filling = s
+        filled = s.observe(\.contentOffset) { [weak self] s, _ in self?.tell(s) }
+    }
+
+    /// What's behind the bar and the status bar as content goes under them.
+    private func edge(bottom: CGFloat, clear: Bool) {
+        if #available(iOS 26.0, *) {
+            guard !edged, let s = scroll else { return }
+            edged = true
+            for v in [strip, bar] as [UIView] {
+                let i = UIScrollEdgeElementContainerInteraction()
+                i.scrollView = s
+                i.edge = .top
+                v.addInteraction(i)
+                effects.append(i)
+            }
+            return
+        }
+        shade.isHidden = clear || bottom == 0
         if shade.superlayer == nil { layer.addSublayer(shade) }
         if let s = scroll { layer.insertSublayer(shade, above: s.layer) }
         let fade: CGFloat = 16
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        shade.frame = CGRect(x: 0, y: 0, width: bounds.width, height: bottom + 6 + fade)
+        shade.frame = CGRect(x: 0, y: -over, width: bounds.width, height: over + bottom + 6 + fade)
         let c = (backgroundColor ?? .systemBackground).resolvedColor(with: traitCollection)
         shade.colors = [c.cgColor, c.cgColor, c.withAlphaComponent(0).cgColor]
         shade.locations = [0, NSNumber(value: Double((shade.frame.height - fade) / shade.frame.height)), 1]
         CATransaction.commit()
-        if scrolled == nil, let s = scroll {
-            scrolled = s.observe(\.contentOffset, options: [.initial, .new]) { [weak self] s, _ in
-                self?.shadeFor(s)
-            }
-        }
-        if let s = scroll { shadeFor(s) }
-        bringSubviewToFront(title)
-        bringSubviewToFront(sub)
-        bringSubviewToFront(back)
-        for b in bars { bringSubviewToFront(b) }
-        if let s = search { bringSubviewToFront(s) }
     }
 
-    /// The shade shows as content reaches the toolbar.
-    private func shadeFor(_ s: UIScrollView) {
+    /// The shade shows as content reaches the bar, and a large title's
+    /// small one as the big one goes under it.
+    private func moved(_ s: UIScrollView) {
+        tell(s)
         let y = s.contentOffset.y + s.adjustedContentInset.top
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         shade.opacity = Float(min(1, max(0, y / 12)))
         CATransaction.commit()
+        let small = barStyle != "large" || y > 44
+        let want = small ? title : ""
+        if item.title != want { item.title = want }
     }
 }
 

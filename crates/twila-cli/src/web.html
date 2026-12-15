@@ -146,6 +146,8 @@
   .screen-head .bar-items { position: absolute; top: 44px; gap: 4px; }
   .screen-head .bar-items[data-edge="leading"] { inset-inline-start: 12px; }
   .screen-head .bar-items[data-edge="trailing"] { inset-inline-end: 12px; }
+  /* A segmented Picker in the bar takes the title's place. */
+  .screen-head:has(.bar-items .segments) h1 { visibility: hidden; }
   [data-depth]:not([data-depth="1"]) .bar-items[data-edge="leading"] { inset-inline-start: 72px; }
   [data-bar="large"] > .screen-head h1 { font-size: 34px; padding-top: 8px; }
   [data-bar="hidden"] > .screen-head { display: none; }

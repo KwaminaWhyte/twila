@@ -885,7 +885,7 @@ Row(gap: 12, menu: {
 
 Tests open it with `bank.menu("Mobile money", action: "Send again")`; `twila drive menu <text> <action>` does the same.
 
-**The bar.** A screen's bar holds its title and back button. `trailing:` and `leading:` put your own buttons in it, at either end; they stay put while the content scrolls. `bar:` picks its look: `.standard`, `.large` (a big title, as a top-level screen often has), `.hidden` (no bar; back still works by gesture) or `.transparent` (the content runs under the bar, for a photo or a map).
+**The bar.** A screen's bar holds its title and back button. `trailing:` and `leading:` put your own buttons in it, at either end; they stay put while the content scrolls. `bar:` picks its look: `.standard`, `.large` (a big title, as a top-level screen often has), `.hidden` (no bar; back still works by gesture) or `.transparent` (the content runs under the bar, for a photo or a map). A segmented `Picker` in `trailing:` replaces the title.
 
 ```twila
 Screen(title: "Saved recipients", trailing: { Button("Add", style: .plain) { go Recipients() } }) { ... }
