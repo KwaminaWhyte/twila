@@ -640,6 +640,8 @@ fn a_long_screen_in_a_tab_stays_above_the_bar() {
         create(5, "Detail"),
         set(5, "depth", Prop::Num(2.0)),
         create(6, "Screen"),
+        create(7, "Text"),
+        insert(6, 0, 7),
         insert(5, 0, 6),
         insert(1, 1, 5),
     ]);
@@ -672,6 +674,16 @@ fn a_long_screen_in_a_tab_stays_above_the_bar() {
     l.compute(&mut Approx);
     let f = l.frame(5).unwrap();
     assert_eq!((f.y, f.height), (MODAL_TOP, 600.0 - MODAL_TOP));
+    // Its bar starts lower, clear of the card's corners, and its content
+    // with it; content that runs under the bar stays at the top.
+    assert_eq!(l.frame(7).unwrap().y, MODAL_TOP + 56.0 + CARD_BAR);
+    l.apply(&[set(6, "bar", Prop::Token("transparent".into()))]);
+    l.compute(&mut Approx);
+    assert_eq!(l.frame(7).unwrap().y, MODAL_TOP);
+    l.apply(&[Op::Unset {
+        id: 6,
+        name: "bar".into(),
+    }]);
     l.apply(&[set(5, "presentation", Prop::Token("sheet".into()))]);
     l.compute(&mut Approx);
     let f = l.frame(5).unwrap();

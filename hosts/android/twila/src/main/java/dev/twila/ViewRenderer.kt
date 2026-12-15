@@ -1196,6 +1196,10 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
             val visible = style != "hidden"
             val show = depth >= 2 && visible
             up.visibility = if (show) View.VISIBLE else View.GONE
+            // A card's bar starts lower (`twila-layout`'s CARD_BAR).
+            val down = if (shown == "modal" || shown == "sheet") 12f else 0f
+            up.translationY = dp(down).toFloat()
+            n.bars?.translationY = dp(down).toFloat()
             val icon = if (shown == "push") "arrow.left" else "xmark"
             ((up as? ImageView)?.drawable as? IconDrawable)?.let { if (it.name != icon) it.name = icon }
             up.contentDescription = if (shown == "push") "Back" else "Close"
@@ -1223,8 +1227,8 @@ class ViewRenderer(private val context: Context, private val host: FrameLayout) 
                     trail = maxOf(trail, w - lp.x + dp(8f))
                 }
             }
-            if (large) bar.setPadding(dp(16f), dp(52f), dp(16f), dp(8f))
-            else bar.setPadding(lead, dp(10f), trail, dp(8f))
+            if (large) bar.setPadding(dp(16f), dp(52f + down), dp(16f), dp(8f))
+            else bar.setPadding(lead, dp(10f + down), trail, dp(8f))
             // `search:` spans the screen under the title, as on iOS, not
             // indented past the up arrow and the bar's buttons.
             (bar as? ViewGroup)?.findViewWithTag<View>("search")?.let { f ->

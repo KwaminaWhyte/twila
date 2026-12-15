@@ -141,6 +141,9 @@ struct Node {
     /// A `Screen` on a tab's page, under a bar that floats over it
     /// (`set_tab_cover`): its content ends above the bar.
     under_bar: bool,
+    /// A `Screen` shown as a card (`.modal`, `.sheet`): its bar starts
+    /// `CARD_BAR` lower, clear of the rounded corners.
+    card: bool,
     /// A `List` with its rows in the tree (no native list, as headless):
     /// laid out as a phone's native list is, by the room it's given, not
     /// by its rows.
@@ -300,13 +303,15 @@ impl Layout {
         for id in screens {
             self.restyle(id);
         }
-        self.mark_under_bar();
+        self.mark_screens();
     }
 
     /// Which screens are on a tab's page: inside a tab, or pushed in one
-    /// (`Tabs(stacks: true)`), with no other screen between.
-    fn mark_under_bar(&mut self) {
-        if self.tab_cover == 0.0 && !self.nodes.values().any(|n| n.under_bar) {
+    /// (`Tabs(stacks: true)`), with no other screen between. And which are
+    /// shown as a card.
+    fn mark_screens(&mut self) {
+        let tells = |n: &Node| n.under_bar || n.card || n.props.contains_key("presentation");
+        if self.tab_cover == 0.0 && !self.nodes.values().any(tells) {
             return;
         }
         let by_t: HashMap<taffy::NodeId, NodeId> =
@@ -318,13 +323,16 @@ impl Layout {
             .map(|(id, _)| *id)
             .collect();
         for id in screens {
-            let mut under = false;
+            let (mut under, mut card) = (false, false);
             let mut at = self.nodes[&id].t;
             while let Some(up) = self.taffy.parent(at) {
                 at = up;
                 let Some(n) = by_t.get(&up).and_then(|i| self.nodes.get(i)) else {
                     continue;
                 };
+                if n.props.contains_key("depth") {
+                    card = matches!(token(&n.props, "presentation"), Some("modal" | "sheet"));
+                }
                 if n.tab || (n.props.contains_key("depth") && n.props.contains_key("tab")) {
                     under = true;
                     break;
@@ -334,9 +342,10 @@ impl Layout {
                 }
             }
             if let Some(n) = self.nodes.get_mut(&id)
-                && n.under_bar != under
+                && (n.under_bar, n.card) != (under, card)
             {
                 n.under_bar = under;
+                n.card = card;
                 self.restyle(id);
             }
         }
@@ -349,11 +358,13 @@ impl Layout {
         }
         let moved = |o: &Op| match o {
             Op::Insert { .. } => true,
-            Op::Set { name, .. } | Op::Unset { name, .. } => name == "tab" || name == "depth",
+            Op::Set { name, .. } | Op::Unset { name, .. } => {
+                matches!(name.as_str(), "tab" | "depth" | "presentation")
+            }
             _ => false,
         };
         if ops.iter().any(moved) {
-            self.mark_under_bar();
+            self.mark_screens();
         }
     }
 
@@ -400,6 +411,7 @@ impl Layout {
                         field,
                         sent: None,
                         under_bar: false,
+                        card: false,
                         rows: false,
                         filled: false,
                     },
@@ -556,6 +568,12 @@ impl Layout {
         if n.kind == "Screen" && n.under_bar && self.tab_cover > 0.0 {
             let pad = num(&n.props, "padding").unwrap_or(0.0);
             st.padding.bottom = length(pad + self.tab_cover);
+        }
+        if n.kind == "Screen" && n.card && !n.props.contains_key("padding") {
+            let room = bar_room(&n.props);
+            if room > 0.0 {
+                st.padding.top = length(room + CARD_BAR);
+            }
         }
         // A screen of the navigation stack fills the root, on top of the
         // ones under it (the runtime keeps them mounted; hosts show the top).
@@ -1303,11 +1321,46 @@ fn content(kind: &str, props: &BTreeMap<String, Prop>) -> Option<Content> {
     }
 }
 
+/// The room a `Screen` keeps for its bar: none when it has none, or the
+/// content runs under it.
+fn bar_room(props: &BTreeMap<String, Prop>) -> f32 {
+    let tall = props.contains_key("subtitle");
+    // `search:` puts a field under the title.
+    let search = if props.contains_key("search") {
+        SEARCH_BAR
+    } else {
+        0.0
+    };
+    // `bar:` says how much room the bar takes.
+    let top = match props.get("bar") {
+        Some(Prop::Token(t)) if t == "hidden" || t == "transparent" => 0.0,
+        Some(Prop::Token(t)) if t == "large" => {
+            if tall {
+                LARGE_BAR + 24.0
+            } else {
+                LARGE_BAR
+            }
+        }
+        _ => {
+            if tall {
+                72.0
+            } else {
+                56.0
+            }
+        }
+    };
+    top + search
+}
+
 /// How a kind of view lays out its children, with its props applied.
 /// How far below the top of the app a modal screen's card starts.
 pub const MODAL_TOP: f32 = 12.0;
 /// The share of the app's height a sheet screen covers.
 pub const SHEET_HEIGHT: f32 = 0.55;
+
+/// How much lower a card's bar starts than a whole screen's, which has the
+/// status bar above it.
+pub const CARD_BAR: f32 = 12.0;
 
 /// Height of the native tab bar under `Tabs`.
 pub const TAB_BAR: f32 = 56.0;
@@ -1455,32 +1508,7 @@ fn style(kind: &str, props: &BTreeMap<String, Prop>) -> Style {
         }
         // Native screens draw a toolbar with the title above the content.
         "Screen" => {
-            let tall = props.contains_key("subtitle");
-            // `search:` puts a field under the title.
-            let search = if props.contains_key("search") {
-                SEARCH_BAR
-            } else {
-                0.0
-            };
-            // `bar:` says how much room the bar takes.
-            let top = match props.get("bar") {
-                Some(Prop::Token(t)) if t == "hidden" || t == "transparent" => 0.0,
-                Some(Prop::Token(t)) if t == "large" => {
-                    if tall {
-                        LARGE_BAR + 24.0
-                    } else {
-                        LARGE_BAR
-                    }
-                }
-                _ => {
-                    if tall {
-                        72.0
-                    } else {
-                        56.0
-                    }
-                }
-            };
-            s.padding.top = length(top + search);
+            s.padding.top = length(bar_room(props));
         }
         // `toast("Saved")`: across the screen near the bottom, clear of a
         // tab bar, over what's there.

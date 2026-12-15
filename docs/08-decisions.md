@@ -562,4 +562,4 @@ Each record: **Context → Decision → Consequences.** Change a decision by add
   - **A segmented `Picker` there takes the title's place**, on every platform. It's how the system's apps switch between days, weeks and months, and needs no new syntax.
   - **The content runs under the bar, the status bar and the home indicator,** kept clear of them with insets. iOS 26's scroll edge effect fades it there; older ones get the fade the host drew.
   - **The status bar's words follow the color behind them,** as the content scrolls.
-- **Consequences:** The bar's height and the layout's room for it are unchanged. Android and the web preview keep their own bars.
+- **Consequences:** The bar's height is unchanged. In a modal or a sheet it starts 12 lower, on both phones, and the layout keeps that room: there's no status bar above it, so its buttons touched the card's edge. Android and the web preview keep their own bars.

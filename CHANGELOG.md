@@ -14,6 +14,7 @@ Every release of Twila, newest first. During the alpha a release may change the 
 
 - **A screen with `leading:` or `trailing:` buttons, or a `List` with `sections:`, no longer runs again after every change** in the app. In an app with a long list, typing anywhere lagged.
 - **A form taller than the phone scrolls on to the bottom edge on iOS** in a modal. It was cut off above the home indicator.
+- **The bar in a modal or a sheet no longer touches the card's top edge.** It sits as far from the top as from the sides, and on iOS 26 the card's corners are as round as the system's sheets. With `bar: .transparent`, what must clear the bar needs 12 more there.
 
 ## 0.1.0-alpha.6 (2026-12-13)
 

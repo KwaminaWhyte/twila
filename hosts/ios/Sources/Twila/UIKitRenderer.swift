@@ -2241,7 +2241,9 @@ final class UIKitRenderer {
                 p = nodes[a.parent]
             }
             // `depth` counts the screens on the stack: the first is 1.
-            (n.view as? ScreenView)?.leaves = depth < 2 ? .none : shown == "push" ? .back : .close
+            guard let screen = n.view as? ScreenView else { continue }
+            screen.leaves = depth < 2 ? .none : shown == "push" ? .back : .close
+            screen.card = shown == "modal" || shown == "sheet"
         }
     }
 
@@ -2673,7 +2675,11 @@ final class UIKitRenderer {
         let card = s.present == "modal" || s.present == "sheet"
         // Its own background, down past the home indicator.
         n.view.backgroundColor = s.present == "push" ? nil : Palette.bg
-        n.view.layer.cornerRadius = card ? 12 : 0
+        // Round the same center as the bar's buttons, as the system's are.
+        var corner: CGFloat = 12
+        if #available(iOS 26.0, *) { corner = 38 }
+        n.view.layer.cornerRadius = card ? corner : 0
+        n.view.layer.cornerCurve = .continuous
         n.view.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         n.view.clipsToBounds = card
         // A sheet shows the grabber that says it can be dragged.
@@ -2892,6 +2898,9 @@ final class ScreenView: UIView, UINavigationBarDelegate {
     /// mark when it was presented.
     var leaves = Leave.none { didSet { if leaves != oldValue { leading() } } }
     var back: () -> Void = {}
+    /// A modal or a sheet: its bar starts as far below the card's top as
+    /// its buttons are from the sides (`twila-layout`'s CARD_BAR).
+    var card = false { didSet { if card != oldValue { setNeedsLayout() } } }
     /// Its content went under the status bar, or out from under it.
     var scrolls: () -> Void = {}
     private var told: CGFloat = 0
@@ -3037,11 +3046,12 @@ final class ScreenView: UIView, UINavigationBarDelegate {
         let shown = barStyle != "hidden"
         let clear = barStyle == "transparent"
         bar.isHidden = !shown
-        bar.frame = CGRect(x: 0, y: 2, width: bounds.width, height: 50)
+        let down: CGFloat = card && shown ? 12 : 0
+        bar.frame = CGRect(x: 0, y: 2 + down, width: bounds.width, height: 50)
         if large, let s = scroll {
             if big.superview !== s { s.addSubview(big); s.addSubview(bigSub) }
-            big.frame = CGRect(x: 16, y: 52, width: bounds.width - 32, height: 42)
-            bigSub.frame = CGRect(x: 16, y: 96, width: bounds.width - 32, height: 22)
+            big.frame = CGRect(x: 16, y: 52 + down, width: bounds.width - 32, height: 42)
+            bigSub.frame = CGRect(x: 16, y: 96 + down, width: bounds.width - 32, height: 22)
         } else {
             big.removeFromSuperview()
             bigSub.removeFromSuperview()
@@ -3051,7 +3061,7 @@ final class ScreenView: UIView, UINavigationBarDelegate {
             // Where the layout left room for it (`twila-layout`'s Screen).
             let sub = subtitle != nil
             let y: CGFloat = !shown || clear ? 0 : large ? (sub ? 124 : 100) : (sub ? 66 : 50)
-            s.frame = CGRect(x: 8, y: y, width: bounds.width - 16, height: 48)
+            s.frame = CGRect(x: 8, y: y + (clear ? 0 : down), width: bounds.width - 16, height: 48)
             bottom = s.frame.maxY
         }
         strip.frame = CGRect(x: 0, y: -over, width: bounds.width, height: max(1, over))
