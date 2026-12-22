@@ -1,0 +1,8 @@
+// The app: the first screen.
+//   screens/swipe-deck.twl   the product cards: like, skip, and the end
+
+use "./screens/swipe-deck" { SwipeDeck }
+
+app Swipecards {
+  start SwipeDeck()
+}

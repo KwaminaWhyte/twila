@@ -1,0 +1,66 @@
+{
+  "task": "28-saved-preferences",
+  "title": "Preferences that survive a restart",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 59.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 35,
+    "total_cost_usd": 0.03355395,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 59079,
+    "result": "The `Preferences` screen is in place, reachable from a new \"Preferences\" button in Home's top bar. `twila check` and `twila fmt` pass and all 5 tests pass. I could not confirm that the choices survive a restart.\n\n**What I built**\n- **`app/screens/preferences.twl`**: `pub screen Preferences` (no parameters) with:\n  - a \"Units\" picker, Metric or Imperial, Metric to start\n  - a \"Sound\" switch, on to start\n  - under them, \"Distances in km\" / \"Distances in miles\" and \"Sound is on\" / \"Sound is off\"\n  - two tests: the starting state, and switching to Imperial and turning sound off.\n- **`app/app.twl`**: two `stored state` values on the app, `units: String = \"Metric\"` and `sound: Bool = true`. I put them on the app rather than the screen so any future screen can read them as `app.units` and `app.sound`.\n- **`app/screens/home.twl`**: a \"Preferences\" button in the top bar that opens the screen, with a test.\n\n**Choices I made**\n- **Segmented picker.** The headless host can't tap a picker's options by their text, so the tests couldn't choose \"Imperial\" with the default menu style. The segmented style shows both choices on screen, which suits two options and lets the test tap them.\n- **Units stored as text.** `\"Metric\"` and `\"Imperial\"` are stored as plain strings, which match the labels exactly.\n- **Kept the starter's list.** You asked me to add a screen, so the Home list and Detail screens are unchanged.\n\n**Not verified: restart persistence**\nI drove the app headless, set Imperial and sound off, stopped it, and relaunched. The picker came back on Metric and sound on. The headless host may not keep `stored state` between launches, or my setup may be wrong. I could not tell which, because the project has no visible storage file to inspect. The code uses the documented `stored state` form, but it is unproven here. To settle it, run `twila dev --ios --simulator` or `--android` and change a setting, quit, and reopen.",
+    "tokens_in": 1669287,
+    "tokens_out": 9655,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the preferences are saved on the phone",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila drive launch",
+    "twila drive tap Preferences",
+    "twila drive tap Imperial",
+    "twila drive tap Sound",
+    "twila drive state",
+    "twila drive tree",
+    "twila drive stop",
+    "twila drive launch",
+    "twila drive tap Preferences",
+    "twila drive tree",
+    "twila drive stop",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

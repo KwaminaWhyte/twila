@@ -1,0 +1,48 @@
+{
+  "task": "07-login-api",
+  "title": "Sign-in against an API",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 81.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 23,
+    "total_cost_usd": 0.027525969999999997,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 80892,
+    "result": "Sign-in is in place: `twila check` passes, `twila fmt` changed nothing, and `twila test` passes all four tests. The three leftover sample files are still in the folder, empty, because this session's shell can't delete files.\n\n**Please delete these three empty files** (they are the old to-do samples):\n- `app/screens/home.twl`\n- `app/screens/detail.twl`\n- `app/components/item-row.twl`\n\n**What's there now**\n- `app/screens/login.twl`: `Login`, with an \"Email\" field, a \"Password\" field (`secure: true`) and a \"Sign in\" button. The button is disabled until both fields have text. Tapping it posts `{\"email\", \"password\"}` as JSON to `https://api.example.com/login`.\n  - 200 with the name: opens `Account`.\n  - 401: shows \"Email or password is wrong\" and stays on the screen.\n  - Anything else, or no connection: shows \"Couldn't sign in. Try again.\"\n  - While waiting, the button reads \"Signing in\u2026\" and is disabled.\n- `app/screens/account.twl`: `Account`, with no parameters, showing \"Hi, {name}\".\n- `app/model.twl`: `LoginReply`, with `name` and `token`.\n- `app/app.twl`: `app Loginapi`, with `state userName` and `start Login()`.\n\n**Choices I made**\n- The name is kept on the app (`app.userName`), because `Account` takes no parameters.\n- The token is decoded but not stored. Nothing in the request asked for it to be kept.\n- Pressing return in the password field also signs in, when both fields are filled.\n- I added two entries to `mocks/login.json`: a 401 for `wrong@example.com` and a 500 for `broken@example.com`. The existing 200 for any other email is unchanged. Use these to try the error paths.\n\n**Tests** (in `login.twl`): right details reach \"Hi, Ama\"; wrong details show the message and stay; offline and a 500 both show \"Couldn't sign in. Try again.\"\n\n**Not checked:** I didn't run it on a phone or in the browser preview. The disabled button shows in the headless tree, but the \"Signing in\u2026\" label is not covered by a test.",
+    "tokens_in": 614742,
+    "tokens_out": 16885,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila run --headless"
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "task": "27-cached-prices",
+  "title": "Prices that still show offline",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 77.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 25,
+    "total_cost_usd": 0.028162339999999994,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 76910,
+    "result": "The Prices screen is in place and `twila check` and `twila test` both pass (2 tests). Two things need your attention.\n\n**Files you need to delete:** this session can only run `twila` commands, so I couldn't remove files. I replaced the to-do samples with comment-only placeholders. Please delete these:\n- `app/screens/home.twl`\n- `app/screens/detail.twl`\n- `app/components/item-row.twl`\n\n**What changed**\n- `app/screens/prices.twl` is the new `Prices` screen, with no parameters. It is now the app's start screen in `app/app.twl`.\n- `app/model.twl` now defines `Price { item, price }` in place of the to-do `Item`.\n- Prices are kept in `stored state`, so the last list shows at once on launch. A failed fetch leaves the saved list as it is.\n- The fetch runs on appear, on resume, and on pull to refresh. It calls `https://api.example.com/prices` directly, as you wrote it.\n- The line \"Offline: showing saved prices\" appears above the list while `device.online()` is false, and it hides when the connection returns.\n- Each row reads `\"{item}: {price.format(decimals: 2)}\"`, so 95 shows as \"95.00\". Prices of 1000 or more get a thousands separator, e.g. \"1,200.00\".\n\n**Choices I made that you didn't specify**\n- Empty-state text: \"No prices yet. Pull down to try again.\" and a spinner labelled \"Loading prices\". Change or remove them if you want something else.\n- Tests: I wrote two. One checks that prices load from `mocks/prices.json`. The other checks the offline line appears and then hides.\n\n**Not verified:** I wanted a test that saved prices survive a relaunch offline, but the test harness starts each `launch` with empty stored state, so that test failed. I removed it. The relaunch behaviour depends on `stored state` working on a real phone, and I haven't checked that.\n\nNo git commit was made, since you didn't ask for one.",
+    "tokens_in": 749554,
+    "tokens_out": 15715,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 2,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the last prices are kept on the phone",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

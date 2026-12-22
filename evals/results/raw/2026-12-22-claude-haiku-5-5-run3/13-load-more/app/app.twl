@@ -1,0 +1,15 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                the types
+//   api.twl                  calls to the blog's server
+//   screens/posts.twl        the blog's posts, a page at a time (opened from Home)
+//   screens/home.twl         the sample list, and adding to it
+//   screens/detail.twl       one sample item: done, or deleted
+//   components/item-row.twl  one sample item in the list
+
+use "./model" { Item }
+use "./screens/home" { Home }
+
+app Loadmore {
+  state items: List<Item> = []
+  start Home()
+}

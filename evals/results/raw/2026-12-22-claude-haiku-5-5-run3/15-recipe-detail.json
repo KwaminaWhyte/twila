@@ -1,0 +1,48 @@
+{
+  "task": "15-recipe-detail",
+  "title": "Recipe list that opens a detail screen",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 63.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 24,
+    "total_cost_usd": 0.02502294,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 63080,
+    "result": "The two screens are built, and `twila check` and `twila test` both pass (4 tests). `twila fmt` changed nothing.\n\n- **`Recipes`** (`app/screens/recipes.twl`) loads `GET https://api.example.com/recipes` and lists each recipe's title with \"45 min\". Tapping a row opens `RecipeDetail`.\n- **`RecipeDetail`** (`app/screens/recipe-detail.twl`) loads `GET \u2026/recipes/{id}`. It shows \"Loading recipe\u2026\" until the data arrives, then the title, an \"Ingredients\" heading, a \"Steps\" heading, and steps numbered \"1. Wash the rice\".\n- **Types** are in `app/model.twl`: `RecipeSummary` and `Recipe`. `app/app.twl` now starts on `Recipes`.\n\nChoices I made:\n- **`RecipeDetail` takes `recipeId: Int`.** You said it opens \"for that recipe\", so it needs the id to build its URL. The row passes the id, and the detail screen fetches `/recipes/{recipeId}`.\n- **Titles:** \"Recipes\" for the list and \"Recipe\" for the detail. You didn't give these.\n- **Errors:** if a request fails, the screen shows the error's message, so there is no invented wording.\n- **Row component:** `RecipeRow` lives in `recipes.twl` because only that screen uses it.\n- **Mock data:** the canned answer for recipe 1 has two ingredients and two steps, not one of each as in your example. I used the mock as it is and did not edit `mocks/`.\n\nOne thing needs your action. I can only run `twila` commands here, so I couldn't delete the starter samples. `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl` are now empty files. Delete them.",
+    "tokens_in": 595957,
+    "tokens_out": 13232,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila run --headless",
+    "twila fmt"
+  ]
+}

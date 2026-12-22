@@ -1,0 +1,93 @@
+// One product card at a time. Drag it right to like it, left to skip it,
+// let go short of 100 points to spring it back.
+
+// The card: it follows the finger, and reports the drag to the screen.
+component SwipeCard(name: String, dx: Float, onDrag: fn(Float), onRelease: fn(Float)) {
+  on drag(d) { onDrag(d.translation.x) }
+  on dragEnd(d) { onRelease(d.translation.x) }
+
+  view {
+    Column(gap: 8, padding: 24, width: 280, height: 360, align: .center, justify: .center, background: .surface, radius: 20, shadow: 6, offset: (dx, 0)) {
+      Text(name, style: .title)
+    }
+  }
+}
+
+pub screen SwipeDeck {
+  state cards: List<String> = ["Kente scarf", "Shea butter", "Cocoa powder"]
+  state index = 0
+  state dragX = 0.0
+  state message = ""
+
+  derived current: String? = cards.get(index)
+
+  view {
+    Screen(title: "Swipecards") {
+      Column(gap: 24, padding: 24, align: .center) {
+        if let name = current {
+          SwipeCard(name: name, dx: dragX, onDrag: { x in moveTo(x) }, onRelease: { x in release(x) })
+        } else {
+          Text("That's all for today", style: .title)
+        }
+        Text(message, style: .headline)
+      }
+    }
+  }
+
+  fn moveTo(x: Float) {
+    dragX = x
+  }
+
+  fn release(x: Float) {
+    if let name = current {
+      if x > 100 {
+        message = "Liked {name}"
+        advance()
+      } else if x < -100 {
+        message = "Skipped {name}"
+        advance()
+      } else {
+        animate(.spring) { dragX = 0.0 }
+      }
+    }
+  }
+
+  fn advance() {
+    index += 1
+    dragX = 0.0
+  }
+}
+
+test "liking a card past 100 points to the right shows the next one" {
+  let deck = launch(SwipeDeck())
+  deck.drag("Kente scarf", by: (150, 0))
+  deck.waitFor(text: "Liked Kente scarf")
+  deck.waitFor(text: "Shea butter")
+}
+
+test "skipping a card past 100 points to the left shows the next one" {
+  let deck = launch(SwipeDeck())
+  deck.drag("Kente scarf", by: (-150, 0))
+  deck.waitFor(text: "Skipped Kente scarf")
+  deck.waitFor(text: "Shea butter")
+}
+
+test "a short drag springs the card back and nothing happens" {
+  let deck = launch(SwipeDeck())
+  deck.drag("Kente scarf", by: (60, 0))
+  deck.drag("Kente scarf", by: (-100, 0))
+  expect(deck.sees("Kente scarf"))
+  expect(!deck.sees("Shea butter"))
+  expect(!deck.sees("Liked"))
+  expect(!deck.sees("Skipped"))
+}
+
+test "the cards come in order, then it says that's all for today" {
+  let deck = launch(SwipeDeck())
+  deck.drag("Kente scarf", by: (150, 0))
+  deck.drag("Shea butter", by: (-150, 0))
+  deck.waitFor(text: "Cocoa powder")
+  deck.drag("Cocoa powder", by: (150, 0))
+  deck.waitFor(text: "That's all for today")
+  deck.waitFor(text: "Liked Cocoa powder")
+}

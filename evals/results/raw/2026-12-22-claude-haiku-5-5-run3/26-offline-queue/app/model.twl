@@ -1,0 +1,5 @@
+/// One field report. `key` is sent as the Idempotency-Key header, so a repeat is recognised.
+pub type Report {
+  key: Id
+  text: String
+}

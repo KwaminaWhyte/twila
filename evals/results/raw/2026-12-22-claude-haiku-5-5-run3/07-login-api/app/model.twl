@@ -1,0 +1,5 @@
+// What the server answers when sign-in works.
+pub type LoginReply {
+  name: String
+  token: String
+}

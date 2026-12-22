@@ -1,0 +1,57 @@
+{
+  "task": "11-products-list",
+  "title": "Product list from an API, with loading and error states",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 71.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 27,
+    "total_cost_usd": 0.028676679999999996,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 70552,
+    "result": "The Products screen is in place. `twila check` passes and `twila test` passes 5 of 5, including 3 new tests for the screen.\n\n**What's there**\n- `app/screens/products.twl`: the `Products` screen. It shows \"Loading products\u2026\" with a spinner, then one row per product with its name and price to two decimals, \"No products yet\" for an empty list, and \"Couldn't load products\" with a \"Try again\" button on failure.\n- `app/api.twl`: `loadProducts()` makes the `GET https://api.example.com/products` call. The screen calls it, not `http` directly, as AGENTS.md asks.\n- `app/model.twl`: a new `Product` type (`id`, `name`, `price`). `Item` is unchanged.\n- `app/app.twl`: the app now starts on `Products()`.\n\n**Checked**\n- Loaded: the driven run showed \"Shea butter 45.00\", \"Kente scarf 120.00\", \"Cocoa powder 18.50\".\n- Empty list and server error: I checked these headless with scratch mocks, since the project's default mock always returns products. Both showed the right text.\n\n**Choices I made**\n- Prices use `format(decimals: 2)`, so 1,200 would show as \"1,200.00\". Tell me if you'd rather have no thousands separator.\n- Any failure, whether a server error, offline, or a bad response, shows the same error message.\n\n**Needs you**\n- I can't delete files in this session. The starter's `Home`, `Detail` and `ItemRow` files are still there and still compile. They're no longer reachable from the app. To remove them, delete `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`, then remove the `Item` type from `app/model.twl`, the `use \"./screens/home\"` line and the `state items` line from `app/app.twl`.\n- Delete the two scratch mocks I made: `.twila/scratch-empty.json` and `.twila/scratch-500.json`.\n\nI didn't commit anything, since this folder isn't a git repository.",
+    "tokens_in": 940930,
+    "tokens_out": 13745,
+    "denied": [
+      "Write",
+      "Write"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila run --headless app/app.twl --mocks .twila/scratch-empty.json",
+    "twila run --headless app/app.twl --mocks .twila/scratch-500.json",
+    "twila fmt",
+    "twila drive launch app/app.twl",
+    "twila drive wait Shea butter",
+    "twila drive tree",
+    "twila drive stop",
+    "twila check",
+    "twila test"
+  ]
+}

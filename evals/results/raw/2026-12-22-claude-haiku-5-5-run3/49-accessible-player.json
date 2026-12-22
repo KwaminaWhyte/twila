@@ -1,0 +1,52 @@
+{
+  "task": "49-accessible-player",
+  "title": "Make a music player work with a screen reader",
+  "category": "accessibility",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 49.2,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 25,
+    "total_cost_usd": 0.012579070000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 48608,
+    "result": "The Player screen now has the accessibility labels and roles you asked for, and it looks the same. `twila check` and `twila test` both pass, and `twila fmt` reports no changes.\n\nAll changes are in `app/screens/player.twl`:\n\n- **Icon buttons:** `IconButton` takes a new `label:` parameter, which it puts on its icon as the spoken text with role `.button`. The buttons say \"Previous track\", \"Play\" / \"Pause\" (switches with `playing`), and \"Next track\".\n- **Album art:** the image's `description:` is \"Album cover for Highlife Classics\".\n- **\"Now playing\":** role `.header`.\n- **Sound wave:** role `.decoration`, so screen readers skip it.\n\nI added one test block, \"the player's controls and art say what they are\", after the screen. It checks each spoken label, including the album art, and that tapping Play changes the button to \"Pause, button\".\n\nChecked: `twila run --headless` shows the roles, descriptions and labels on the right views. The test checks what the screen reader says, but I could not run VoiceOver or TalkBack here, so a quick check on a phone is still worth doing.\n\nChoice I made: I put the spoken text on the icon inside the component, not on the component itself, because the spoken text has to differ per button.",
+    "tokens_in": 415731,
+    "tokens_out": 8968,
+    "denied": [
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila run --headless",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

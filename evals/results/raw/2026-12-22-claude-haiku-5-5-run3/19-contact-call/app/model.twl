@@ -1,0 +1,5 @@
+/// A person in the contacts list.
+pub type Contact {
+  name: String
+  phone: String
+}

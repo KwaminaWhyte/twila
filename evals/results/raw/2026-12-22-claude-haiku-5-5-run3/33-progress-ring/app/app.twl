@@ -1,0 +1,8 @@
+// The app: one screen, the steps walked towards today's goal.
+//   screens/steps.twl  the ring, the count, and the add button
+
+use "./screens/steps" { Steps }
+
+app Progressring {
+  start Steps()
+}

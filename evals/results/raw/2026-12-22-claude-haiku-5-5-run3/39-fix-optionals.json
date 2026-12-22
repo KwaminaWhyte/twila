@@ -1,0 +1,53 @@
+{
+  "task": "39-fix-optionals",
+  "title": "Fix code that treats optionals as always there",
+  "category": "fix from compiler error",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 29.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 17,
+    "total_cost_usd": 0.00634133,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 29079,
+    "result": "`twila check` now passes, and `twila test` passes (4 of 4, including the 2 new tests). `twila fmt` changed nothing.\n\nThe two errors were both in `app/screens/greeting.twl`, where a value that can be `none` was used directly. I changed only those two lines:\n\n- **Line 16:** `{p.nickname.uppercase()}` is now `{p.nickname?.uppercase() ?? p.name}`. A person with a nickname shows it in capitals (\"Hi, AMA\"). A person without one shows their full name (\"Hi, Kofi Boateng\").\n- **Line 18:** `{people.first.name}` is now `{people.first?.name ?? \"\"}`. It shows \"First: Ama Mensah\" here.\n\nDecisions to check:\n- **Empty fallback:** `people.first` is `none` only when the list is empty, which this sample never is. I used `\"\"` as the fallback rather than inventing a message. If you want something shown for an empty list, tell me the wording.\n- **Tests:** I added two `test` blocks at the bottom of `greeting.twl`. One checks both greetings. The other checks the \"First:\" line.\n\nNothing else changed. The screen name, the \"Hello\" title and the data are the same as before.",
+    "tokens_in": 205389,
+    "tokens_out": 5040,
+    "denied": [
+      "Grep",
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila explain E0206",
+    "twila docs --help",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json"
+  ]
+}

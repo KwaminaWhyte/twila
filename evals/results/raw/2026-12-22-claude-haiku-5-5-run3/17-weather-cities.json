@@ -1,0 +1,57 @@
+{
+  "task": "17-weather-cities",
+  "title": "Weather for a picked city, with an error",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 107.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 31,
+    "total_cost_usd": 0.03666856,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 106835,
+    "result": "The Weather screen is done. `twila check` and `twila test` both pass (5 tests, 3 of them new), and `twila fmt` is clean.\n\n**What the screen does** (`app/screens/weather.twl`)\n- Three buttons, \"Accra\", \"Kumasi\" and \"Tamale\". Accra is picked first.\n- Picking a city calls `GET https://api.example.com/weather?city=\u2026` through `http.get` with `query:`. The answer decodes into a `Forecast` type.\n- Success shows \"Weather in Accra\", \"31\u00b0\" and \"Sunny\".\n- A failed request shows \"Couldn't get the weather for Tamale\", using the picked city. The mock's 404 for Tamale takes this path, and the test confirms it.\n- The app starts on `Weather()` (`app/app.twl`). `Forecast` is in `app/model.twl`.\n\n**Choices I made**\n- A late answer for a city you've already left is dropped. Without this, Tamale's failure was overwritten by Accra's slower first load.\n- The screen's title is \"Weather\". \"Weather in {city}\" is in the body, so the title doesn't change with the city.\n- The three tests are in the screen's file. They use the canned answers in `mocks/weather.json`.\n\n**Left over, and needs you**\n- I couldn't delete the to-do sample files (`home.twl`, `detail.twl`, `components/item-row.twl`), because this shell can only run `twila`. They still compile and their tests pass. Delete them, plus the `items` state and `Item` import in `app.twl`, when you're ready.\n- `app.twl` still imports `Home`. Removing that import breaks the sample's tests, so I kept it.\n\nI only ran the app headless. I haven't seen it in the browser preview or on a phone. This folder isn't a git repo, so I didn't commit anything.",
+    "tokens_in": 1175588,
+    "tokens_out": 21092,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 6,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0102",
+    "E0103"
+  ],
+  "first_errors": "error[E0103]: there's no type called `Item`\n\n    \u250c\u2500 app/app.twl:11:21\n    \u2502\n 11 \u2502   state items: List<Item> = []\n    \u2502                     ^^^^ `Item` is in ./model.twl, which this file doesn't use\n    \u2502\nhelp: add `use \"./model\" { Item }`\n    \u2502\n  9 \u2502 use \"./model\" { Item }\n    \u2502\n    = more: twila explain E0103\n\nerror[E0102]: there's nothing called `http` here\n\n    \u250c\u2500 app/screens/weather.twl:41:21\n    \u2502\n 41 \u2502     let res = await http.get(\"https://api.example.com/weather\", query: [\"city\": city]) catch e {\n    \u2502                     ^^^^ this module isn't imported\n    \u2502\nhelp: add `use http`\n    \u2502\n  1 \u2502 use http\n  2 \u2502\n    \u2502\n    = more: twila explain E0102\n\n\u2717 2 errors in 2 files (checked 6 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test app/screens/weather.twl",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila run --headless",
+    "twila test"
+  ]
+}

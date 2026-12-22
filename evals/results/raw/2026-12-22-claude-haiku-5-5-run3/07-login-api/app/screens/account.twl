@@ -1,0 +1,8 @@
+// The account, after a successful sign-in.
+pub screen Account {
+  view {
+    Screen(title: "Account") {
+      Text("Hi, {app.userName}", style: .title, padding: 16)
+    }
+  }
+}

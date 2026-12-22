@@ -1,0 +1,15 @@
+// The app: the state every screen shares, and the first screen.
+//   screens/main-tabs.twl    the bottom tab bar: Home, Search, Profile
+//   model.twl                the types
+//   screens/home.twl         the item list (not shown now; kept as a sample)
+//   screens/detail.twl       one item: done, or deleted
+//   components/item-row.twl  one item in the list
+
+use "./model" { Item }
+use "./screens/main-tabs" { MainTabs }
+use "./screens/home" { Home }
+
+app Tabbar {
+  state items: List<Item> = []
+  start MainTabs()
+}

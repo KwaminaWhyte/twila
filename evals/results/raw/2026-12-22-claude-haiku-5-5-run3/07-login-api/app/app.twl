@@ -1,0 +1,11 @@
+// The app: the name of the person who signed in, and the first screen.
+//   model.twl            the server's sign-in reply
+//   screens/login.twl    email and password, then sign in
+//   screens/account.twl  "Hi, {name}" after sign-in
+
+use "./screens/login" { Login }
+
+app Loginapi {
+  state userName = ""
+  start Login()
+}

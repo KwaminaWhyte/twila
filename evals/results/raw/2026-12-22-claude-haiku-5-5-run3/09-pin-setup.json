@@ -1,0 +1,53 @@
+{
+  "task": "09-pin-setup",
+  "title": "Create a PIN, kept securely",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 44.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 16,
+    "total_cost_usd": 0.02150526,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 44157,
+    "result": "`CreatePin` is in place, and `twila check` and `twila test` both pass (6 tests, including 4 new ones for the PIN screen).\n\n- **Screen:** `app/screens/create-pin.twl` has `pub screen CreatePin` with two hidden number fields, \"New PIN\" and \"Confirm PIN\", and a \"Set PIN\" button. The messages are \"PIN must be 4 digits\", \"PINs don't match\" and \"PIN set\", and they appear as text under the button.\n- **Validation:** the PIN must be exactly 4 characters, all of them 0\u20139. The length and digit check runs first, then the match check. Only when both pass is the PIN saved.\n- **Storage:** `app/app.twl` has `secure stored state pin: String? = none`, so the PIN goes to the Keychain on iOS or the Keystore on Android and survives restarts. The screen saves it as `app.pin`.\n- **Reaching it:** `Home` has a \"Set PIN\" button that opens `CreatePin`.\n\nChoices I made:\n- I kept the sample Home, Detail and item-row screens rather than deleting them, since you didn't ask for that. Say if you want them removed.\n- The screen title is \"Create PIN\". You didn't name one.\n- After a successful save the two fields keep their values.\n\nI couldn't check the persistence across restarts or the real Keychain/Keystore behaviour here. The tests run headless and don't cover it, so it's worth a quick run on a device with `twila dev`.",
+    "tokens_in": 559893,
+    "tokens_out": 9033,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the PIN is kept in the phone's secure storage",
+      "ok": true
+    }
+  ],
+  "grader_total": 4,
+  "grader_missing": [],
+  "grader_passed": 4,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

@@ -1,0 +1,52 @@
+use "../model" { Note }
+
+pub screen Notes {
+  stored state notes: List<Note> = []
+  state draft = ""
+
+  derived total = notes.count
+
+  view {
+    Screen(title: "Notes") {
+      Row(gap: 8, padding: 16) {
+        TextField("New note", text: $draft, grow: 1)
+        Button("Save", enabled: !draft.trim().isEmpty) { save() }
+      }
+      if notes.isEmpty {
+        Text("No notes yet", padding: 16)
+      } else {
+        Text(plural(total, one: "{total} note", other: "{total} notes"), padding: 16)
+        List($notes, swipeToDelete: true) { $n in
+          Text(n.text, padding: 12)
+        }
+      }
+    }
+  }
+
+  fn save() {
+    notes.insert(Note(text: draft.trim()), at: 0)
+    draft = ""
+  }
+}
+
+test "a saved note shows at the top and is counted" {
+  let list = launch(Notes())
+  list.waitFor(text: "No notes yet")
+  list.enter("Buy milk", into: "New note")
+  list.tap("Save")
+  list.waitFor(text: "1 note")
+  list.enter("Call Ama", into: "New note")
+  list.tap("Save")
+  list.waitFor(text: "2 notes")
+  expect(list.sees("Call Ama"))
+  expect(list.sees("Buy milk"))
+}
+
+test "swiping a note away deletes it" {
+  let list = launch(Notes())
+  list.enter("Buy milk", into: "New note")
+  list.tap("Save")
+  list.waitFor(text: "1 note")
+  list.swipe("Buy milk", action: "Delete")
+  list.waitFor(text: "No notes yet")
+}

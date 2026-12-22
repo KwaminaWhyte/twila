@@ -1,0 +1,65 @@
+pub screen CreatePin {
+  state newPin = ""
+  state confirmPin = ""
+  state message = ""
+
+  view {
+    Screen(title: "Create PIN") {
+      Column(gap: 12, padding: 16) {
+        TextField("New PIN", text: $newPin, keyboard: .number, secure: true)
+        TextField("Confirm PIN", text: $confirmPin, keyboard: .number, secure: true)
+        Button("Set PIN") { setPin() }
+        if message != "" {
+          Text(message)
+        }
+      }
+    }
+  }
+
+  fn setPin() {
+    let digits = "0123456789"
+    let allDigits = newPin.split("").all { digits.contains(it) }
+    if newPin.count != 4 || !allDigits {
+      message = "PIN must be 4 digits"
+      return
+    }
+    if newPin != confirmPin {
+      message = "PINs don't match"
+      return
+    }
+    app.pin = newPin
+    message = "PIN set"
+  }
+}
+
+test "a PIN that isn't 4 digits is refused" {
+  let pins = launch(CreatePin())
+  pins.enter("123", into: "New PIN")
+  pins.enter("123", into: "Confirm PIN")
+  pins.tap("Set PIN")
+  expect(pins.sees("PIN must be 4 digits"))
+}
+
+test "a PIN with a letter in it is refused" {
+  let pins = launch(CreatePin())
+  pins.enter("12a4", into: "New PIN")
+  pins.enter("12a4", into: "Confirm PIN")
+  pins.tap("Set PIN")
+  expect(pins.sees("PIN must be 4 digits"))
+}
+
+test "two different PINs are refused" {
+  let pins = launch(CreatePin())
+  pins.enter("1234", into: "New PIN")
+  pins.enter("1235", into: "Confirm PIN")
+  pins.tap("Set PIN")
+  expect(pins.sees("PINs don't match"))
+}
+
+test "a matching 4-digit PIN is set" {
+  let pins = launch(CreatePin())
+  pins.enter("1234", into: "New PIN")
+  pins.enter("1234", into: "Confirm PIN")
+  pins.tap("Set PIN")
+  expect(pins.sees("PIN set"))
+}

@@ -1,0 +1,51 @@
+{
+  "task": "12-people-search",
+  "title": "People directory with search",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 99.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 30,
+    "total_cost_usd": 0.03432164000000001,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 98789,
+    "result": "The `People` screen is in place and both checks pass: `twila check` is clean and `twila test` passes 3 of 3.\n\n**What's there**\n- `app/screens/people.twl`: the `People` screen. It loads `GET https://api.example.com/people` when it appears and lists each name with the team under it. A \"Search people\" field above the list filters by name, ignoring case. When nothing matches, it shows \"No one matches\".\n- `app/model.twl`: a `Person` type (`id: Int`, `name`, `team`).\n- `app/app.twl`: now starts on `People()`.\n- Three tests in `people.twl`: teams show under names, search ignores case, and a no-match search shows \"No one matches\". They use the canned answer in `mocks/people.json`, which I left as it was.\n- `twila run --headless` renders all four people with their teams.\n\n**Choices I made where you didn't say**\n- Screen title is \"People\".\n- The search trims spaces at the ends of the query, so \" kofi\" still matches.\n- While loading, a spinner shows. If the request or decoding fails, the screen shows \"Couldn't load people.\" That wording is mine.\n\n**Needs you**\n- I couldn't delete files, because this shell only runs `twila` commands. The starter's `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl` are now one-line comments that say to delete them. Please delete those three files. I also removed the sample `Item` type from `model.twl` and the sample `items` state from the app.\n- The starter's `Home` screen already failed its own tests before I touched it (`app.items.count { !it.done }` gave \"didn't type-check\" at runtime). That's one more reason it's better gone than fixed.\n\nI didn't run the app on a phone or in the browser, so the live network call is untested. The tests cover the screen against the canned answer. There's no git repository here, so nothing was committed.",
+    "tokens_in": 1078476,
+    "tokens_out": 19271,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless --mocks mocks/people.json"
+  ]
+}

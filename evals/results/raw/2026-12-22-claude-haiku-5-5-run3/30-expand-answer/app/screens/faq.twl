@@ -1,0 +1,25 @@
+// The FAQ: one question, and its answer shown or hidden.
+
+pub screen Faq {
+  state open = false
+
+  view {
+    Screen(title: "FAQ") {
+      Column(gap: 12, padding: 16) {
+        Text("How do refunds work?", style: .headline)
+        Button(if open { "Hide answer" } else { "Show answer" }) {
+          animate(.smooth) { open = !open }
+        }
+        Text("Refunds reach your account within 3 days.", opacity: if open { 1.0 } else { 0.0 }, offset: (0.0, if open { 0.0 } else { -8.0 }))
+      }
+    }
+  }
+}
+
+test "the answer shows, then hides again" {
+  let faq = launch(Faq())
+  faq.tap("Show answer")
+  faq.waitFor(text: "Hide answer")
+  faq.tap("Hide answer")
+  faq.waitFor(text: "Show answer")
+}

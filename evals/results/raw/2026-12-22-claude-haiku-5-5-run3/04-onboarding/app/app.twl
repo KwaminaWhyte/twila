@@ -1,0 +1,9 @@
+// The app: three onboarding pages, then Home.
+//   screens/onboarding.twl   the three pages
+//   screens/home.twl         the screen after onboarding
+
+use "./screens/onboarding" { Onboarding }
+
+app OnboardingApp {
+  start Onboarding()
+}

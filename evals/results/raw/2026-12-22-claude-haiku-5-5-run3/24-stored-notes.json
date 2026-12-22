@@ -1,0 +1,58 @@
+{
+  "task": "24-stored-notes",
+  "title": "Notes kept on the phone",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 68.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 32,
+    "total_cost_usd": 0.015598139999999998,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 68234,
+    "result": "The Notes screen is built. `twila check` passes and `twila test` passes (2 tests), and `twila fmt` made no changes.\n\n**What's in place**\n- `app/screens/notes.twl`: `Notes` with a \"New note\" field and a \"Save\" button. Saving adds the note at the top of the list and clears the field. The count reads \"1 note\" / \"2 notes\", or \"No notes yet\" when empty. Swiping a note left deletes it.\n- The notes are a `stored state` list on `Notes`, so they're saved on the phone and no server is involved. I haven't checked a close-and-reopen on a device, so that part rests on the reference's description of `stored state`.\n- `app/model.twl`: the `Item` type is replaced by `Note` (`id`, `text`).\n- `app/app.twl`: now `app Storednotes { start Notes() }`.\n- Two tests live in `notes.twl`: adding a note shows it at the top and counts it, and swiping a note away deletes it.\n\n**Choices I made**\n- \"Save\" is disabled while the field is empty or only spaces, and saved text is trimmed.\n- The swipe test uses the action label \"Delete\". It passes, so that is the label the swipe shows.\n\n**Clean-up I could not finish**\nThis session only lets me run `twila` commands, so I couldn't delete files. Please delete these by hand:\n- `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`. I emptied them so nothing refers to the old `Item` sample. Keeping them empty is harmless, but they should go.\n- `twila-ref/` in the project folder. I created it with `twila docs --llm --out` so I could search the reference. It holds `llms.txt` and `llms-full.txt` and isn't part of the app.",
+    "tokens_in": 369273,
+    "tokens_out": 13029,
+    "denied": [
+      "Read",
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 2,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "notes are kept on the phone between launches",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs --llm --out $TMP/twila-eval-24-stored-notes-_38jvzk7/stor",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless"
+  ]
+}

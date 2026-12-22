@@ -1,0 +1,49 @@
+{
+  "task": "08-address-form",
+  "title": "Delivery address form",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 51.1,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 21,
+    "total_cost_usd": 0.023221820000000004,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 50600,
+    "result": "The address form is built and `twila check`, `twila fmt` and `twila test` all pass (3 tests).\n\n**What's there**\n\n- `app/screens/address-form.twl` holds `AddressForm`, which takes no parameters. It has the \"Full name\" field, the \"Phone\" field with the phone keyboard, the \"City\" picker (Accra, Kumasi, Tamale, Cape Coast, Accra selected) and the \"Save address\" button.\n- On save, an empty name (after trimming) shows \"Enter your full name\" under its field. A phone that isn't exactly 10 digits shows \"Enter a 10-digit phone number\" under its field.\n- When both pass, the field messages clear and the line \"Deliver to Ama Mensah, Kumasi, 0244123456\" appears under the button, in place of the messages. If either check fails, that line stays hidden.\n- Three tests cover both messages together, a phone with letters or the wrong length, and the summary line.\n\n**Choices I made**\n\n- I renamed the app to `DeliveryApp` so it doesn't look like the `AddressForm` screen. The screen is the start screen.\n- The screen title is \"Delivery address\". You didn't give one.\n- The phone is trimmed before the check, so spaces around 10 digits are accepted. Spaces inside the number are rejected.\n- The error messages stay up until the next save. They don't clear as you type.\n- The city choice isn't covered by a test, because I couldn't drive the picker from the tests. The summary test only checks the default, Accra.\n\n**Needs your action**\n\nI can't delete files from this shell, so I emptied the starter's sample files instead: `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl` and `app/model.twl`. Please delete those four files. The project still checks and tests cleanly with them empty.",
+    "tokens_in": 693387,
+    "tokens_out": 9585,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test",
+    "twila run --headless app/app.twl"
+  ]
+}

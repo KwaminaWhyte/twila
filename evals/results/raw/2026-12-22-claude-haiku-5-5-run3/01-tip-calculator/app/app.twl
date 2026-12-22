@@ -1,0 +1,15 @@
+// The app: the state every screen shares, and the first screen.
+//   screens/tip-calculator.twl  the bill, the tip buttons, and the tip and total
+//   model.twl                   the types (the starter's Item)
+//   screens/home.twl            the starter's list, not used by the app now
+//   screens/detail.twl          the starter's one item, not used by the app now
+//   components/item-row.twl    the starter's row, not used by the app now
+
+use "./model" { Item }
+use "./screens/tip-calculator" { TipCalculator }
+use "./screens/home" { Home }   // the starter's list: not the start, but its tests run with the app
+
+app Tipcalculator {
+  state items: List<Item> = []
+  start TipCalculator()
+}

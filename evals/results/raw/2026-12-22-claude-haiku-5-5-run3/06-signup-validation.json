@@ -1,0 +1,47 @@
+{
+  "task": "06-signup-validation",
+  "title": "Sign-up form with validation",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 82.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 21,
+    "total_cost_usd": 0.02881308,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 82147,
+    "result": "The sign-up app is built. `twila check` passes, `twila test` passes 6 of 6, and `twila fmt` made no changes.\n\n**Files**\n- `app/app.twl`: the app, starting on `SignUp()`.\n- `app/screens/sign-up.twl`: the `SignUp` screen with the Name, Email (email keyboard) and Password (hidden) fields, the \"Create account\" button, and the three checks.\n- `app/screens/welcome.twl`: the `Welcome` screen, showing \"Welcome, {name}!\".\n\n**Choices I made**\n- **Name passed through app state.** Welcome takes no parameters, as you asked. `SignUp` stores the trimmed name in `app.userName` and then opens `Welcome`.\n- **Messages.** They appear under each field only after the first tap, and then update as the user types, so a fixed field clears its message.\n- **Email rule.** It must contain exactly one `@`, with a dot after it. `ama.example.com` and `ama@example` both fail.\n- **Name rule.** Whitespace-only names count as empty.\n- **Password rule.** Length is counted in characters.\n- **Titles.** The screen titles \"Sign up\" and \"Welcome\" are my additions; you didn't specify them.\n- **Tests.** Tests cover no messages before the first tap, all three messages on an empty tap, the bad-email and short-password case, the email rule, a message clearing once fixed, and the happy path to \"Welcome, Ama!\". The happy-path test is in `welcome.twl`, which imports `SignUp` back, so the two files import each other.\n\n**Needs your action**\nMy shell here only runs `twila` commands, so I couldn't delete files. I emptied the four starter samples: `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl` and `app/model.twl`. Please delete those four files, as AGENTS.md asks.",
+    "tokens_in": 757424,
+    "tokens_out": 16663,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless app/app.twl"
+  ]
+}

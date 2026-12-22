@@ -1,0 +1,84 @@
+use http
+use "../model" { Report }
+use "../api" { sendReport }
+
+// Field reports. A report is kept in `outbox` until the phone has handed it on
+// (sent, or queued for when the phone is back online), so closing the app mid-send loses nothing.
+pub screen Reports {
+  state draft = ""
+  stored state outbox: List<Report> = []
+
+  view {
+    Screen(title: "Reports") {
+      Column(gap: 12, padding: 16) {
+        TextArea("What happened?", text: $draft)
+        Button("Send", enabled: !draft.trim().isEmpty) { await send() }
+        Text(waitingText())
+      }
+    }
+  }
+
+  on appear { await flush() }
+  on resume { await flush() }
+
+  fn waitingText() -> String {
+    let n = http.queued() + outbox.count
+    if n == 0 { "All sent" } else { "{n} waiting to send" }
+  }
+
+  fn send() async {
+    let text = draft.trim()
+    draft = ""
+    outbox.append(Report(key: Id.new(), text: text))
+    await flush()
+  }
+
+  // Tries to hand one report on. False when it couldn't reach the server, so the rest wait too.
+  fn deliver(report: Report) async -> Bool {
+    await sendReport(report) catch e {
+      // The server turned it down for good: drop it rather than retry forever.
+      if e.status >= 400 && e.status < 500 && e.status != 408 && e.status != 429 {
+        log("report refused: {e.status}")
+        return true
+      }
+      return false
+    }
+    return true
+  }
+
+  fn flush() async {
+    let waiting = outbox
+    for r in waiting {
+      let done = await deliver(r)
+      if !done { break }
+      outbox.removeWhere { it.key == r.key }
+    }
+  }
+}
+
+test "a report goes out and the field clears" {
+  let shop = launch(Reports())
+  shop.enter("Pump at the north well is leaking", into: "What happened?")
+  shop.tap("Send")
+  shop.waitFor(text: "All sent")
+  expect(!shop.sees("Pump at the north well is leaking"))
+}
+
+test "offline, a report waits and goes once the phone is back online" {
+  let shop = launch(Reports(), offline: true)
+  shop.enter("Gate 3 is jammed", into: "What happened?")
+  shop.tap("Send")
+  shop.waitFor(text: "1 waiting to send")
+  expect(!shop.sees("Gate 3 is jammed"))
+  shop.goOnline()
+  shop.waitFor(text: "All sent")
+}
+
+test "each report not yet sent is counted" {
+  let shop = launch(Reports(), offline: true)
+  shop.enter("Gate 3 is jammed", into: "What happened?")
+  shop.tap("Send")
+  shop.enter("The road to the depot washed out", into: "What happened?")
+  shop.tap("Send")
+  shop.waitFor(text: "2 waiting to send")
+}

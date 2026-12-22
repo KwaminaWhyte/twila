@@ -1,0 +1,56 @@
+{
+  "task": "01-tip-calculator",
+  "title": "Tip calculator",
+  "category": "new screen",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 115.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 34,
+    "total_cost_usd": 0.04337931,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 114811,
+    "result": "`TipCalculator` is now the first screen. `twila check` passes, `twila test` passes 8 of 8, and `twila fmt` changed nothing.\n\n**What I built**\n\n- `app/screens/tip-calculator.twl` holds the `TipCalculator` screen, with a bill field (placeholder \"Bill amount\", decimal keyboard), the three tip buttons \"10%\", \"15%\" and \"20%\", and the tip and total lines. 15% is selected on open.\n- `app/app.twl` now starts on `TipCalculator()`.\n- Six tests sit at the bottom of the screen file: the default state, 100 at 15%, 20%, 10%, rounding to cents (12.5 at 10% gives 1.25 and 13.75), and non-numeric input.\n\n**Choices I made**\n\n- **Picked tip:** the selected button uses the standard style and the others use plain. The reference lists only `.standard`, `.plain` and `.destructive`, so I didn't invent a style.\n- **Money:** amounts are computed in whole cents and shown with two decimals and no thousands separator, so 1000 shows as \"1000.00\".\n- **Rounding:** the tip is rounded to the nearest cent.\n- **Invalid input:** the message also shows for negative amounts, values above a billion, and \"nan\", not just empty or non-numeric text.\n\n**Left for you to delete**\n\nThis session's shell only runs `twila` commands, so I couldn't delete the starter's sample files. They still compile and their tests pass, but the app no longer uses them:\n\n- `app/screens/home.twl`\n- `app/screens/detail.twl`\n- `app/components/item-row.twl`\n- `app/model.twl`, plus the `state items` line in `app/app.twl`\n\nWhen you delete them, also remove the `use \"./screens/home\" { Home }` line in `app/app.twl`. I added it so the sample tests keep running, and it isn't needed once those files are gone.",
+    "tokens_in": 1793264,
+    "tokens_out": 21722,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 8,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 7,
+  "failed_before_pass": 2,
+  "first_codes": [
+    "E0102"
+  ],
+  "first_errors": "error[E0102]: there's nothing called `float` here\n\n    \u250c\u2500 app/screens/tip-calculator.twl:42:17\n    \u2502\n 42 \u2502     let value = float.parse(typed) catch { return none }\n    \u2502                 ^^^^^ Twila says this another way\n    \u2502\n    = `Int.parse(text) catch { 0 }` reads a number from text; `x.round()` makes a `Float` whole\n    = more: twila explain E0102\n\n\u2717 1 error in 1 file (checked 6 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test --filter adding",
+    "twila test --filter adding",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila run --headless"
+  ]
+}

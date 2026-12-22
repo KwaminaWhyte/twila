@@ -1,0 +1,10 @@
+// Calls to the blog's server. Screens call these functions, not `http` directly.
+
+use http
+use "./model" { PostPage }
+
+/// One page of posts, numbered from 1.
+pub fn fetchPosts(page: Int) async -> PostPage ! HttpError {
+  let res = try await http.get("https://api.example.com/posts", query: ["page": "{page}"])
+  try res.json<PostPage>()
+}

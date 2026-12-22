@@ -1,0 +1,83 @@
+use "../spend" { Expense, thisMonth }
+
+pub screen Spending {
+  state category = "All"
+  state biggestFirst = false
+
+  derived filtered: List<Expense> = thisMonth.filter { category == "All" || it.category == category }
+  derived shown: List<Expense> = if biggestFirst { filtered.sorted(by: .amount).reversed() } else { filtered }
+  derived total: Float = shown.sum(.amount)
+
+  view {
+    Screen(title: "Spending") {
+      Row(gap: 8, padding: 16) {
+        Button("All") { category = "All" }
+        Button("Food") { category = "Food" }
+        Button("Transport") { category = "Transport" }
+      }
+      Text("Total: {total.format(decimals: 2)}", padding: 12)
+      Toggle("Biggest first", on: $biggestFirst)
+      List(shown) { e in
+        Row(padding: 12) {
+          Text(e.title, grow: 1)
+          Text(e.amount.format(decimals: 2))
+        }
+      }
+    }
+  }
+}
+
+test "all expenses show, in their original order, with the total" {
+  let spending = launch(Spending())
+  expect(spending.sees("Total: 139.50"))
+  let lines = spending.spoken()
+  let lunch = lines.indexOf("Lunch") ?? 99
+  let trotro = lines.indexOf("Trotro") ?? 99
+  expect(lunch < trotro)
+  expect(lines.contains("Data bundle"))
+}
+
+test "food filter shows only food and totals it" {
+  let spending = launch(Spending())
+  spending.tap("Food")
+  expect(spending.sees("Total: 85.00"))
+  let lines = spending.spoken()
+  expect(lines.contains("Lunch"))
+  expect(lines.contains("Groceries"))
+  expect(!lines.contains("Trotro"))
+  expect(!lines.contains("Data bundle"))
+}
+
+test "transport filter shows only transport and totals it" {
+  let spending = launch(Spending())
+  spending.tap("Transport")
+  expect(spending.sees("Total: 34.50"))
+  let lines = spending.spoken()
+  expect(lines.contains("Taxi"))
+  expect(lines.contains("Trotro"))
+  expect(!lines.contains("Lunch"))
+}
+
+test "biggest first sorts what is showing, largest at the top" {
+  let spending = launch(Spending())
+  spending.tap("Biggest first")
+  let lines = spending.spoken()
+  let groceries = lines.indexOf("Groceries") ?? 99
+  let taxi = lines.indexOf("Taxi") ?? 99
+  let lunch = lines.indexOf("Lunch") ?? 99
+  let trotro = lines.indexOf("Trotro") ?? 99
+  expect(groceries < taxi)
+  expect(taxi < lunch)
+  expect(lunch < trotro)
+}
+
+test "biggest first sorts only the filtered expenses" {
+  let spending = launch(Spending())
+  spending.tap("Transport")
+  spending.tap("Biggest first")
+  let lines = spending.spoken()
+  let taxi = lines.indexOf("Taxi") ?? 99
+  let trotro = lines.indexOf("Trotro") ?? 99
+  expect(taxi < trotro)
+  expect(!lines.contains("Groceries"))
+}

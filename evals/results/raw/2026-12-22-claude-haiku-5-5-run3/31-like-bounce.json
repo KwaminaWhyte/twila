@@ -1,0 +1,61 @@
+{
+  "task": "31-like-bounce",
+  "title": "A like button that bounces",
+  "category": "animation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 91.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 32,
+    "total_cost_usd": 0.033135269999999994,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 90507,
+    "result": "The `PhotoPost` screen is in place and is now the app's start screen. `twila check` and `twila test` both pass (3 tests), and `twila fmt` reports no changes.\n\n**What's on screen:** the dog photo from picsum (`description: \"A dog in a blanket\"`), \"12 likes\" under it, and a heart icon next to a \"Like\" button. Tapping \"Like\" makes the count 13, the button read \"Unlike\", and the heart fill in and pop to 1.4\u00d7 with a spring, then settle back to 1.0 after 0.15 s. Tapping \"Unlike\" takes the like back and returns the count to 12.\n\n**Files:**\n- `app/screens/photo-post.twl` (new): `pub screen PhotoPost`, with its state on the screen (`liked`, `likes`, `pulse`) and one test: like, check 13, unlike, check 12.\n- `app/app.twl`: `start PhotoPost()`.\n\n**Choices I made:**\n- **Heart and button are separate.** `Button` takes only a label, so the heart is an `Icon(\"heart\")` beside the \"Like\" button. The heart is not itself tappable.\n- **Screen title:** \"Photo post\". You didn't give one, so I picked it.\n- **Pluralisation:** the count uses `plural`, so 1 reads \"1 like\".\n- **Starter files:** the to-do screens (`home.twl`, `detail.twl`), `item-row.twl` and `model.twl` are still in `app/`. This shell can only run `twila` commands, so I couldn't delete them. They still check and their tests pass. If you don't want them, delete them yourself.\n- **One edit to `home.twl`:** the first test run failed in `Home`, which is no longer the start screen. I traced it: `app.twl` must keep `use \"./screens/home\" { Home }` for those tests to pass. I restored that import, and the `Home` code ends up unchanged.\n\nI didn't run the app on a simulator or in the browser, so the spring look is untested; the headless tree shows the expected layout.",
+    "tokens_in": 1064221,
+    "tokens_out": 17365,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the heart's bounce is animated",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 9,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test",
+    "twila run --headless"
+  ]
+}

@@ -65,9 +65,9 @@ Each task folder has `task.json` (title, category, the names the grader needs, e
 |---|---|---|
 | Twila | `twila check`, the grader's driver tests, source checks | the wrapped `twila` |
 | React Native (Expo) | `npx tsc --noEmit` (compiles), `npx expo lint` (recorded, not scored) | the wrapped `npx`, checking with `tsc` |
-| Flutter | `flutter analyze` | the wrapped `flutter`, checking with `flutter analyze` |
+| Flutter | `flutter analyze`, errors only (hints, warnings and deprecations compile) | the wrapped `flutter`, checking the same way |
 
-Behaviour isn't graded for React Native or Flutter yet: writing Detox or `flutter_test` graders for 50 tasks is real work, and compiles-or-not is the cheap half. The 12 tasks that start from Twila code (37-47 and 49, the fix, add-a-feature, translation and player tasks) are Twila-only (`frameworks` in `task.json`) and are skipped elsewhere until they get starters in those languages. Neither toolchain is installed on the machine that made the first results, so those runs haven't been done.
+Behaviour isn't graded for React Native or Flutter yet: writing Detox or `flutter_test` graders for 50 tasks is real work, and compiles-or-not is the cheap half. The 12 tasks that start from Twila code (37-47 and 49, the fix, add-a-feature, translation and player tasks) are Twila-only (`frameworks` in `task.json`) and are skipped elsewhere until they get starters in those languages. Both ran for the first time on 22 Dec 2026, 38 tasks each (`results/2026-12-22-rn-*`, `results/2026-12-22-flutter-*`). Their "fully done" only says the code compiles, so don't set it beside Twila's.
 
 ## Adding a task
 

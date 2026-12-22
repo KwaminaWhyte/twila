@@ -1,0 +1,45 @@
+use "./favourites" { Favourites }
+
+// One product in the list: tapping it marks it as a favourite, or unmarks it.
+component ProductRow(name: String, favourite: Bool, onTap: fn()) {
+  view {
+    Row(gap: 12, padding: 16) {
+      Text(name, grow: 1)
+      if favourite {
+        Icon("heart.fill")
+      }
+    }
+  }
+
+  on tap { onTap() }
+}
+
+pub screen Catalog {
+  derived favouriteCount = app.favourites.count
+
+  view {
+    Screen(title: "Catalog") {
+      Column(padding: 16) {
+        Button("Favourites ({favouriteCount})") { go Favourites() }
+      }
+      List(app.products) { p in
+        ProductRow(name: p.name, favourite: app.favourites.contains(p.id), onTap: { app.toggleFavourite(p.id) })
+      }
+    }
+  }
+}
+
+test "tapping a product marks it as a favourite, and tapping again unmarks it" {
+  let shop = launch(Catalog())
+  shop.tap("Shea butter")
+  shop.waitFor(text: "Favourites (1)")
+  shop.tap("Shea butter")
+  shop.waitFor(text: "Favourites (0)")
+}
+
+test "the favourites button counts what is marked" {
+  let shop = launch(Catalog())
+  shop.tap("Kente scarf")
+  shop.tap("Moringa tea")
+  shop.waitFor(text: "Favourites (2)")
+}

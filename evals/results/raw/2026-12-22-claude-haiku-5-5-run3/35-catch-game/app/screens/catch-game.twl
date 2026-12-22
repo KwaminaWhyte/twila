@@ -1,0 +1,86 @@
+use "../model" { Fruit }
+use "./game-over" { GameOver }
+
+// Fruit falls at this many points a second: a bit faster as time goes on.
+fn fallSpeed(seconds: Float) -> Float {
+  (120.0 + seconds * 6.0).min(400.0)
+}
+
+// Seconds between new fruit: shorter as time goes on, never under half a second.
+fn spawnEvery(seconds: Float) -> Float {
+  (1.2 - seconds * 0.02).max(0.5)
+}
+
+// A fruit is caught when it reaches the top of the basket, which sits at y 600,
+// and its centre is within reach of the basket's middle.
+fn isCaught(f: Fruit, basketX: Float) -> Bool {
+  f.y >= 586.0 && f.y <= 640.0 && (f.x - basketX).abs() < 50.0
+}
+
+pub game CatchGame {
+  canvas(width: 360, height: 640, fit: .contain)
+  state basketX = 180.0
+  state fruits: List<Fruit> = []
+  state score = 0
+  state missed = 0
+  state elapsed = 0.0
+  state spawnTimer = 0.0
+
+  on tick(dt) {
+    elapsed += dt
+    if let t = input.touches.first {
+      basketX = t.position.x.clamp(45.0..315.0)
+    }
+
+    spawnTimer += dt
+    if spawnTimer >= spawnEvery(elapsed) {
+      spawnTimer = 0.0
+      let colours = [
+        Color.rgb(red: 230, green: 70, blue: 60),
+        Color.rgb(red: 250, green: 190, blue: 40),
+        Color.rgb(red: 120, green: 200, blue: 70),
+        Color.rgb(red: 160, green: 90, blue: 220),
+      ]
+      fruits.append(Fruit(x: random(20.0..340.0), y: -14.0, color: colours[random(0..<4)]))
+    }
+
+    let speed = fallSpeed(elapsed)
+    fruits = fruits.map { it.with(y: it.y + speed * dt) }
+
+    score += fruits.count { isCaught(it, basketX: basketX) }
+    missed += fruits.count { it.y > 640.0 }
+    fruits.removeWhere { it.y > 640.0 || isCaught(it, basketX: basketX) }
+
+    if missed >= 3 {
+      replace GameOver(score: score)
+    }
+  }
+
+  view {
+    Text("Score: {score}", at: (16, 32))
+    Text("Missed: {missed} of 3", at: (16, 56))
+    draw Shape.rect(width: 90, height: 14, at: (basketX - 45, 600), color: Color.rgb(red: 60, green: 60, blue: 80))
+    for f in fruits {
+      draw Shape.circle(radius: 14, at: (f.x, f.y), color: f.color)
+    }
+  }
+}
+
+test "the game starts at score 0 with nothing missed" {
+  let play = launch(CatchGame())
+  play.waitFor(text: "Score: 0")
+  expect(play.sees("Missed: 0 of 3"))
+}
+
+test "fruit falls faster as time goes on" {
+  expect(fallSpeed(0.0) == 120.0)
+  expect(fallSpeed(30.0) > fallSpeed(0.0))
+  expect(fallSpeed(1000.0) == 400.0)
+}
+
+test "fruit is caught only when it reaches the basket" {
+  let red = Color.rgb(red: 230, green: 70, blue: 60)
+  expect(isCaught(Fruit(x: 110.0, y: 600.0, color: red), basketX: 110.0))
+  expect(!isCaught(Fruit(x: 300.0, y: 600.0, color: red), basketX: 110.0))
+  expect(!isCaught(Fruit(x: 110.0, y: 300.0, color: red), basketX: 110.0))
+}

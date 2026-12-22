@@ -1,0 +1,7 @@
+[
+  {
+    "url": "https://api.example.com/headlines",
+    "delay": 0.5,
+    "body": [ { "id": 1, "title": "Rains return to the north" }, { "id": 2, "title": "New ferry starts on the Volta" } ]
+  }
+]

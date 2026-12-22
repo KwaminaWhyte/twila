@@ -1,0 +1,81 @@
+use http
+use "../model" { LoginReply }
+use "./account" { Account }
+
+// Sign-in: email and password, posted to the server.
+pub screen Login {
+  state email = ""
+  state password = ""
+  state busy = false
+  state message = ""
+
+  derived ready = !email.isEmpty && !password.isEmpty
+
+  view {
+    Screen(title: "Sign in") {
+      Column(gap: 12, padding: 16) {
+        TextField("Email", text: $email, keyboard: .email, autofill: .email)
+        TextField("Password", text: $password, secure: true, autofill: .password, submit: {
+          if ready { await signIn() }
+        })
+        if message != "" {
+          Banner(message, kind: .error)
+        }
+        Button(if busy { "Signing in…" } else { "Sign in" }, enabled: ready && !busy) {
+          await signIn()
+        }
+      }
+    }
+  }
+
+  fn signIn() async {
+    busy = true
+    message = ""
+    let res = await http.post("https://api.example.com/login", json: ["email": email, "password": password]) catch e {
+      busy = false
+      message = if e.status == 401 { "Email or password is wrong" } else { "Couldn't sign in. Try again." }
+      return
+    }
+    let who = res.json<LoginReply>() catch e {
+      busy = false
+      message = "Couldn't sign in. Try again."
+      return
+    }
+    busy = false
+    app.userName = who.name
+    go Account()
+  }
+}
+
+test "a right email and password opens the account" {
+  let shop = launch(Login())
+  shop.enter("ama@example.com", into: "Email")
+  shop.enter("secret", into: "Password")
+  shop.tap("Sign in")
+  shop.waitFor(text: "Hi, Ama")
+}
+
+test "wrong details say so and stay on the sign-in screen" {
+  let shop = launch(Login())
+  shop.enter("wrong@example.com", into: "Email")
+  shop.enter("nope", into: "Password")
+  shop.tap("Sign in")
+  shop.waitFor(text: "Email or password is wrong")
+  expect(shop.sees("Sign in"))
+}
+
+test "no connection says it couldn't sign in" {
+  let shop = launch(Login(), offline: true)
+  shop.enter("ama@example.com", into: "Email")
+  shop.enter("secret", into: "Password")
+  shop.tap("Sign in")
+  shop.waitFor(text: "Couldn't sign in. Try again.")
+}
+
+test "a server error says it couldn't sign in" {
+  let shop = launch(Login())
+  shop.enter("broken@example.com", into: "Email")
+  shop.enter("secret", into: "Password")
+  shop.tap("Sign in")
+  shop.waitFor(text: "Couldn't sign in. Try again.")
+}

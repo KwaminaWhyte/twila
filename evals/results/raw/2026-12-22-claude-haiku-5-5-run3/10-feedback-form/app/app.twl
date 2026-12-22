@@ -1,0 +1,16 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                the types
+//   api.twl                  calls to the server
+//   screens/feedback.twl     the feedback form: rating, comment, Send
+//   screens/home.twl         the list, and adding to it (sample)
+//   screens/detail.twl       one item: done, or deleted (sample)
+//   components/item-row.twl  one item in the list (sample)
+
+use "./model" { Item }
+use "./screens/feedback" { Feedback }
+use "./screens/home" { Home }
+
+app Feedbackform {
+  state items: List<Item> = []
+  start Feedback()
+}

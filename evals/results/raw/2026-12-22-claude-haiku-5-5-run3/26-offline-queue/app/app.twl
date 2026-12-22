@@ -1,0 +1,10 @@
+// The app: its first screen. Reports are kept on the phone, in the Reports screen's outbox.
+//   model.twl              the Report type
+//   api.twl                sending a report to the server
+//   screens/reports.twl    the form, the count waiting to send, and its tests
+
+use "./screens/reports" { Reports }
+
+app Offlinequeue {
+  start Reports()
+}

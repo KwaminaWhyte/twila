@@ -1,0 +1,35 @@
+pub screen ProductDetail {
+  state quantity = 1
+  state added = ""
+
+  derived total = quantity * 120
+
+  view {
+    Screen(title: "Kente scarf") {
+      Column(gap: 12, padding: 16) {
+        Text("Price: 120.00", style: .headline)
+        Stepper("Quantity: {quantity}", value: $quantity, range: 1..10)
+        Text("Total: {total}.00", style: .headline)
+        Button("Add to cart") {
+          added = "Added {quantity} to cart"
+        }
+        if added != "" {
+          Text(added)
+        }
+      }
+    }
+  }
+}
+
+test "the product shows its price, a quantity of 1 and the total" {
+  let shop = launch(ProductDetail())
+  shop.waitFor(text: "Price: 120.00")
+  expect(shop.sees("Quantity: 1"))
+  expect(shop.sees("Total: 120.00"))
+}
+
+test "adding to cart says how many were added" {
+  let shop = launch(ProductDetail())
+  shop.tap("Add to cart")
+  shop.waitFor(text: "Added 1 to cart")
+}

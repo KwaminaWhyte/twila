@@ -1,0 +1,51 @@
+{
+  "task": "38-fix-async-errors",
+  "title": "Fix a network call missing its await and error handling",
+  "category": "fix from compiler error",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 72.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 26,
+    "total_cost_usd": 0.018264299999999997,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 71972,
+    "result": "`twila check` now passes with no diagnostics, but `twila test` does not pass as you run it. Four of five tests pass with the mock passed explicitly. The one remaining failure is a mock-loading problem, not a screen problem.\n\n**What I changed in `app/screens/daily-quote.twl`:**\n- Added `use http`. This was the E0102 error.\n- `load()` is now `async -> Quote ! HttpError` and calls `try await http.get(...)`, then `try res.json<Quote>()`.\n- `on appear` awaits `load()` with a `catch`. A failure sets a new `state failed = false` and leaves the spinner.\n- The view shows `Text(\"No quote today\")` when `failed` is set. The spinner, the quote and the author lines are unchanged.\n- Added two tests: the quote with its author (\"Small steps every day.\" / \"by Efua\"), and \"No quote today\" when the app launches offline.\n\n**Test result:** `twila test --mocks mocks/quote.json` gives 4 passed. Plain `twila test` gives 3 passed and 1 failed: the success test shows \"No quote today\" because `mocks/quote.json` isn't loaded automatically. The reference documents mocks only through `--mocks`, and it didn't load from `mocks/` or from `app/app.mocks.json`. I didn't change the test to hide this. To fix it, either run tests with `--mocks mocks/quote.json` or tell me the mock-loading setting for your twila version.\n\n**Things to check:**\n- **Stray file:** I created `app/app.mocks.json` while testing. It has no effect, and my delete was denied, so please remove it.\n- **Unreachable screen:** nothing in the app navigates to `DailyQuote`. I didn't add a button to `Home` because that would add a label you didn't give me. Say if you want one.\n- **Formatting:** `twila fmt` reports no changes, and I didn't touch any other files.",
+    "tokens_in": 495202,
+    "tokens_out": 13239,
+    "denied": [
+      "rm $TMP/twila-eval-38-fix-async-errors-7cw94q_4/fixasyncerrors/app/app.mocks.json"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 1
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test --mocks mocks/quote.json",
+    "twila test",
+    "twila fmt",
+    "twila check --json"
+  ]
+}

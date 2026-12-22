@@ -1,0 +1,76 @@
+// The three-step booking flow: a name, a day, then a summary to confirm.
+
+pub screen Booking {
+  state step = 1
+  state name = ""
+  state day = ""
+  state booked = false
+
+  view {
+    Screen(title: "Booking") {
+      Column(gap: 16, padding: 16) {
+        if step == 1 {
+          Text("Step 1 of 3", style: .title)
+          TextField("Your name", text: $name)
+          Button("Next", enabled: !name.trim().isEmpty) {
+            step = 2
+          }
+        }
+        if step == 2 {
+          Text("Step 2 of 3", style: .title)
+          Row(gap: 8) {
+            Button("Mon") { day = "Mon" }
+            Button("Tue") { day = "Tue" }
+            Button("Wed") { day = "Wed" }
+          }
+          Row(gap: 8) {
+            Button("Back") { step = 1 }
+            Button("Next", enabled: day != "") {
+              step = 3
+            }
+          }
+        }
+        if step == 3 {
+          Text("Step 3 of 3", style: .title)
+          Text("{name} on {day}")
+          Row(gap: 8) {
+            Button("Back") { step = 2 }
+            Button(if booked { "Booked!" } else { "Confirm" }, enabled: !booked) {
+              booked = true
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+test "a booking goes through the three steps and is confirmed" {
+  let booking = launch(Booking())
+  booking.waitFor(text: "Step 1 of 3")
+  booking.enter("Ama", into: "Your name")
+  booking.tap("Next")
+  booking.waitFor(text: "Step 2 of 3")
+  booking.tap("Tue")
+  booking.tap("Next")
+  booking.waitFor(text: "Step 3 of 3")
+  booking.waitFor(text: "Ama on Tue")
+  booking.tap("Confirm")
+  booking.waitFor(text: "Booked!")
+}
+
+test "going back keeps what was entered" {
+  let booking = launch(Booking())
+  booking.enter("Ama", into: "Your name")
+  booking.tap("Next")
+  booking.tap("Wed")
+  booking.tap("Next")
+  booking.waitFor(text: "Ama on Wed")
+  booking.tap("Back")
+  booking.waitFor(text: "Step 2 of 3")
+  booking.tap("Back")
+  booking.waitFor(text: "Step 1 of 3")
+  booking.tap("Next")
+  booking.tap("Next")
+  booking.waitFor(text: "Ama on Wed")
+}

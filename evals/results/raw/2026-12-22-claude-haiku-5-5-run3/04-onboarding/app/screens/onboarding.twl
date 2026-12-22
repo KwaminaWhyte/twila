@@ -1,0 +1,81 @@
+use "./home" { Home }
+
+// Three pages. Next moves on; on the last page it says Get started.
+// Skip (pages 1 and 2) goes straight to Home.
+pub screen Onboarding {
+  state page = 0
+
+  derived position = page + 1
+
+  derived title = match page {
+    0 => "Track your spending"
+    1 => "Set a budget"
+    _ => "Save for goals"
+  }
+
+  view {
+    Column(gap: 16, padding: 24) {
+      Spacer()
+      Text(title, style: .title)
+      Text("{position} of 3", style: .caption)
+      Spacer()
+      Row(gap: 12) {
+        if page < 2 {
+          Button("Skip") { replace Home() }
+        }
+        Spacer()
+        Button(if page == 2 { "Get started" } else { "Next" }) { next() }
+      }
+    }
+  }
+
+  fn next() {
+    if page == 2 {
+      replace Home()
+    } else {
+      page += 1
+    }
+  }
+}
+
+test "the first page shows its title, 1 of 3, Skip and Next" {
+  let shop = launch(Onboarding())
+  shop.waitFor(text: "Track your spending")
+  shop.waitFor(text: "1 of 3")
+  expect(shop.sees("Skip"))
+  expect(shop.sees("Next"))
+}
+
+test "Next moves through the pages" {
+  let shop = launch(Onboarding())
+  shop.tap("Next")
+  shop.waitFor(text: "Set a budget")
+  shop.waitFor(text: "2 of 3")
+  shop.tap("Next")
+  shop.waitFor(text: "Save for goals")
+  shop.waitFor(text: "3 of 3")
+}
+
+test "the last page says Get started, with no Skip" {
+  let shop = launch(Onboarding())
+  shop.tap("Next")
+  shop.tap("Next")
+  shop.waitFor(text: "3 of 3")
+  expect(shop.sees("Get started"))
+  expect(!shop.sees("Skip"))
+  expect(!shop.sees("Next"))
+}
+
+test "Get started opens Home" {
+  let shop = launch(Onboarding())
+  shop.tap("Next")
+  shop.tap("Next")
+  shop.tap("Get started")
+  shop.waitFor(text: "You're all set")
+}
+
+test "Skip goes straight to Home" {
+  let shop = launch(Onboarding())
+  shop.tap("Skip")
+  shop.waitFor(text: "You're all set")
+}

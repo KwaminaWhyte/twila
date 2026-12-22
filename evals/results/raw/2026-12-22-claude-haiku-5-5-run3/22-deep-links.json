@@ -1,0 +1,53 @@
+{
+  "task": "22-deep-links",
+  "title": "Open the app from a link",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 37.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 18,
+    "total_cost_usd": 0.020093600000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 37023,
+    "result": "Links now open the app: `shop://product/{id}` opens \"Product {id}\", `shop://cart` opens the Cart, and anything else does nothing. `twila check` reports no errors, `twila fmt` changed nothing, and `twila test` passes all 6 tests.\n\nWhat changed:\n\n- **`twila.toml`**: `scheme = \"shop\"` under `[app]`.\n- **`app/app.twl`**: an `on open(link)` that matches `link.path`. `\"product/{id}\"` goes to `ProductPage(id: id)`, `\"cart\"` goes to `Cart()`, and `_ => {}` handles everything else.\n- **`app/screens/product-page.twl`**: `ProductPage(id: String)` shows `Text(\"Product {id}\")`. Two tests: `shop://product/42` shows \"Product 42\", and `shop://product/7` shows \"Product 7\".\n- **`app/screens/cart.twl`**: `Cart` (no parameters) shows \"Your cart is empty\". One test for `shop://cart`.\n- **`app/screens/home.twl`**: one test that `shop://nowhere` and `shop://product` (no id) leave the list showing.\n\nChoices I made:\n\n- `ProductPage` takes `id: String`, since you said \"any id\". The id is text because it comes straight from the link.\n- Screen titles are \"Product\" and \"Cart\". You didn't specify titles, so I picked these.\n- The starter's Home, Detail and Item files are untouched. The Deeplinks list still runs as before.\n- `shop://product/42/extra` would match `product/{id}` with the id `42/extra`. I didn't tighten that, since you didn't ask for it.",
+    "tokens_in": 547469,
+    "tokens_out": 7073,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the app registers the shop:// scheme",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

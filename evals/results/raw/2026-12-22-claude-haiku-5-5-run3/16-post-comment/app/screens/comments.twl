@@ -1,0 +1,61 @@
+use "../model" { Comment }
+use "../api" { postComments, addComment }
+
+// The comments on post 7, with a field at the bottom to add one.
+pub screen Comments {
+  state comments: List<Comment> = []
+  state draft = ""
+  state sending = false
+
+  on appear {
+    let loaded = await postComments() catch e {
+      toast(e.message)
+      return
+    }
+    comments = loaded
+  }
+
+  view {
+    Screen(title: "Comments") {
+      List(comments) { c in
+        Column(gap: 4, padding: 12) {
+          Text(c.author, style: .headline)
+          Text(c.text)
+        }
+      }
+      Row(gap: 8, padding: 16) {
+        TextField("Add a comment", text: $draft, grow: 1)
+        Button("Post", enabled: !draft.trim().isEmpty && !sending) { await send() }
+      }
+    }
+  }
+
+  fn send() async {
+    sending = true
+    let saved = await addComment(draft.trim()) catch e {
+      sending = false
+      toast(e.message)
+      return
+    }
+    comments.append(saved)
+    draft = ""
+    sending = false
+  }
+}
+
+test "the comments load from the server" {
+  let shop = launch(Comments())
+  shop.waitFor(text: "Great post")
+  expect(shop.sees("Kofi"))
+  expect(shop.sees("Thanks for writing this"))
+}
+
+test "a posted comment goes at the end, and the field empties" {
+  let shop = launch(Comments())
+  shop.waitFor(text: "Great post")
+  shop.enter("Nice one", into: "Add a comment")
+  shop.tap("Post")
+  shop.waitFor(text: "Nice one")
+  expect(shop.sees("Nice one"))
+  expect(shop.sees("Add a comment"))
+}

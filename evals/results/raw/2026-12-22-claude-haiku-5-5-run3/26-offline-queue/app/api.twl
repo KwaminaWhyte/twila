@@ -1,0 +1,8 @@
+use http
+use "./model" { Report }
+
+/// Posts one report to the server. With no connection the phone keeps it (queue: true)
+/// and sends it by itself once the phone is back online.
+pub fn sendReport(report: Report) async -> Response ! HttpError {
+  try await http.post("https://api.example.com/reports", json: ["text": report.text], headers: ["Idempotency-Key": "{report.key}"], queue: true)
+}

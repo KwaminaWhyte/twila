@@ -1,0 +1,6 @@
+/// A fruit falling in the game: the centre of it, and its colour.
+pub type Fruit {
+  x: Float
+  y: Float
+  color: Color
+}

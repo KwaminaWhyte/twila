@@ -1,0 +1,74 @@
+{
+  "task": "35-catch-game",
+  "title": "A small canvas game with a saved best score",
+  "category": "game",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 138.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 37,
+    "total_cost_usd": 0.045790109999999995,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 137703,
+    "result": "Catch is built: the menu, the game, and the game-over screen. `twila check` passes, `twila test` passes (8 of 8), and `twila fmt --check` is clean.\n\n**You need to delete three files.** I have no delete command in this session, so I emptied them. They are `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`. Remove them. Nothing uses them.\n\n**What's in the app:**\n- **`GameMenu`** (`screens/game-menu.twl`): title \"Catch\", \"Best: {app.best}\", and a \"Play\" button that starts the game.\n- **`CatchGame`** (`screens/catch-game.twl`): a `game` screen on a 360\u00d7640 canvas. The basket follows the finger, and fruit (coloured circles) falls from random x positions. Fall speed starts at 120 points per second and rises to 400. Each caught fruit adds 1 to the score. Three missed fruit end the game. The score and misses show at the top while you play.\n- **`GameOver(score: Int)`** (`screens/game-over.twl`): \"Score: N\", \"New best!\" when it beats the best, \"Play again\" and \"Menu\". \"New best!\" saves the score.\n- **`Fruit`** type in `model.twl`. `app.twl` holds `stored state best: Int = 0`.\n\n**Choices I made:**\n- The game is a whole screen named `CatchGame`, since you didn't name it. \"Play\" is the menu button.\n- Fruit is caught when it reaches the basket's top edge and sits within 50 points of its middle. It counts as missed once it passes the bottom of the canvas.\n- Fruit appears every 1.2 seconds at the start, speeding up to no faster than every 0.5 seconds.\n- I kept the app name `Catchgame` from the starter.\n\n**Verified:** I drove the app headless. Play started the game, fruit fell, and after time passed the game ended with \"New best!\". Menu returned to the menu showing \"Best: 4\".\n\n**Not covered by tests:** A headless test can't catch fruit or make it miss, so those rules are checked by hand (above) and by the pure `fallSpeed` and `isCaught` tests. The save to the phone and the Menu button aren't covered by a test block either.",
+    "tokens_in": 1520853,
+    "tokens_out": 29307,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 8,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the play screen is a real-time canvas game",
+      "ok": true
+    },
+    {
+      "why": "the game moves every frame",
+      "ok": true
+    },
+    {
+      "why": "the best score is saved on the phone",
+      "ok": true
+    }
+  ],
+  "grader_total": 5,
+  "grader_missing": [],
+  "grader_passed": 5,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0202"
+  ],
+  "first_errors": "                          ^^^^^^^ name this one\n    \u2502\nhelp: name it `basketX:`\n    \u2502\n 52 \u2502     fruits.removeWhere { it.y > 640.0 || isCaught(it, basketX: basketX) }\n    \u2502\n    = more: twila explain E0202\n\nerror[E0202]: only the first argument can go without a name\n\n    \u250c\u2500 app/screens/catch-game.twl:83:58\n    \u2502\n 83 \u2502   expect(isCaught(Fruit(x: 110.0, y: 600.0, color: red), 110.0))\n    \u2502                                                          ^^^^^ name this one\n    \u2502\nhelp: name it `basketX:`\n    \u2502\n 83 \u2502   expect(isCaught(Fruit(x: 110.0, y: 600.0, color: red), basketX: 110.0))\n    \u2502\n    = more: twila explain E0202\n\nerror[E0202]: only the first argument can go without a name\n\n    \u250c\u2500 app/screens/catch-game.twl:84:59\n    \u2502\n 84 \u2502   expect(!isCaught(Fruit(x: 300.0, y: 600.0, color: red), 110.0))\n    \u2502                                                           ^^^^^ name this one\n    \u2502\nhelp: name it `basketX:`\n    \u2502\n 84 \u2502   expect(!isCaught(Fruit(x: 300.0, y: 600.0, color: red), basketX: 110.0))\n    \u2502\n    = more: twila explain E0202\n\nerror[E0202]: only the first argument can go without a name\n\n    \u250c\u2500 app/screens/catch-game.twl:85:59\n    \u2502\n 85 \u2502   expect(!isCaught(Fruit(x: 110.0, y: 300.0, color: red), 110.0))\n    \u2502                                                           ^^^^^ name this one\n    \u2502\nhelp: name it `basketX:`\n    \u2502\n 85 \u2502   expect(!isCaught(Fruit(x: 110.0, y: 300.0, color: red), basketX: 110.0))\n    \u2502\n    = more: twila explain E0202\n\n\u2717 5 errors in 1 file (checked 8 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila fmt",
+    "twila test",
+    "twila test",
+    "twila drive launch app/app.twl",
+    "twila drive tap Play",
+    "twila drive pass 5",
+    "twila drive tree",
+    "twila drive pass 60",
+    "twila drive tree",
+    "twila drive tap Menu",
+    "twila drive tree",
+    "twila drive stop",
+    "twila fmt --check",
+    "twila check"
+  ]
+}

@@ -1,0 +1,8 @@
+// The app: the first screen is Profile.
+//   screens/profile.twl      one person, with a Follow button
+
+use "./screens/profile" { Profile }
+
+app Profilefollow {
+  start Profile()
+}

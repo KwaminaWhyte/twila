@@ -1,0 +1,46 @@
+// The steps screen: a ring that fills towards today's goal, and a button to add 1,000 steps.
+
+pub screen Steps {
+  state steps = 3000
+  derived goal: Int = 10000
+  derived label = "{steps.format()} of {goal.format()} steps"
+  derived fraction: Float = steps.toFloat() / goal.toFloat()
+
+  view {
+    Screen(title: "Steps") {
+      Column(gap: 24, padding: 24, align: .center) {
+        Progress(fraction, style: .ring, label: label)
+        if steps >= goal {
+          Text("Goal reached!", style: .title)
+        }
+        Button("Add 1,000 steps", enabled: steps < goal) { addSteps() }
+      }
+    }
+  }
+
+  fn addSteps() {
+    animate(.smooth) {
+      steps = (steps + 1000).min(goal)
+    }
+  }
+}
+
+test "starts at 3,000 of 10,000 steps" {
+  let shop = launch(Steps())
+  shop.waitFor(text: "3,000 of 10,000 steps")
+}
+
+test "adding 1,000 steps moves the count on" {
+  let shop = launch(Steps())
+  shop.tap("Add 1,000 steps")
+  shop.waitFor(text: "4,000 of 10,000 steps")
+}
+
+test "reaching the goal stops at 10,000 and says so" {
+  let shop = launch(Steps())
+  for _ in 0..<7 {
+    shop.tap("Add 1,000 steps")
+  }
+  shop.waitFor(text: "10,000 of 10,000 steps")
+  shop.waitFor(text: "Goal reached!")
+}

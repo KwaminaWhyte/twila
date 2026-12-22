@@ -1,0 +1,9 @@
+use http
+use "./model" { RatesResponse }
+
+// Calls to the server. Screens call these functions, not `http` directly.
+
+pub fn fetchRates() async -> RatesResponse ! HttpError {
+  let res = try await http.get("https://api.example.com/rates")
+  return try res.json<RatesResponse>()
+}

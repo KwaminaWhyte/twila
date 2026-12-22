@@ -1,0 +1,49 @@
+{
+  "task": "26-offline-queue",
+  "title": "Reports that send when the phone is back online",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 143.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 27,
+    "total_cost_usd": 0.03930442,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 143047,
+    "result": "The Reports screen is built. `twila check`, `twila test` (3 passing) and `twila fmt` are all clean.\n\n**Action for you:** I couldn't delete files here, so `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl` are now empty. Remove them.\n\n**What's in place**\n- **`app/screens/reports.twl`**: the `Reports` screen, which is the app's start screen. It has a \"What happened?\" field, a \"Send\" button and a status line showing \"All sent\" or \"N waiting to send\".\n- **`app/api.twl`**: posts `{\"text\": \"...\"}` to `https://api.example.com/reports` with `queue: true`. The phone keeps an offline report and sends it once it's back online.\n- **`app/model.twl`**: the `Report` type, with an id that goes in an `Idempotency-Key` header so a repeat is recognised.\n- **`app/app.twl`**: now `start Reports()`.\n- **`README.md`**: updated to describe the reports app.\n\n**Choices I made**\n- **Multi-line field:** I used `TextArea` rather than `TextField`, so longer reports fit.\n- **Timeouts:** the framework fails a write that times out instead of keeping it. To avoid losing those reports, each one stays in a `stored state` outbox until the phone has handed it on. That also covers the app closing mid-send. Outboxed reports retry when the screen appears, resumes, or on the next Send.\n- **Refused reports:** a 4xx answer from the server (other than 408 or 429) drops the report and logs it, since retrying would never succeed. Any other failure keeps it.\n\n**Not verified**\n- **Background sending:** I took the framework's documented behaviour that queued writes go out once the phone is online, even after a restart. I didn't confirm it sends while the app is fully closed. Only the in-app offline-then-online case is tested, and it passes.\n- **Request body:** the tests use the mock, so I haven't checked the exact bytes on the wire.\n\n**Still out of date:** `AGENTS.md` still describes the Home/Detail starter. I left it alone because it's your instruction file.\n\nNothing is committed, and this folder isn't a git repository.",
+    "tokens_in": 877451,
+    "tokens_out": 29810,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test",
+    "twila run --headless"
+  ]
+}

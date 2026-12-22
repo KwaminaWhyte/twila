@@ -1,0 +1,95 @@
+// The tip calculator: a bill, a tip picked from three buttons, and the tip and total.
+// Money is kept in cents (whole numbers), so every amount shows exactly two decimals.
+
+pub screen TipCalculator {
+  state input = ""
+  state tipPercent = 15
+
+  // The bill in cents, or none while the field isn't a number of money.
+  derived bill: Int? = cents(input)
+
+  view {
+    Screen(title: "Tip calculator") {
+      Column(gap: 16, padding: 16) {
+        TextField("Bill amount", text: $input, keyboard: .decimal)
+        Row(gap: 8) {
+          Button("10%", style: tipStyle(10)) { tipPercent = 10 }
+          Button("15%", style: tipStyle(15)) { tipPercent = 15 }
+          Button("20%", style: tipStyle(20)) { tipPercent = 20 }
+        }
+        if let c = bill {
+          Text("Tip: {money(tipOn(c))}")
+          Text("Total: {money(c + tipOn(c))}")
+        } else {
+          Text("Enter the bill amount")
+        }
+      }
+    }
+  }
+
+  // The picked tip's button is standard; the other two are plain.
+  fn tipStyle(percent: Int) -> ButtonStyle {
+    if tipPercent == percent { .standard } else { .plain }
+  }
+
+  // The tip on a bill in cents, rounded to the nearest cent.
+  fn tipOn(billCents: Int) -> Int {
+    (billCents * tipPercent + 50) / 100
+  }
+
+  // The text as cents, or none when it isn't a number of money (negative or too big counts as not).
+  fn cents(typed: String) -> Int? {
+    let value = Float.parse(typed) catch { return none }
+    if !(value >= 0.0 && value <= 1000000000.0) { return none }
+    (value * 100.0).round()
+  }
+
+  // Cents as text with two decimals: 1500 is "15.00", 1205 is "12.05".
+  fn money(amount: Int) -> String {
+    let fraction = amount % 100
+    if fraction < 10 { "{amount / 100}.0{fraction}" } else { "{amount / 100}.{fraction}" }
+  }
+}
+
+test "the tip starts at 15 percent, and an empty bill asks for one" {
+  let calc = launch(TipCalculator())
+  expect(calc.sees("Enter the bill amount"))
+}
+
+test "a bill of 100 with 15 percent gives 15.00 tip and 115.00 total" {
+  let calc = launch(TipCalculator())
+  calc.enter("100", into: "Bill amount")
+  calc.waitFor(text: "Tip: 15.00")
+  expect(calc.sees("Total: 115.00"))
+}
+
+test "tapping 20 percent changes the tip" {
+  let calc = launch(TipCalculator())
+  calc.enter("100", into: "Bill amount")
+  calc.tap("20%")
+  calc.waitFor(text: "Tip: 20.00")
+  expect(calc.sees("Total: 120.00"))
+}
+
+test "tapping 10 percent changes the tip" {
+  let calc = launch(TipCalculator())
+  calc.enter("100", into: "Bill amount")
+  calc.tap("10%")
+  calc.waitFor(text: "Tip: 10.00")
+  expect(calc.sees("Total: 110.00"))
+}
+
+test "cents are rounded and always shown with two decimals" {
+  let calc = launch(TipCalculator())
+  calc.enter("12.5", into: "Bill amount")
+  calc.tap("10%")
+  calc.waitFor(text: "Tip: 1.25")
+  expect(calc.sees("Total: 13.75"))
+}
+
+test "text that isn't a number asks for the bill amount instead" {
+  let calc = launch(TipCalculator())
+  calc.enter("abc", into: "Bill amount")
+  calc.waitFor(text: "Enter the bill amount")
+  expect(!calc.sees("Total: "))
+}

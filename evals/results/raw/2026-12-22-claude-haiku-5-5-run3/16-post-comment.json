@@ -1,0 +1,48 @@
+{
+  "task": "16-post-comment",
+  "title": "Comments: load and post",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 68.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 23,
+    "total_cost_usd": 0.02535644,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 68206,
+    "result": "The `Comments` screen is in place. `twila check` passes, `twila test` passes (5 of 5), and `twila fmt` made no changes.\n\n**What I built**\n\n- **`app/screens/comments.twl`**: `pub screen Comments` takes no parameters. On appear it loads the comments from `GET https://api.example.com/posts/7/comments` and shows each one as the author's name with the text under it. At the bottom is a `TextField` with the placeholder \"Add a comment\" and a \"Post\" button, disabled while the field is empty. Post sends `{\"text\": ...}`, appends the saved comment that comes back to the end of the list, and empties the field.\n- **`app/api.twl`** (new): the two server calls, `postComments()` and `addComment(text)`. AGENTS.md says screens should call these rather than `http` directly.\n- **`app/model.twl`**: a new `Comment` type with `author` and `text`.\n- **`app/screens/home.twl`**: a \"Comments\" button in the bar that opens the screen. I did this so the screen can be reached from the app.\n\n**Choices I made**\n\n- **Home stays the start screen.** I didn't replace the todo sample. If you want `Comments` to be the first screen, change `start Home()` in `app/app.twl` to `start Comments()`.\n- **Failures show a toast** with the server's message, and the field keeps what was typed.\n- **Post is also disabled while a send is in flight**, so a double tap can't post twice.\n- **Tests:** two in `comments.twl` (loading, and posting) and one in `home.twl` (the button opens the screen). I first wrote a test that tapped a disabled Post button, but the harness refuses that tap, so I removed it. The disabled state is visible in the test tree output.\n\n**What isn't fully checked**\n\n- The test that posts a comment confirms the new comment shows and the placeholder comes back. It doesn't check the exact position at the end of the list or that the field is empty. The canned POST always answers `\"Nice one\"` from `\"You\"`, so the test is limited to that.",
+    "tokens_in": 528781,
+    "tokens_out": 14872,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "task": "30-expand-answer",
+  "title": "An answer that expands with an animation",
+  "category": "animation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 101.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 42,
+    "total_cost_usd": 0.024544949999999996,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 100712,
+    "result": "The `Faq` screen is in place, and `twila check`, `twila test` (4 passed) and `twila fmt` all pass.\n\n**What I built**\n\n- `app/screens/faq.twl`: `pub screen Faq` with the question \"How do refunds work?\" and one button. The button reads \"Show answer\" and, when tapped, runs `animate(.smooth)` to flip `open`. When open, the button reads \"Hide answer\".\n- The answer \"Refunds reach your account within 3 days.\" is always in the tree. Its `opacity` and vertical `offset` animate between shown and hidden. I didn't use `if open { Text(...) }` because the docs only say that moving, resizing or recolouring animates, and I couldn't confirm that inserting a view does.\n- The test \"the answer shows, then hides again\" checks that the button label flips both ways.\n\n**Choices you may want to change**\n\n- **The app still starts on the list.** The FAQ isn't the start screen. I added a \"FAQ\" button at the top of `Home` that does `go Faq()`, plus a test for it. Making `Faq()` the start screen broke the sample list tests, because `launch(Home())` then has no `app` to read. I kept the list as the start so its tests still pass.\n- **The sample screens are still there.** I couldn't delete `item-row.twl`, `detail.twl`, `model.twl` or `home.twl`, because the shell only runs `twila` commands. `home.twl` is still in use: it has the FAQ button and the import. Delete the rest by hand if you don't want them, since AGENTS.md asks for that.\n- **The hidden answer stays readable.** With `opacity: 0` the answer text is still in the accessibility tree, so a screen reader may read it when hidden. I didn't find a documented way to hide it from screen readers.\n\n**Not verified**\n\nI didn't see the animation run. `twila run --headless` showed the answer at `opacity=0` before any tap. The `.smooth` style and the 8-point offset are my choices.",
+    "tokens_in": 808111,
+    "tokens_out": 18009,
+    "denied": [
+      "Read",
+      "Read",
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the answer opens and closes with an animation",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 8,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila check --json",
+    "twila test",
+    "twila fmt"
+  ]
+}

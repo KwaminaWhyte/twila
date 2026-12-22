@@ -1,0 +1,10 @@
+App
+  People depth=1 (under the screen showing)
+  PersonDetail depth=2 (under the screen showing)
+  EditPerson depth=3
+    Screen title="Edit contact"
+      Bar edge=.trailing
+        Button enabled=false label="Save"
+      Column gap=12 padding=16
+        TextField placeholder="Name" text=""
+        TextField keyboard=.phone placeholder="Phone" text="0244123456"

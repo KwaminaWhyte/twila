@@ -1,0 +1,20 @@
+use "./sign-up" { SignUp }
+
+pub screen Welcome {
+  view {
+    Screen(title: "Welcome") {
+      Column(gap: 12, padding: 16) {
+        Text("Welcome, {app.userName}!", style: .title)
+      }
+    }
+  }
+}
+
+test "the name typed on the form is greeted" {
+  let form = launch(SignUp())
+  form.enter("Ama", into: "Name")
+  form.enter("ama@example.com", into: "Email")
+  form.enter("correct horse", into: "Password")
+  form.tap("Create account")
+  form.waitFor(text: "Welcome, Ama!")
+}

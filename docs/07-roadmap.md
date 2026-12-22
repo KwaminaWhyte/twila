@@ -299,7 +299,7 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 
 **Exit criteria**
 - LSP errors appear < 100 ms after a keystroke on a 10k-line project (`twila lsp --bench`: median 15 ms, p95 16 ms on 10,314 lines)
-- Agent evals: ≥ 85 % first-try compile (target 90 % by alpha) (claude-haiku-5-5 on 8 Dec 2026: 62 %, then 74 % and 68 % after the first round of fixes; 100 % of tasks done. Not met yet)
+- Agent evals: ≥ 85 % first-try compile (target 90 % by alpha) (claude-haiku-5-5 on 8 Dec 2026: 62 %, then 74 % and 68 % after the first round of fixes; on 22 Dec 94 %, 84 % and 84 %, 87 % together. The 85 % is met, the 90 % isn't)
 
 **Website groundwork:** `site/` generates an `llms.txt` index and Markdown exports of the website docs; `twila docs --llm --out site/public` writes the complete reference beside them, which the site build doesn't call yet. Publishing it with each release is Phase 9. See [05-ai-native.md §2](05-ai-native.md#2-a-spec-that-fits-in-context).
 

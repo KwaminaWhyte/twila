@@ -1,0 +1,26 @@
+// The app: the products and the favourites every screen shares, and the first screen.
+//   model.twl               the Product type
+//   screens/catalog.twl     the products: tap one to mark it, or unmark it
+//   screens/favourites.twl  only the marked products
+
+use "./model" { Product }
+use "./screens/catalog" { Catalog }
+
+app ShopApp {
+  state products: List<Product> = [
+    Product(id: "kente-scarf", name: "Kente scarf"),
+    Product(id: "shea-butter", name: "Shea butter"),
+    Product(id: "cocoa-powder", name: "Cocoa powder"),
+    Product(id: "moringa-tea", name: "Moringa tea")
+  ]
+  stored state favourites: List<String> = []
+  start Catalog()
+
+  fn toggleFavourite(id: String) {
+    if favourites.contains(id) {
+      favourites.removeWhere { it == id }
+    } else {
+      favourites.append(id)
+    }
+  }
+}

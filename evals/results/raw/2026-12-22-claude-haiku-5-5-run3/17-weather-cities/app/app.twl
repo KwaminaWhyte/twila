@@ -1,0 +1,15 @@
+// The app: the state every screen shares, and the first screen.
+//   screens/weather.twl      the weather for Accra, Kumasi or Tamale
+//   model.twl                the types
+//   screens/home.twl         the to-do list sample (not used by the app any more)
+//   screens/detail.twl       the to-do list sample (not used by the app any more)
+//   components/item-row.twl  the to-do list sample (not used by the app any more)
+
+use "./model" { Item }
+use "./screens/home" { Home }
+use "./screens/weather" { Weather }
+
+app Weathercities {
+  state items: List<Item> = []
+  start Weather()
+}

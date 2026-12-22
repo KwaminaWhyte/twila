@@ -1,0 +1,36 @@
+use "./catalog" { Catalog }
+
+// Only the products that are marked as favourites.
+pub screen Favourites {
+  derived saved = app.products.filter { app.favourites.contains(it.id) }
+
+  view {
+    Screen(title: "Favourites") {
+      if app.favourites.isEmpty {
+        Text("No favourites yet", padding: 16)
+      } else {
+        List(saved) { p in
+          Row(gap: 12, padding: 16) {
+            Text(p.name, grow: 1)
+            Icon("heart.fill")
+          }
+        }
+      }
+    }
+  }
+}
+
+test "the favourites screen lists only what is marked" {
+  let shop = launch(Catalog())
+  shop.tap("Cocoa powder")
+  shop.tap("Moringa tea")
+  shop.tap("Favourites (2)")
+  shop.waitFor(text: "Cocoa powder")
+  shop.waitFor(text: "Moringa tea")
+}
+
+test "with no favourites the screen says so" {
+  let shop = launch(Catalog())
+  shop.tap("Favourites (0)")
+  shop.waitFor(text: "No favourites yet")
+}

@@ -1,0 +1,52 @@
+{
+  "task": "33-progress-ring",
+  "title": "A step goal ring that fills with an animation",
+  "category": "animation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 44.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 19,
+    "total_cost_usd": 0.020229650000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 44152,
+    "result": "The `Steps` screen is done, and `twila check`, `twila test` (3 passed) and `twila fmt` all pass.\n\n**What's in `app/screens/steps.twl`**\n- A `Progress(..., style: .ring)` ring that starts at 30% and fills to the new amount with `animate(.smooth)`.\n- The label in the middle reads \"3,000 of 10,000 steps\", using `format()` for the thousands comma.\n- An \"Add 1,000 steps\" button. It's disabled once steps reach the goal, and each tap caps the count at 10,000.\n- \"Goal reached!\" appears at 10,000.\n- Three tests: the starting label, one tap to 4,000, and seven taps to the goal.\n\n**Choices I made**\n- `Steps` is the app's start screen. It takes no parameters and is in its own file.\n- I kept the app name `Progressring` from the starter.\n- The 10,000 goal is a `derived` value, so the label, ring and button all read from one place.\n\n**Things you need to do**\n- **Delete four files.** I can't remove files from this shell, so I emptied the to-do samples instead: `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl` and `app/model.twl`. They are blank now, and `twila check` accepts them. Please delete them.\n- **The starter docs are out of date.** `AGENTS.md` and `README.md` still describe the to-do list. I left them as they were.\n\n**Not verified**\n- I checked the disabled button from the code, not in a running app. The headless tree at the start shows the button enabled with the right label.\n- No git repository here, so nothing was committed.",
+    "tokens_in": 486441,
+    "tokens_out": 8289,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the ring fills with an animation",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless app/app.twl"
+  ]
+}

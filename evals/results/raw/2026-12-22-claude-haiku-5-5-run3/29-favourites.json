@@ -1,0 +1,55 @@
+{
+  "task": "29-favourites",
+  "title": "Favourites, kept, on their own screen",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 69.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 24,
+    "total_cost_usd": 0.02668993,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 69217,
+    "result": "The favourites app is built. `twila check` passes, `twila test` passes (4 tests), and `twila fmt` reports no changes.\n\n**What's in it**\n- **`Catalog`** (`app/screens/catalog.twl`): lists Kente scarf, Shea butter, Cocoa powder and Moringa tea. Tapping a row marks it, or unmarks it if already marked. A marked row shows a filled heart (`Icon(\"heart.fill\")`). A \"Favourites (N)\" button at the top opens `Favourites`.\n- **`Favourites`** (`app/screens/favourites.twl`): lists only the marked products, or \"No favourites yet\" when there are none.\n- **Storage**: the marked product ids are `stored state favourites` on the app, so they survive relaunches.\n- **Supporting files**: `app/model.twl` now holds a `Product` type. `app/app.twl` holds the product list, the favourites state and the toggle function. `ProductRow` is a component in `catalog.twl`, since only that screen uses it.\n\n**Choices I made**\n- I renamed the app to `ShopApp`. The starter's app name `Favourites` would clash with the `Favourites` screen.\n- Unmarked rows show nothing beside them. Only marked rows get the heart, as you specified.\n- The \"Favourites (N)\" button sits in the content at the top, not in the navigation bar, so it's visible in the view tree.\n- Screens take no parameters.\n- Labels and messages are exactly as you wrote them: \"Catalog\", \"Favourites\", \"Favourites (N)\", \"No favourites yet\", and the four product names.\n\n**Needs your action**\n- My tools can't delete files, so I emptied the three leftover starter files: `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`. Please delete them. The app doesn't use them, and the check passes with them empty.\n\n**Not verified**\n- Persistence between launches is set up with `stored state`, but the headless tests can't relaunch the app, so I haven't confirmed that favourites survive a restart. Only the on-device run would show that.",
+    "tokens_in": 678923,
+    "tokens_out": 14475,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "favourites are kept on the phone",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test",
+    "twila run --headless"
+  ]
+}

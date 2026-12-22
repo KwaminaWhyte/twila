@@ -1,0 +1,76 @@
+// ContactUs: a form to message support. Errors show only after Send is tapped,
+// and a screen reader reads each error together with the field it belongs to.
+
+pub screen ContactUs {
+  state email = ""
+  state message = ""
+  state tried = false
+  state sent = false
+
+  view {
+    Screen(title: "Contact us") {
+      Column(gap: 12, padding: 16) {
+        TextField("Your email", text: $email, keyboard: .email, error: if tried && !email.trim().contains("@") { "Enter a valid email" } else { none })
+        TextArea("Message", text: $message)
+        if tried && message.trim().isEmpty {
+          Text("Write a message")
+        }
+        Button("Send", hint: "Sends your message to our support team") { send() }
+        if sent {
+          Text("Message sent")
+        }
+      }
+    }
+  }
+
+  fn send() {
+    tried = true
+    sent = false
+    let emailOk = email.trim().contains("@")
+    let messageOk = !message.trim().isEmpty
+    if emailOk && messageOk {
+      sent = true
+    }
+  }
+}
+
+test "tapping Send with no @ in the email shows the email error" {
+  let form = launch(ContactUs())
+  form.enter("kofi.example.com", into: "Your email")
+  form.tap("Send")
+  form.waitFor(text: "Enter a valid email")
+  expect(!form.sees("Message sent"))
+}
+
+test "tapping Send with an empty message shows the message error" {
+  let form = launch(ContactUs())
+  form.enter("kofi@example.com", into: "Your email")
+  form.tap("Send")
+  form.waitFor(text: "Write a message")
+  expect(!form.sees("Message sent"))
+}
+
+test "a valid email and a message show Message sent" {
+  let form = launch(ContactUs())
+  form.enter("kofi@example.com", into: "Your email")
+  form.enter("Hello, I need help.", into: "Message")
+  form.tap("Send")
+  form.waitFor(text: "Message sent")
+}
+
+test "Send tells screen readers what it does" {
+  let form = launch(ContactUs())
+  expect(form.spoken().contains("Send, button, Sends your message to our support team"))
+}
+
+test "the email error is read with its field, and the message error comes next" {
+  let form = launch(ContactUs())
+  form.tap("Send")
+  expect(form.spoken() == [
+    "Contact us, heading",
+    "Your email, text field, Enter a valid email",
+    "Message, text field",
+    "Write a message",
+    "Send, button, Sends your message to our support team"
+  ])
+}

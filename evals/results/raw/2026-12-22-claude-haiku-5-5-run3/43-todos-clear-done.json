@@ -1,0 +1,48 @@
+{
+  "task": "43-todos-clear-done",
+  "title": "Add delete, a count and Clear done to a to-do app",
+  "category": "add a feature",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 61.1,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 24,
+    "total_cost_usd": 0.01655441,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 60531,
+    "result": "All three changes are in `app/screens/todos.twl`, and `twila check` and `twila test` both pass (6 of 6, including 3 new tests).\n\n- **\"3 left\" line:** A line at the top of the screen, reading \"N left\", with the count of to-dos not yet done.\n- **Swipe to delete:** Swiping a to-do left shows a Delete action that removes it. The list is `List($todos, swipeToDelete: true)`.\n- **\"Clear done (2)\" button:** Shown only when at least one to-do is done. It shows the count in brackets and removes every done to-do through `clearDone()`. It sits on the same row as the \"N left\" line.\n\nI put the count and the button in their own row above the existing add row, so the add row is unchanged.\n\nI did not run the app in a simulator or browser. One test marks a to-do done by tapping its title rather than its checkbox. It passes, and the Clear done button appears as expected, but I didn't confirm the tap goes to the checkbox itself. The Delete label in the swipe test is the default action's label as the test runner reported it. I also didn't run `twila dev`.",
+    "tokens_in": 498453,
+    "tokens_out": 11514,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json"
+  ]
+}

@@ -1,0 +1,29 @@
+// Preferences: the units for distances, and whether sound plays.
+// Both are kept on the phone (`stored state` on the app), so they come back after a restart.
+
+pub screen Preferences {
+  view {
+    Screen(title: "Preferences") {
+      Column(gap: 12, padding: 16) {
+        Picker("Units", selection: $app.units, options: ["Metric", "Imperial"], style: .segmented)
+        Text(if app.units == "Metric" { "Distances in km" } else { "Distances in miles" })
+        Toggle("Sound", on: $app.sound)
+        Text(if app.sound { "Sound is on" } else { "Sound is off" })
+      }
+    }
+  }
+}
+
+test "preferences start metric with sound on" {
+  let prefs = launch(Preferences())
+  prefs.waitFor(text: "Distances in km")
+  prefs.waitFor(text: "Sound is on")
+}
+
+test "switching to imperial and sound off shows the new words" {
+  let prefs = launch(Preferences())
+  prefs.tap("Imperial")
+  prefs.waitFor(text: "Distances in miles")
+  prefs.tap("Sound")
+  prefs.waitFor(text: "Sound is off")
+}

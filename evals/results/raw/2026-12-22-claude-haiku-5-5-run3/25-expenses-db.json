@@ -1,0 +1,51 @@
+{
+  "task": "25-expenses-db",
+  "title": "Expenses in the local database",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 49.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 19,
+    "total_cost_usd": 0.02035688,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 48783,
+    "result": "The Expenses screen is built on a `stored entity Expense` table, one record per expense. `twila check` passes, all 3 `twila test` blocks pass, and `twila fmt` reports no changes.\n\n**Your cleanup:** I can't delete files from this shell, so I emptied `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`. Please delete those three files. The `Item` type is gone from `app/model.twl`, so nothing uses it.\n\n**What's there:**\n- `app/model.twl`: `pub stored entity Expense` with `category: String` and `amount: Float`.\n- `app/screens/expenses.twl`: `pub screen Expenses`.\n  - \"Total: \" label at the top, summing every expense (shown with two decimals).\n  - \"Amount\" field with the decimal keyboard, a \"Category\" picker (Food, Transport, Bills; Food selected), and an \"Add\" button.\n  - \"Clear all\" button, which deletes every expense and is disabled when there are none.\n  - A list of rows shaped \"Food 12.50\".\n  - Three tests at the bottom of the file.\n- `app/app.twl`: starts on `Expenses()`.\n\n**Choices I made:**\n- An amount that isn't a positive number adds nothing, and the field is cleared either way.\n- Rows show in the order they were added.\n- Categories are stored as the text they display.\n- Totals of a thousand or more get thousands separators (e.g. \"1,175.50\").\n\n**Not covered:** no test drives the category picker, since I couldn't confirm how it's tapped in the test harness. The picker's default \"Food\" is covered through the row text.",
+    "tokens_in": 358092,
+    "tokens_out": 10301,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "each expense is a record in the local database",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt"
+  ]
+}

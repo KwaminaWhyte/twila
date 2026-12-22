@@ -1,0 +1,63 @@
+use http
+use "../model" { Recipe }
+
+// One recipe: its ingredients, then its steps, numbered.
+pub screen RecipeDetail(recipeId: Int) {
+  state recipe: Recipe? = none
+  state error: String? = none
+
+  on appear {
+    await load()
+  }
+
+  view {
+    Screen(title: "Recipe") {
+      if let message = error {
+        Text(message, padding: 16)
+      } else if let r = recipe {
+        Scroll {
+          Column(gap: 12, padding: 16) {
+            Text(r.title, style: .title)
+            Text("Ingredients", style: .headline)
+            for ingredient in r.ingredients {
+              Text(ingredient)
+            }
+            Text("Steps", style: .headline)
+            for i, step in r.steps {
+              Text("{i + 1}. {step}")
+            }
+          }
+        }
+      } else {
+        Text("Loading recipe…", padding: 16)
+      }
+    }
+  }
+
+  fn load() async {
+    let res = await http.get("https://api.example.com/recipes/{recipeId}") catch e {
+      error = e.message
+      return
+    }
+    let loaded = res.json<Recipe>() catch e {
+      error = e.message
+      return
+    }
+    recipe = loaded
+  }
+}
+
+test "a recipe shows its ingredients and numbered steps" {
+  let detail = launch(RecipeDetail(recipeId: 1))
+  detail.waitFor(text: "3 tomatoes")
+  expect(detail.sees("Ingredients"))
+  expect(detail.sees("Steps"))
+  expect(detail.sees("1. Wash the rice"))
+}
+
+test "it says it is loading until the recipe comes" {
+  let detail = launch(RecipeDetail(recipeId: 1))
+  expect(detail.sees("Loading recipe…"))
+  detail.waitFor(text: "Steps")
+  expect(!detail.sees("Loading recipe…"))
+}

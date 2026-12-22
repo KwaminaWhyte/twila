@@ -1,0 +1,69 @@
+use "../model" { Price }
+use http
+use device
+
+// The market prices. The last ones kept on the phone show at once; the
+// server's come in after. Offline, the saved ones stay and a line says so.
+pub screen Prices {
+  stored state prices: List<Price> = []
+  state loading = false
+
+  view {
+    Screen(title: "Market prices") {
+      if !device.online() {
+        Text("Offline: showing saved prices", padding: 16)
+      }
+      if prices.isEmpty {
+        if loading {
+          Spinner("Loading prices")
+        } else {
+          Text("No prices yet. Pull down to try again.", padding: 16)
+        }
+      } else {
+        List(prices, refresh: { await load() }) { p in
+          Text("{p.item}: {p.price.format(decimals: 2)}", padding: 16)
+        }
+      }
+    }
+  }
+
+  on appear {
+    await load()
+  }
+
+  on resume {
+    await load()
+  }
+
+  // Fetches the prices. A failed fetch keeps what's saved.
+  fn load() async {
+    loading = true
+    let res = await http.get("https://api.example.com/prices") catch {
+      loading = false
+      return
+    }
+    let fresh = res.json<List<Price>>() catch {
+      loading = false
+      return
+    }
+    prices = fresh
+    loading = false
+  }
+}
+
+test "loads the prices from the server" {
+  let shop = launch(Prices())
+  shop.waitFor(text: "Rice 5kg: 95.00")
+  shop.waitFor(text: "Tomatoes 1kg: 18.00")
+  expect(!shop.sees("Offline: showing saved prices"))
+}
+
+test "says when offline, and hides the line when back online" {
+  let shop = launch(Prices())
+  shop.waitFor(text: "Rice 5kg: 95.00")
+  shop.goOffline()
+  shop.waitFor(text: "Offline: showing saved prices")
+  shop.goOnline()
+  shop.wait(1)
+  expect(!shop.sees("Offline: showing saved prices"))
+}

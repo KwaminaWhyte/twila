@@ -1,0 +1,52 @@
+{
+  "task": "20-pick-returns",
+  "title": "A picker screen that hands back a value",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 51.8,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 26,
+    "total_cost_usd": 0.011890659999999999,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 51271,
+    "result": "The `Shipping` screen now shows \"Country: not chosen\" and a \"Choose country\" button. Tapping the button opens `ChooseCountry` as a sheet with Ghana, Nigeria, Kenya and South Africa. Tapping one closes the sheet and `Shipping` shows \"Country: Kenya\". `twila check` and `twila test` both pass (4 tests), and `twila fmt` reports no changes.\n\nWhat I added:\n\n- **`app/screens/shipping.twl`**: `Shipping` takes no parameters. It keeps `state country: String? = none`, and its button awaits `go ChooseCountry()` and stores the result. It has one test covering the full flow.\n- **`app/screens/choose-country.twl`**: `ChooseCountry returns String`, presented as a sheet. Each country button does `back with` its name. It has a test that the four countries are listed.\n- **`app/screens/home.twl`**: I added a \"Shipping\" button that opens `Shipping`. Nothing linked to the new screen, so it couldn't be reached without this. Remove it if you'd rather wire it up another way.\n\nChoices I made:\n- The sheet's title is \"Choose country\", since you didn't give one. It matches the button label on `Shipping`, so a test that taps \"Choose country\" while the sheet is open would be ambiguous.\n- I kept the starter's `Home`, `Detail` and `Item` screens. You didn't ask me to remove them, so the todo list still works alongside the new screen.",
+    "tokens_in": 333134,
+    "tokens_out": 9750,
+    "denied": [
+      "Read",
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

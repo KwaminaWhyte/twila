@@ -1,0 +1,10 @@
+// Calls to the server. Screens call these functions, not `http` directly.
+
+use http
+use "./model" { Product }
+
+/// The product list from GET https://api.example.com/products.
+pub fn loadProducts() async -> List<Product> ! HttpError {
+  let res = try await http.get("https://api.example.com/products")
+  try res.json<List<Product>>()
+}

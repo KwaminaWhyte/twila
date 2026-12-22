@@ -1,0 +1,53 @@
+{
+  "task": "14-pull-to-refresh",
+  "title": "Exchange rates with pull to refresh",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 65.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 31,
+    "total_cost_usd": 0.016590940000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 65040,
+    "result": "The `Rates` screen is built and is now the app's start screen. `twila check` and `twila test` pass, and `twila fmt` made no changes.\n\n- **Screen (`app/screens/rates.twl`):** loads the rates when it appears and shows \"Updated 09:00\" above a list with one row per currency, like \"USD 11.40\". Pulling the list down fetches again, and the test checks that it shows \"Updated 09:30\" and \"USD 11.45\" from the second canned answer.\n- **Server call (`app/api.twl`):** `fetchRates()` calls `GET https://api.example.com/rates` and decodes the answer, so the screen doesn't call `http` directly.\n- **Types (`app/model.twl`):** added `Rate` and `RatesResponse`. `Item` is unchanged.\n- **Start screen (`app/app.twl`):** now `start Rates()`.\n\nChoices I made that you didn't specify:\n- The title is \"Exchange rates\".\n- If the request fails, the screen shows the error message from the server in place of the list's header. Pulling down again retries.\n- The sample `Home`, `Detail`, `ItemRow` and `Item` files are still in the project, but nothing reaches them now. I couldn't delete them with the shell this session allows, so you can remove them when you like.\n\nI also left a `.twila-docs/` folder in the project root, a copy of the Twila reference I wrote out to read it. I couldn't delete it either, so please remove it.",
+    "tokens_in": 434974,
+    "tokens_out": 12287,
+    "denied": [
+      "Read",
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs --llm --out $TMP/twila-eval-14-pull-to-refresh-h_ag_kjo/p",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila run --headless"
+  ]
+}

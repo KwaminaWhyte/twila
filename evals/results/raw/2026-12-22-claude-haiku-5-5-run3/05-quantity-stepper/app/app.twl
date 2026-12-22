@@ -1,0 +1,8 @@
+// The app: the first screen is the Kente scarf product page.
+//   screens/product-detail.twl  the product page, and its tests
+
+use "./screens/product-detail" { ProductDetail }
+
+app Quantitystepper {
+  start ProductDetail()
+}

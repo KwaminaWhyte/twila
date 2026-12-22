@@ -1,0 +1,62 @@
+{
+  "task": "50-accessible-form",
+  "title": "An accessible contact form",
+  "category": "accessibility",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 110.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 38,
+    "total_cost_usd": 0.02743151,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 109662,
+    "result": "The `ContactUs` screen is in `app/screens/contact-us.twl`. `twila check` passes and `twila test` passes all 7 tests, including the 4 I wrote for this screen.\n\n**What it does**\n- A \"Your email\" field with the email keyboard, and a \"Message\" box that accepts multiple lines.\n- A \"Send\" button with the hint \"Sends your message to our support team\". VoiceOver reads it as \"Send, button, Sends your message to our support team\".\n- Errors appear only after Send is tapped. An email with no `@` shows \"Enter a valid email\" under the field. An empty message shows \"Write a message\" under the box.\n- When both are fine, \"Message sent\" appears.\n\n**Choices I made**\n- **Message error placement:** `TextArea` has no `error:` argument, unlike `TextField`. So \"Write a message\" is a separate line directly under the box. A screen reader reads it right after \"Message, text field\", but not as part of the same item. The email error is read inside the email field's item.\n- **Email rule:** the address is trimmed, then checked for `@`. An empty email also counts as having no `@`.\n- **Screen title:** \"Contact us\". You didn't specify one.\n- **Not linked from anywhere:** the app still starts on `Home`, and nothing navigates to `ContactUs` yet. Say if you want a button on Home or `start ContactUs()`.\n- **Starter screens kept:** `Home`, `Detail` and `ItemRow` are unchanged.\n\n**Needs your action**\n- I wrote a reference copy into `.docs/` in the project folder (`llms-full.txt` and `llms.txt`) so I could read the Twila docs. My shell can't delete files, so please delete that folder.",
+    "tokens_in": 996702,
+    "tokens_out": 20246,
+    "denied": [
+      "Read",
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 7,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 8,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs --llm --out $TMP/twila-eval-50-accessible-form-z2n_xmq3/a",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

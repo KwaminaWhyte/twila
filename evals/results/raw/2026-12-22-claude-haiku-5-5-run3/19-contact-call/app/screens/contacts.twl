@@ -1,0 +1,22 @@
+use "./contact-detail" { ContactDetail }
+
+pub screen Contacts {
+  derived alphabetical = app.contacts.sorted(by: .name)
+
+  view {
+    Screen(title: "Contacts") {
+      List(alphabetical) { c in
+        Button(c.name) {
+          app.selected = c
+          go ContactDetail()
+        }
+      }
+    }
+  }
+}
+
+test "contacts are listed A to Z" {
+  let list = launch(Contacts())
+  list.waitFor(text: "Ama Mensah")
+  expect(list.spoken().join(" | ").contains("Ama Mensah, button | Efua Owusu, button | Kofi Boateng, button"))
+}

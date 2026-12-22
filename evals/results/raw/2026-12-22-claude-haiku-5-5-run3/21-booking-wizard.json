@@ -1,0 +1,49 @@
+{
+  "task": "21-booking-wizard",
+  "title": "A three-step booking wizard that keeps its answers",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 59.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 22,
+    "total_cost_usd": 0.02502615,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 59315,
+    "result": "The three-step `Booking` flow is built. `twila check` passes, `twila test` passes (2 of 2), and `twila fmt` changed nothing.\n\n**What's there**\n- `app/screens/booking.twl`: the `Booking` screen, with no parameters. Step 1 has \"Step 1 of 3\" and a \"Your name\" field. Step 2 has \"Step 2 of 3\" and Mon, Tue and Wed buttons. Step 3 has \"Step 3 of 3\" and the line \"{name} on {day}\", which reads \"Ama on Tue\". Steps 2 and 3 have \"Back\", and going back keeps what was entered.\n- `app/app.twl`: now `start Booking()`.\n\n**Choices I made**\n- \"Next\" is disabled until a name with text is typed (after trimming spaces) on step 1, and until a day is picked on step 2.\n- Step 3's button reads \"Confirm\" and changes to \"Booked!\" when pressed. I also disabled it after booking so it can't be pressed twice. Say if you'd rather it stay enabled.\n\n**Tests**\n- Two tests cover the full flow and the Back behaviour.\n- I tried to add tests for \"Next stays disabled\", but the test harness refuses to tap a disabled button, so I removed them. `twila run --headless` shows the disabled state on step 1 (`enabled=false`).\n\n**Not done: the starter files**\n- This session's shell only runs `twila` commands, so I couldn't delete files. I blanked `app/model.twl`, `app/components/item-row.twl`, `app/screens/home.twl` and `app/screens/detail.twl` instead. They're empty now, and nothing uses them. Delete them with `rm` when you can.\n- Blanking them was necessary: the starter `Home` and `Detail` tests read `app.items`, which I removed from `app.twl`, so they failed.",
+    "tokens_in": 717348,
+    "tokens_out": 11541,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 2,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless"
+  ]
+}

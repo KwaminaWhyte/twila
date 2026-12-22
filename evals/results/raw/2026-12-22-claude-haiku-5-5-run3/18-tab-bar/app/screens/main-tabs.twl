@@ -1,0 +1,50 @@
+// The app's first screen: a bottom tab bar with three tabs.
+//   Home: a greeting, and a button that opens the Profile tab
+//   Search: a placeholder
+//   Profile: a placeholder
+
+pub screen MainTabs {
+  state selected = 0
+
+  view {
+    Tabs(selection: $selected) {
+      Tab("Home", icon: "house") {
+        Column(gap: 16, padding: 24) {
+          Text("Good morning", style: .title)
+          Button("Open profile") { selected = 2 }
+        }
+      }
+      Tab("Search", icon: "magnifyingglass") {
+        Column(gap: 16, padding: 24) {
+          Text("Search anything", style: .title)
+        }
+      }
+      Tab("Profile", icon: "person") {
+        Column(gap: 16, padding: 24) {
+          Text("Your profile", style: .title)
+        }
+      }
+    }
+  }
+}
+
+test "the app opens on Home, and its button opens the Profile tab" {
+  let tabs = launch(MainTabs())
+  tabs.waitFor(text: "Good morning")
+  expect(tabs.sees("Search anything") == false)
+  tabs.tap("Open profile")
+  tabs.waitFor(text: "Your profile")
+  expect(tabs.sees("Good morning") == false)
+}
+
+test "the Search tab shows its text" {
+  let tabs = launch(MainTabs())
+  tabs.tap("Search")
+  tabs.waitFor(text: "Search anything")
+}
+
+test "the Profile tab shows its text" {
+  let tabs = launch(MainTabs())
+  tabs.tap("Profile")
+  tabs.waitFor(text: "Your profile")
+}

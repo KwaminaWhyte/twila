@@ -1,0 +1,11 @@
+[
+  {
+    "url": "https://api.example.com/rates",
+    "times": 1,
+    "body": { "updated": "09:00", "rates": [ { "code": "USD", "rate": 11.4 }, { "code": "EUR", "rate": 12.9 } ] }
+  },
+  {
+    "url": "https://api.example.com/rates",
+    "body": { "updated": "09:30", "rates": [ { "code": "USD", "rate": 11.45 }, { "code": "EUR", "rate": 12.95 } ] }
+  }
+]

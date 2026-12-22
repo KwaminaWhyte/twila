@@ -1,0 +1,44 @@
+use time
+
+pub screen PhotoPost {
+  state liked = false
+  state likes = 12
+  state pulse = 1.0
+
+  view {
+    Screen(title: "Photo post") {
+      Column(gap: 12, padding: 16) {
+        Image("https://picsum.photos/id/1025/600/400", description: "A dog in a blanket", aspectRatio: 1.5, radius: 12)
+        Text(plural(likes, one: "{likes} like", other: "{likes} likes"))
+        Row(gap: 8) {
+          Icon(if liked { "heart.fill" } else { "heart" }, scale: pulse)
+          Button(if liked { "Unlike" } else { "Like" }) { await toggleLike() }
+        }
+      }
+    }
+  }
+
+  fn toggleLike() async {
+    if liked {
+      liked = false
+      likes -= 1
+    } else {
+      liked = true
+      likes += 1
+      animate(.spring) { pulse = 1.4 }
+      await time.sleep(0.15)
+      animate(.spring) { pulse = 1.0 }
+    }
+  }
+}
+
+test "liking a post counts it, and Unlike undoes it" {
+  let post = launch(PhotoPost())
+  post.waitFor(text: "12 likes")
+  post.tap("Like")
+  post.waitFor(text: "13 likes")
+  expect(post.sees("Unlike"))
+  post.tap("Unlike")
+  post.waitFor(text: "12 likes")
+  expect(post.sees("Unlike") == false)
+}

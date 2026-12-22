@@ -1,0 +1,53 @@
+{
+  "task": "46-headline-states",
+  "title": "Add loading, error and empty states to a news list",
+  "category": "add a feature",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 83.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 29,
+    "total_cost_usd": 0.02467939,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 83103,
+    "result": "The `Headlines` screen now has all three states: loading, failed with Retry, and empty. `twila check` and `twila test` both pass (5 tests, including 3 new ones in `headlines.twl`), and `twila fmt` made no changes.\n\nThe change is in `app/screens/headlines.twl`:\n\n- **Loading:** a spinner labelled \"Loading headlines\u2026\" shows while the request runs.\n- **Failed:** \"Couldn't load headlines\" with a \"Retry\" button. Retry sets the state back to loading and fetches again. Server errors, no connection and a response that doesn't decode all land here.\n- **Empty:** \"No headlines right now\" when the list comes back with no items.\n- **Happy path:** the same `List` of headline titles as before.\n\nChoices I made:\n\n- The state is a new `LoadState` enum (`loading`, `empty`, `loaded(headlines:)`, `failed`) in place of the old `headlines` list. The list is kept inside `.loaded`, so the three states can't overlap.\n- A small `stateFor` function turns a fetched list into `.empty` or `.loaded`. This lets me test the empty case directly.\n- `Headlines`, `Headline`, the URL, and every label are unchanged apart from the three new strings you specified.\n\nThe empty state has no end-to-end test. The shared mock always returns two headlines, and a test can't swap it without changing the happy path. The `stateFor` test covers the decision, and `twila check` confirms the view handles every case. I didn't render the empty screen itself. If you want that covered, add a second mock file and run it with `twila test --mocks`.",
+    "tokens_in": 727205,
+    "tokens_out": 15633,
+    "denied": [
+      "Write"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0205"
+  ],
+  "first_errors": "error[E0205]: Twila can't tell what `.loaded` belongs to\n\n    \u250c\u2500 app/screens/headlines.twl:75:56\n    \u2502\n 75 \u2502   expect(stateFor([Headline(id: 1, title: \"Rain\")]) == .loaded([Headline(id: 1, title: \"Rain\")]))\n    \u2502                                                        ^^^^^^^ a case of which enum?\n    \u2502\n    = write the type in front, like `Status.loaded`\n    = more: twila explain E0205\n\n\u2717 1 error in 1 file (checked 6 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

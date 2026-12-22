@@ -95,12 +95,12 @@ An agent can then: write code → `check` → `fix` → `run` → `drive_tree` �
 
 [`evals/`](../evals/README.md): **50 tasks**, each a request a developer might make ("a tip calculator", "a list from this API with loading and error states", "this file won't check, here's the error"), written in plain words so the same request can go to React Native and Flutter too. `scripts/eval.sh` gives each one to an agent (`claude -p`, the model a flag) in a fresh `twila new` project, with only the request and the project's `AGENTS.md`: no examples, no website, the shell only for `twila`. Then it grades the result with hidden `test` blocks that launch the screens the request named and tap, type and read them, plus `twila check`. A wrapper around `twila` logs every call, so the runner knows whether the first code the agent tried to build compiled.
 
-| Metric | Target at alpha | claude-haiku-5-5, 8 Dec 2026 |
-|---|---|---|
-| Compiles on the first attempt | **≥ 90 %** | 62 % before the fixes below; 74 % and 68 % in two runs after |
-| Task fully completed (UI tests pass) | **≥ 85 %** | 98 %; 100 % in both runs after |
-| Average fix-loop iterations | **≤ 2** | 0.4 to 0.5 |
-| Tokens and dollar cost per task | **lowest of all frameworks tested** (video baseline: RN at $13 for the chat app) | about $0.025 a task, 30 turns, 80 s |
+| Metric | Target at alpha | claude-haiku-5-5, 8 Dec 2026 | 22 Dec 2026, three runs |
+|---|---|---|---|
+| Compiles on the first attempt | **≥ 90 %** | 62 % before the fixes below; 74 % and 68 % in two runs after | 94 %, 84 %, 84 % (131 of 150, 87 %): not met yet |
+| Task fully completed (UI tests pass) | **≥ 85 %** | 98 %; 100 % in both runs after | 94 %, 98 %, 100 % |
+| Average fix-loop iterations | **≤ 2** | 0.4 to 0.5 | 0.1 to 0.2 |
+| Tokens and dollar cost per task | **lowest of all frameworks tested** (video baseline: RN at $13 for the chat app) | about $0.025 a task, 30 turns, 80 s | $0.024 a task, 25 turns, 67 s: not met, see below |
 
 A sample of 10 tasks with claude-sonnet-5-5 (after the fixes): 80 % first try, 100 % done, $0.33 a task. Two runs of the same model differ by several points, so read a change of less than about 10 points as noise. The raw JSON, the agent's code for each task, and a table per run are in `evals/results/`.
 
@@ -113,6 +113,16 @@ What the first run taught, fixed in the compiler and docs:
 - `use "./about.twl"`, `../` paths, two statements joined by `;`: each now has a fix (these came from the fix-the-error tasks).
 - An error in a file the app no longer uses says so: agents that rewrite `model.twl` leave the sample screens asking for `Item`.
 
-Still open: agents reach for modules that don't exist (`use float`, `use color`), for SwiftUI's arguments (`tag:` on `Tab`), and leave the sample screens behind. React Native and Flutter runs (`--framework rn`, `--framework flutter`, compile checks only) are wired but not run yet; Nitro UI and Exact aren't wired.
+The same model on the 38 tasks every framework can run (22 Dec 2026):
+
+| | Compiles first try | Cost a task | Turns | Time |
+|---|---|---|---|---|
+| React Native (Expo) | 97 % | $0.012 | 21 | 63 s |
+| Flutter | 92 % | $0.012 | 19 | 81 s |
+| Twila, first two runs | 92 %, 84 % | $0.027 | 25 | 70 s |
+
+One run each for React Native and Flutter, checked only for compiling. Twila's answers must also pass hidden UI tests. Twila costs about twice as much; the likely reason is the 100 KB reference an agent reads first, where it knows the others from training. That isn't measured.
+
+Between the three Twila runs the compiler and the reference changed a little, so they aren't exact repeats. A leftover sample file nothing uses is a warning since 22 Dec, not an error, which also lifts first try against the 8 Dec runs. Still open: lowercase `phone` and `float` as modules, a missing `use http`, later arguments without their names, and comparing an optional. Nitro UI and Exact aren't wired.
 
 Run it after a change to the errors or `twila docs --llm`, and before a release. Every failure gets triaged: improve the error message, the docs, or the language.

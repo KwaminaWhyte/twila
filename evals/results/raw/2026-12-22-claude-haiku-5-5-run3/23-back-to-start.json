@@ -1,0 +1,58 @@
+{
+  "task": "23-back-to-start",
+  "title": "Checkout flow that returns to the start",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 64.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 30,
+    "total_cost_usd": 0.0145302,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 63787,
+    "result": "The checkout flow is built. `twila check` passes on all 8 files, `twila test` passes 3 of 3, and `twila fmt` changed nothing.\n\n**What's in the app**\n- `Basket` (the start screen, `app/screens/basket.twl`): \"Checkout\" opens `Payment`.\n- `Payment` (`app/screens/payment.twl`): \"Pay GHS 50\" and \"Pay now\". Pay now uses `replace Done()`, so Payment leaves the stack.\n- `Done` (`app/screens/done.twl`): \"Order placed\" and \"Back to shop\", which runs `back to Basket`. That closes Done and returns to the Basket that started the flow. Going back from there can't land on Payment or Done.\n- `app/app.twl` now starts `Basket()` and no longer has the shared `items` state.\n\n**Choices I made**\n- I used the screen's heading text as the navigation title where it fits: \"Your basket\" and \"Order placed\". Payment's title is \"Payment\", which you didn't specify, so change it if you want.\n- Each screen has a test in its own file, and the Basket-to-Done round trip is tested in `done.twl`.\n\n**Not finished: old starter files**\nThis shell can't delete files. I emptied the unused starter files to a single comment line. Please delete these:\n- `app/model.twl`\n- `app/screens/home.twl`\n- `app/screens/detail.twl`\n- `app/components/item-row.twl`\n\nI also generated the Twila reference into `.ref/` in the project so I could read the navigation docs. Please delete that folder too; it holds `llms.txt` and `llms-full.txt`.",
+    "tokens_in": 349460,
+    "tokens_out": 12410,
+    "denied": [
+      "Read",
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "Back to shop pops to the Basket (`back to`), not a new Basket on top",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs --llm --out $TMP/twila-eval-23-back-to-start-c_zfxt0t/bac",
+    "twila check --json",
+    "twila test",
+    "twila check --json",
+    "twila fmt",
+    "twila test"
+  ]
+}

@@ -1,0 +1,5 @@
+/// A product in the shop.
+pub type Product {
+  id: String
+  name: String
+}

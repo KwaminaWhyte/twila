@@ -1,0 +1,48 @@
+{
+  "task": "10-feedback-form",
+  "title": "Feedback form that posts to an API",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 57.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 20,
+    "total_cost_usd": 0.024159190000000004,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 56137,
+    "result": "The Feedback form is in place. `twila check` and `twila test` both pass (4 tests, 2 of them new), and `twila fmt` made no changes.\n\n**What's built**\n- `app/screens/feedback.twl`: the `Feedback` screen. It has buttons \"1\" to \"5\", \"Your rating: 4\" after a pick, a `TextArea` with the placeholder \"Tell us more\", and a \"Send\" button that starts disabled. On success the form becomes \"Thanks for your feedback!\". On failure the form stays and \"Couldn't send. Try again.\" shows.\n- `app/api.twl`: `sendFeedback` posts `{\"rating\", \"comment\"}` to `https://api.example.com/feedback`. Screens call this rather than `http` directly, as AGENTS.md asks.\n- `app/model.twl`: adds the `FeedbackBody` type that gives that JSON shape.\n- `app/app.twl`: `start Feedback()`, so the form is the first screen.\n\n**Choices I made**\n- The starter's to-do screens (`Home`, `Detail`, `ItemRow`) are still in the project and still compile. They're no longer reachable from the start screen. Delete them if you don't need them.\n- I used no title beyond \"Feedback\" for the screen bar, since you didn't give one.\n- The success test uses the existing `mocks/feedback.json`. The failure test uses `goOffline()` instead of a second mock file, because a second mock for the same URL would clash with the existing one.\n\n**Worth knowing**\n- `Feedback` is also the name of a built-in enum for haptics. Your screen takes precedence in this app and the checker is happy, but if you ever need that enum here, it will be shadowed.\n- The project isn't a git repository, so I didn't commit anything.",
+    "tokens_in": 650263,
+    "tokens_out": 11509,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila run --headless app/app.twl"
+  ]
+}

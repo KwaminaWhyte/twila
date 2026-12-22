@@ -1,0 +1,19 @@
+use "./done" { Done }
+
+pub screen Payment {
+  view {
+    Screen(title: "Payment") {
+      Column(gap: 12, padding: 16) {
+        Text("Pay GHS 50", style: .title)
+        Button("Pay now") { replace Done() }
+      }
+    }
+  }
+}
+
+test "pay now replaces payment with the order placed screen" {
+  let shop = launch(Payment())
+  shop.tap("Pay now")
+  expect(shop.sees("Order placed"))
+  expect(!shop.sees("Pay GHS 50"))
+}

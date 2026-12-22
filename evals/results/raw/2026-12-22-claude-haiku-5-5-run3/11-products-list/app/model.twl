@@ -1,0 +1,12 @@
+pub type Item {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+}
+
+/// One product from GET https://api.example.com/products.
+pub type Product {
+  id: Int
+  name: String
+  price: Float
+}

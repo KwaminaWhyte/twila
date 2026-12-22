@@ -1,0 +1,71 @@
+use "../api" { fetchPosts }
+use "../model" { Post }
+
+/// The blog's posts, page by page: the first page on open, then one more page per "Load more".
+pub screen Posts {
+  state posts: List<Post> = []
+  state nextPage = 1
+  state hasMore = true
+  state loading = false
+  state failure: String? = none
+
+  on appear {
+    await loadMore()
+  }
+
+  view {
+    Screen(title: "Posts") {
+      Scroll {
+        Column(gap: 12, padding: 16) {
+          for post in posts {
+            Text(post.title, style: .headline)
+          }
+          if let message = failure {
+            Text(message)
+          }
+          if loading {
+            Spinner()
+          }
+          if hasMore {
+            Button("Load more", enabled: !loading) { await loadMore() }
+          } else {
+            Text("That's everything")
+          }
+        }
+      }
+    }
+  }
+
+  fn loadMore() async {
+    if loading || !hasMore { return }
+    loading = true
+    failure = none
+    let page = await fetchPosts(nextPage) catch e {
+      failure = e.message
+      loading = false
+      return
+    }
+    posts += page.posts
+    hasMore = page.hasMore
+    nextPage += 1
+    loading = false
+  }
+}
+
+test "shows page 1's titles, with a Load more button" {
+  let feed = launch(Posts())
+  feed.waitFor(text: "Why we built offline mode")
+  expect(feed.sees("Five tips for slow networks"))
+  expect(feed.sees("Load more"))
+  expect(!feed.sees("Our new pricing"))
+}
+
+test "Load more adds page 2 under the others, then says that's everything" {
+  let feed = launch(Posts())
+  feed.waitFor(text: "Why we built offline mode")
+  feed.tap("Load more")
+  feed.waitFor(text: "That's everything")
+  expect(feed.sees("Why we built offline mode"))
+  expect(feed.sees("Our new pricing"))
+  expect(!feed.sees("Load more"))
+}

@@ -1,0 +1,47 @@
+{
+  "task": "41-fix-state-in-view",
+  "title": "Fix a view that changes state while it draws",
+  "category": "fix from compiler error",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 17.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 13,
+    "total_cost_usd": 0.004466660000000001,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 17096,
+    "result": "`name-tag.twl` now checks cleanly, and `twila test` passes (3 of 3, including a new test for the greeting). `twila fmt` changed nothing and the re-check is clean.\n\nThe three errors had two causes, both in `app/screens/name-tag.twl`:\n\n- **E0401:** the field needed a binding. `TextField(\"Your name\", text: name)` is now `text: $name`.\n- **E0411 (two errors):** the `if` block assigned `greeting` while the screen was drawing. I replaced the `greeting` state and the `if` with one `derived greeting = if name.isEmpty { \"Hello, stranger\" } else { \"Hello, {name}\" }`. A `derived` value is recomputed from `name` and is not assigned during the draw.\n\nThe screen's name, the label \"Your name\", both greeting strings and the `Column`/`Text` layout are unchanged. The new test types \"Ama\" and checks that \"Hello, Ama\" appears and \"Hello, stranger\" goes away. It also checks that the empty field shows \"Hello, stranger\". I didn't run the app in a preview, so the behaviour is confirmed by that test rather than by looking at the screen.",
+    "tokens_in": 108491,
+    "tokens_out": 3352,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json"
+  ]
+}

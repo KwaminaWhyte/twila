@@ -1,0 +1,13 @@
+// One recipe in the list: GET /recipes.
+pub type RecipeSummary {
+  id: Int
+  title: String
+  minutes: Int
+}
+
+// One recipe in full: GET /recipes/{id}.
+pub type Recipe {
+  title: String
+  ingredients: List<String>
+  steps: List<String>
+}

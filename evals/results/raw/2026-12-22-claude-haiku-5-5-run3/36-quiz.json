@@ -1,0 +1,49 @@
+{
+  "task": "36-quiz",
+  "title": "A three-question quiz with a score",
+  "category": "game",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 59.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 24,
+    "total_cost_usd": 0.02392106,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 58821,
+    "result": "The quiz is built. `twila check` passes with no diagnostics, `twila test` passes 3 of 3, and `twila fmt` reports no changes.\n\n**Delete these three files yourself.** My shell can't remove files, so I blanked them to a comment. They're the starter's `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`.\n\nWhat's in the project:\n- **`app/app.twl`**: `app QuizApp { start Quiz() }`, so the app and screen have different names.\n- **`app/model.twl`**: a `Question` type with `prompt`, `options` and `answer`. It replaces the starter's `Item`.\n- **`app/screens/quiz.twl`**: the `Quiz` screen, which takes no parameters. Your three questions, choices and labels are used word for word.\n\nChoices I made:\n- **Score screen**: it's a view inside `Quiz`, not a separate screen. \"See score\" sets a `finished` flag, and \"Play again\" resets everything.\n- **Locking**: once a choice is tapped, all three buttons are disabled until \"Next question\".\n- **Feedback**: \"Correct!\" or \"Not quite: the answer is \u2026\", with the answer filled from the question.\n- **Tests**: three cover a right answer, a wrong answer, and a full run that scores 2 of 3 and then plays again. I didn't add a test that the buttons are locked, because a tap on a locked button fails the test rather than being ignored. The lock was confirmed in a run that failed on that tap, which showed the buttons as `enabled=false`.\n- **Not added**: no \"Question 1 of 3\" progress line, since you didn't ask for one.",
+    "tokens_in": 582968,
+    "tokens_out": 11961,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

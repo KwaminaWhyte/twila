@@ -1,0 +1,9 @@
+// The app: the first screen. Expenses are kept on the phone (app/model.twl).
+//   model.twl                 the Expense record
+//   screens/expenses.twl      the amount, category and list of expenses
+
+use "./screens/expenses" { Expenses }
+
+app Expensesdb {
+  start Expenses()
+}

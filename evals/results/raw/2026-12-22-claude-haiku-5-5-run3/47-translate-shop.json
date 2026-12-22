@@ -1,0 +1,49 @@
+{
+  "task": "47-translate-shop",
+  "title": "Translate a screen into French and Spanish",
+  "category": "localization",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 41.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 21,
+    "total_cost_usd": 0.01100876,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 41042,
+    "result": "The `Shop` screen now follows the phone's language: French and Spanish use your translations, and any other language shows English. `twila check` and `twila test` both pass (7 tests, including 5 new ones for Shop), and `twila fmt` made no changes.\n\n- **Translations:** `locales/fr.json` and `locales/es.json` hold the four keys, using your wording exactly. The screen's text is unchanged, because Twila looks up each string by its English text.\n- **Tests:** The new `test` blocks at the bottom of `app/screens/shop.twl` check the French and Spanish text, the Checkout tap in each language, and English fallback for `de`.\n\nChoices I made:\n- **\"Shop\" title left in English.** It's the `Screen(title:)` and wasn't in your table. Say if you want it translated, and I'll add it to both files.\n- **\"Merci !\" with a regular space.** I used your text as written. French typography often uses a non-breaking space there.\n- **Locale files hold only the Shop keys.** I didn't run `twila i18n extract`, since it would add empty entries for Home and Detail too.",
+    "tokens_in": 351954,
+    "tokens_out": 7473,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 7,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

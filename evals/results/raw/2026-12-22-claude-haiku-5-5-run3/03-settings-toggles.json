@@ -1,0 +1,48 @@
+{
+  "task": "03-settings-toggles",
+  "title": "Settings with switches",
+  "category": "new screen",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 30.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 17,
+    "total_cost_usd": 0.019009230000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 29969,
+    "result": "I added the Settings screen. `twila check` passes, `twila test` passes all 5 tests, and `twila fmt` changed nothing.\n\n- **Screen:** `app/screens/settings.twl` has `Settings`, which takes no parameters. It has the \"Notifications\" switch (on to start) and the \"Dark mode\" switch (off to start). Under them is the summary line, which reads \"Notifications on, dark mode off\" and updates as you flip the switches. The \"Reset\" button sets both back to their starting values.\n- **How to reach it:** The Home screen's bar has a \"Settings\" button that opens this screen. The task didn't say where it should go, so I picked the bar.\n- **Tests:** Two tests in `settings.twl` cover the starting summary, and the switches plus Reset. One test in `home.twl` checks that the \"Settings\" button opens the screen.\n\nI kept the existing to-do sample screens, since you asked me to add a screen rather than replace the app. The switches' state lives on the Settings screen, so it resets when you leave the screen. It isn't saved between launches. I didn't use `stored state` because you didn't ask for that.",
+    "tokens_in": 539612,
+    "tokens_out": 5601,
+    "denied": [
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt"
+  ]
+}

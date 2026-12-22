@@ -1,0 +1,9 @@
+// The app: the first screen. Its notes are kept on the phone by the Notes screen.
+//   model.twl            the Note type
+//   screens/notes.twl    the notes: add them, swipe one away
+
+use "./screens/notes" { Notes }
+
+app Storednotes {
+  start Notes()
+}

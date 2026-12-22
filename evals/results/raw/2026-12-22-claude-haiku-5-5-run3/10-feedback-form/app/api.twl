@@ -1,0 +1,9 @@
+use http
+use "./model" { FeedbackBody }
+
+// Posts a rating and comment to the feedback server.
+// Fails when no answer comes, or the server refuses it.
+pub fn sendFeedback(rating: Int, comment: String) async ! HttpError {
+  let res = try await http.post("https://api.example.com/feedback", json: FeedbackBody(rating: rating, comment: comment))
+  log("feedback sent: {res.status}")
+}

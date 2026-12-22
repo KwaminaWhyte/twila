@@ -1,0 +1,9 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl            the types
+//   screens/people.twl   the people, with search
+
+use "./screens/people" { People }
+
+app Peoplesearch {
+  start People()
+}

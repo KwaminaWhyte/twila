@@ -1,0 +1,14 @@
+pub type Expense {
+  id: Id = Id.new()
+  title: String
+  category: String
+  amount: Float
+}
+
+pub let thisMonth = [
+  Expense(title: "Lunch", category: "Food", amount: 25.0),
+  Expense(title: "Trotro", category: "Transport", amount: 4.5),
+  Expense(title: "Groceries", category: "Food", amount: 60.0),
+  Expense(title: "Taxi", category: "Transport", amount: 30.0),
+  Expense(title: "Data bundle", category: "Bills", amount: 20.0),
+]
