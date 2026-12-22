@@ -1,0 +1,18 @@
+{
+  "grammars": [
+    {
+      "name": "twila",
+      "camelcase": "Twila",
+      "scope": "source.twila",
+      "path": ".",
+      "file-types": ["twl"]
+    }
+  ],
+  "metadata": {
+    "version": "0.1.0",
+    "license": "MIT",
+    "description": "Twila grammar for tree-sitter",
+    "links": { "repository": "https://github.com/KwaminaWhyte/twila" }
+  },
+  "bindings": {}
+}

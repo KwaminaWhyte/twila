@@ -1,0 +1,8 @@
+("(" @open ")" @close)
+("[" @open "]" @close)
+("{" @open "}" @close)
+(type_arguments "<" @open ">" @close)
+(call_type_arguments "<" @open ">" @close)
+(generic_parameters "<" @open ">" @close)
+(("\"" @open "\"" @close) (#set! rainbow.exclude))
+(("\"\"\"" @open "\"\"\"" @close) (#set! rainbow.exclude))

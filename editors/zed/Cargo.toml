@@ -1,0 +1,16 @@
+# The part of the extension that runs in Zed, as WebAssembly. Zed builds it.
+[package]
+name = "zed_twila"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+zed_extension_api = "0.7.0"
+
+# Not part of Twila's own workspace: it builds for wasm32-wasip2 only.
+[workspace]

@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Twila debugger",
+  "type": "object",
+  "required": ["program"],
+  "properties": {
+    "request": {
+      "enum": ["launch"],
+      "default": "launch",
+      "description": "Always launch: the debugger starts the app itself."
+    },
+    "program": {
+      "type": "string",
+      "description": "The .twl file to debug: the app, or a file of tests."
+    },
+    "mode": {
+      "enum": ["test", "web"],
+      "default": "test",
+      "description": "test runs the file's tests; web runs the app in the browser preview."
+    },
+    "filter": {
+      "type": "string",
+      "description": "Only the tests whose name contains this text."
+    },
+    "cwd": {
+      "type": "string",
+      "description": "The project folder. The folder open in Zed when left out."
+    }
+  }
+}

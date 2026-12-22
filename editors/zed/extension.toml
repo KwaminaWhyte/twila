@@ -1,0 +1,23 @@
+id = "twila"
+name = "Twila"
+version = "0.1.0"
+schema_version = 1
+authors = ["The Twila authors"]
+description = "Twila language support: highlighting, errors, completion, tests and debugging"
+repository = "https://github.com/KwaminaWhyte/twila"
+
+# The commit the grammar is taken from. It has to hold the grammar's src/ and
+# be pushed: set it again after changing the grammar (README).
+[grammars.twila]
+repository = "https://github.com/KwaminaWhyte/twila"
+rev = "0000000000000000000000000000000000000000"
+path = "editors/tree-sitter-twila"
+
+[language_servers.twila]
+name = "Twila"
+languages = ["Twila"]
+
+[debug_adapters.Twila]
+schema_path = "debug_adapter_schemas/Twila.json"
+
+[debug_locators.twila]

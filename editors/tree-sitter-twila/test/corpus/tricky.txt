@@ -1,0 +1,211 @@
+==================
+A trailing block, then the body (D1)
+==================
+
+fn f() {
+  if rocks.any { it.hit } { stop() } else { go Menu }
+}
+
+---
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters)
+    (block
+      (expression_statement
+        (if_expression
+          (call_expression
+            (field_expression
+              (identifier)
+              (identifier))
+            (closure
+              (expression_statement
+                (field_expression
+                  (it)
+                  (identifier)))))
+          (block
+            (expression_statement
+              (call_expression
+                (identifier)
+                (arguments))))
+          (block
+            (go_statement
+              (screen_target
+                (type_path
+                  (type_identifier))))))))))
+
+==================
+Chains go on over lines (D7), but not between arms
+==================
+
+fn f() {
+  let a = users
+    // the active ones
+    .filter { it.active }
+  match a {
+    .idle => a
+    .paid(r), _ => { b }
+  }
+}
+
+---
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters)
+    (block
+      (let_declaration
+        (identifier)
+        (call_expression
+          (field_expression
+            (identifier)
+            (comment)
+            (identifier))
+          (closure
+            (expression_statement
+              (field_expression
+                (it)
+                (identifier))))))
+      (expression_statement
+        (match_expression
+          (identifier)
+          (match_body
+            (match_arm
+              (case_pattern
+                (identifier))
+              (expression_statement
+                (identifier)))
+            (match_arm
+              (case_pattern
+                (identifier)
+                (sub_pattern
+                  (identifier)))
+              (wildcard)
+              (block
+                (expression_statement
+                  (identifier))))))))))
+
+==================
+Type arguments and less-than (D2)
+==================
+
+fn f() {
+  let a = res.json<List<User>>()
+  let b = x < y
+}
+
+---
+
+(source_file
+  (function_declaration
+    (identifier)
+    (parameters)
+    (block
+      (let_declaration
+        (identifier)
+        (call_expression
+          (field_expression
+            (identifier)
+            (identifier))
+          (call_type_arguments
+            (type_path
+              (type_identifier)
+              (type_arguments
+                (type_path
+                  (type_identifier)))))
+          (arguments)))
+      (let_declaration
+        (identifier)
+        (binary_expression
+          (identifier)
+          (identifier))))))
+
+==================
+Strings in strings
+==================
+
+let a = "https://{b ?? "none"}/\{x\}"
+let c = """
+  Two "lines"
+  """
+
+---
+
+(source_file
+  (let_declaration
+    (identifier)
+    (string
+      (string_content)
+      (interpolation
+        (binary_expression
+          (identifier)
+          (string
+            (string_content))))
+      (string_content)
+      (escape_sequence)
+      (string_content)
+      (escape_sequence)))
+  (let_declaration
+    (identifier)
+    (string
+      (string_content)
+      (string_content)
+      (string_content)
+      (string_content)
+      (string_content))))
+
+==================
+Keywords as names
+==================
+
+type Card {
+  type: String
+  indexed: Bool
+}
+
+component C {
+  view {
+    Box(background: .card, draw: draw.on, match: 1)
+    draw rocks
+  }
+}
+
+---
+
+(source_file
+  (type_declaration
+    (identifier)
+    (body
+      (field
+        (identifier)
+        (type_path
+          (type_identifier)))
+      (field
+        (identifier)
+        (type_path
+          (type_identifier)))))
+  (component_declaration
+    (identifier)
+    (member_block
+      (view_declaration
+        (block
+          (expression_statement
+            (call_expression
+              (identifier)
+              (arguments
+                (argument
+                  (identifier)
+                  (implicit_member
+                    (identifier)))
+                (argument
+                  (identifier)
+                  (field_expression
+                    (identifier)
+                    (identifier)))
+                (argument
+                  (identifier)
+                  (integer)))))
+          (draw_statement
+            (identifier)))))))

@@ -1,0 +1,15 @@
+name = "Twila"
+grammar = "twila"
+path_suffixes = ["twl"]
+line_comments = ["// ", "/// "]
+autoclose_before = ";:.,=}])>\" \n\t"
+brackets = [
+  { start = "{", end = "}", close = true, newline = true },
+  { start = "[", end = "]", close = true, newline = true },
+  { start = "(", end = ")", close = true, newline = true },
+  { start = "\"\"\"", end = "\"\"\"", close = true, newline = true, not_in = ["string", "comment"] },
+  { start = "\"", end = "\"", close = true, newline = false, not_in = ["string", "comment"] },
+]
+tab_size = 2
+hard_tabs = false
+debuggers = ["Twila"]

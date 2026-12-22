@@ -1,0 +1,34 @@
+[
+  {
+    "label": "twila test: $ZED_CUSTOM_name",
+    "command": "twila",
+    "args": ["test", "$ZED_FILE", "--filter", "$ZED_CUSTOM_name"],
+    "tags": ["twila-test"]
+  },
+  {
+    "label": "twila test $ZED_RELATIVE_FILE",
+    "command": "twila",
+    "args": ["test", "$ZED_FILE"]
+  },
+  {
+    "label": "twila test",
+    "command": "twila",
+    "args": ["test"]
+  },
+  {
+    "label": "twila dev --web $ZED_RELATIVE_FILE",
+    "command": "twila",
+    "args": ["dev", "--web", "$ZED_FILE"],
+    "tags": ["twila-app"]
+  },
+  {
+    "label": "twila dev --web",
+    "command": "twila",
+    "args": ["dev", "--web"]
+  },
+  {
+    "label": "twila check",
+    "command": "twila",
+    "args": ["check"]
+  }
+]
