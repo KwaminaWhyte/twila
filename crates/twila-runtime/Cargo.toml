@@ -7,6 +7,10 @@ license.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[features]
+# See twila-vm's.
+debug = ["twila-vm/debug"]
+
 [lints]
 workspace = true
 

@@ -1,0 +1,71 @@
+use time
+
+type Item {
+  name: String
+  price: Int
+}
+
+fn total(items: List<Item>) -> Int {
+  var sum = 0
+  for i in items {
+    sum += i.price
+  }
+  let big = items.filter { it.price > 5 }.count
+  return sum + big
+}
+
+fn slow(n: Int) async -> Int {
+  let before = n + 1
+  await time.sleep(1)
+  let after = before * 2
+  return after
+}
+
+fn half(n: Int) -> Int {
+  let parts = [1, 2]
+  return parts[n]
+}
+
+app Shop {
+  state items: List<Item> = [Item(name: "Tea", price: 4), Item(name: "Rice", price: 9)]
+  state answer = 0
+
+  start Home()
+}
+
+screen Home {
+  state count = 0
+
+  derived sum = total(app.items)
+
+  view {
+    Column {
+      Text("sum {sum}")
+      Button("More") { count += 1 }
+      Button("Slow") {
+        let got = await slow(count)
+        app.answer = got
+      }
+      Button("Bad") { count = half(7) }
+      Text("answer {app.answer} {count}")
+    }
+  }
+}
+
+test "adds up" {
+  expect(total([Item(name: "a", price: 6), Item(name: "b", price: 1)]) == 8)
+}
+
+test "waits" {
+  let shop = launch(Shop())
+  shop.tap("More")
+  shop.tap("Slow")
+  shop.wait(2)
+  shop.waitFor(text: "answer 4 1")
+}
+
+test "breaks" {
+  let shop = launch(Shop())
+  shop.tap("Bad")
+  shop.waitFor(text: "answer 0 0")
+}

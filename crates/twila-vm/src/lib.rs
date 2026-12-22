@@ -8,6 +8,8 @@
 //! drawing) goes through the [`Host`], which `twila-runtime` implements.
 
 mod builtins;
+#[cfg(feature = "debug")]
+pub mod debug;
 
 pub use builtins::{json, location, metres_between, region, seed, sha256_hex};
 pub mod locale;
@@ -76,6 +78,12 @@ pub trait Host {
     /// `time`, `sound`, ...). `None` if it doesn't. Async ones give
     /// `Value::Pending` and finish later through [`Vm::resume`].
     fn call(&mut self, vm: &Vm, module: &str, name: &str, args: &[Value]) -> Option<Result<Value>>;
+    /// What an instance holds now, for the debugger, running nothing: its
+    /// kind, its parameters, and each member's value if it has one.
+    #[cfg(feature = "debug")]
+    fn peek(&mut self, _: InstanceId) -> Option<(UiId, Vec<Value>, Vec<Option<Value>>)> {
+        None
+    }
 }
 
 /// Functions a crash names, innermost first: runaway recursion says the
@@ -152,6 +160,24 @@ struct Frame {
 pub struct Fiber {
     frames: Vec<Frame>,
     stack: Vec<Value>,
+    #[cfg(feature = "debug")]
+    id: u64,
+    /// Each frame's function and the statement it's at: file and line.
+    #[cfg(feature = "debug")]
+    lines: Vec<(FnId, u32, u32)>,
+}
+
+impl Fiber {
+    fn new() -> Fiber {
+        Fiber {
+            frames: Vec::new(),
+            stack: Vec::new(),
+            #[cfg(feature = "debug")]
+            id: debug::fiber(),
+            #[cfg(feature = "debug")]
+            lines: Vec::new(),
+        }
+    }
 }
 
 impl Vm {
@@ -307,10 +333,7 @@ impl Vm {
 
     /// Start calling `f` (a function value or a `FnId` as `Value::Bound`...).
     pub fn start(&self, f: &Value, args: Vec<Value>, host: &mut dyn Host) -> Result<Outcome> {
-        let mut fiber = Fiber {
-            frames: Vec::new(),
-            stack: Vec::new(),
-        };
+        let mut fiber = Fiber::new();
         if let Some(v) = self.enter_value(&mut fiber, f, args, host)? {
             return Ok(Outcome::Done(v));
         }
@@ -319,10 +342,7 @@ impl Vm {
 
     /// Start calling the function `f` directly.
     pub fn start_fn(&self, f: FnId, args: Vec<Value>, host: &mut dyn Host) -> Result<Outcome> {
-        let mut fiber = Fiber {
-            frames: Vec::new(),
-            stack: Vec::new(),
-        };
+        let mut fiber = Fiber::new();
         if let Some(v) = self.enter(&mut fiber, f, args, &[], host)? {
             return Ok(Outcome::Done(v));
         }
@@ -437,7 +457,19 @@ impl Vm {
         // The fiber's frames are counted; however it ends, they no longer
         // are (one that waits counts them again when it resumes).
         let before = self.depth.get() - fiber.frames.len() as u32;
+        #[cfg(feature = "debug")]
+        debug::enter(&fiber);
         let ended = self.exec(&mut fiber, host);
+        #[cfg(feature = "debug")]
+        {
+            // Where it went wrong, not each function it passes through.
+            if let Err(c) = &ended
+                && c.trace.is_empty()
+            {
+                debug::crashed(self, &fiber, &c.message, host);
+            }
+            debug::leave(&fiber, !matches!(ended, Ok(None)));
+        }
         self.depth.set(before);
         match ended {
             Ok(Some(v)) => {
@@ -472,6 +504,16 @@ impl Vm {
             let code = m.code(frame.func);
             let op = code.ops[frame.pc];
             frame.pc += 1;
+            #[cfg(feature = "debug")]
+            {
+                if let Op::Stop(file, line, view) = op {
+                    debug::stop(self, fb, (file, line, view), host);
+                    continue;
+                }
+                debug::before(fb, op);
+            }
+            #[cfg(feature = "debug")]
+            let frame = fb.frames.last_mut().expect("a running frame");
             let base = frame.base;
             let s = &mut fb.stack;
             macro_rules! pop {
@@ -976,6 +1018,7 @@ impl Vm {
                 })));
             }
             Op::Trap(n) => return Err(Crash::new(m.name(n))),
+            Op::Stop(..) => {}
             op => unreachable!("{op:?} isn't a stack op"),
         }
         Ok(())

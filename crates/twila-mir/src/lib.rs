@@ -17,7 +17,7 @@ mod lower;
 #[cfg(test)]
 mod tests;
 
-pub use lower::{lower, lower_with};
+pub use lower::{lower, lower_to_debug, lower_with};
 
 macro_rules! id {
     ($($name:ident),*) => {$(
@@ -42,6 +42,10 @@ pub struct Program {
     pub fns: Vec<Func>,
     pub types: Vec<TypeDef>,
     pub uis: Vec<UiDef>,
+    /// The files [`Expr::Stop`] names, by index: only in a program lowered
+    /// to be debugged (ADR-066).
+    #[serde(default)]
+    pub files: Vec<String>,
     pub consts: Vec<ConstDef>,
     pub tests: Vec<TestDef>,
     /// The `app`, if there is one.
@@ -732,6 +736,14 @@ pub enum Expr {
     /// Code the checker rejected or the lowering doesn't support yet. Runs as
     /// a crash with this message.
     Trap(String),
+    /// The debugger's mark that a statement starts here (ADR-066): an index
+    /// into [`Program::files`], the line, and whether it's a view being
+    /// drawn rather than code that runs. Gives `Unit`.
+    Stop {
+        file: u32,
+        line: u32,
+        view: bool,
+    },
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -813,6 +825,7 @@ impl Expr {
             | Expr::Break
             | Expr::Continue
             | Expr::BackTo(_)
+            | Expr::Stop { .. }
             | Expr::Trap(_) => {}
             Expr::Deref(e)
             | Expr::Let(_, e)
@@ -903,6 +916,7 @@ impl Expr {
             | Expr::Break
             | Expr::Continue
             | Expr::BackTo(_)
+            | Expr::Stop { .. }
             | Expr::Trap(_) => {}
             Expr::Deref(e)
             | Expr::Let(_, e)

@@ -207,7 +207,7 @@ Language server (`twila lsp`, ADR-038) on the same incremental engine as the com
 - formatting on save (`twila fmt`)
 - later: theme tokens in completion, inline previews of colors and images
 
-VS Code extension first (`editors/vscode`: grammar, client, Run, Test and Check buttons), then Zed and JetBrains via LSP.
+Extensions for VS Code (`editors/vscode`) and Zed (`editors/zed`, with a tree-sitter grammar in `editors/tree-sitter-twila`). Both start `twila lsp` and the debugger, `twila dap` (ADR-066): breakpoints, stepping, the call stack and a screen's state, in tests and the browser preview. JetBrains is left.
 
 ## 8. Docs that teach
 

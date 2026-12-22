@@ -11,6 +11,9 @@ Every release of Twila, newest first. During the alpha a release may change the 
 - **`Slider(color:)`** colors it.
 - **`"{value}"` shows what's in it**: `log("{item}")` writes `Item(title: "Bread", done: false)`, and an enum case its name. It wrote "a type".
 
+- **A debugger**, `twila dap` (ADR-066): breakpoints, stepping, the call stack, a screen's `state` and log lines, in tests and the browser preview. It pauses on a crash or a failed `expect`.
+- **A Zed extension** (`editors/zed`): highlighting, everything `twila lsp` does, run buttons beside tests, and the debugger.
+- **The VS Code extension** has the debugger, the Testing view and snippets, and its Run button finds `app/app.twl`.
 - **`twila dev --mac`** opens the app in a window on a Mac (ADR-067), experimental and only for development. `examples/desk.twl` is laid out for it.
 - **`screen`, `component` and `game` can be names** inside braces and parentheses (ADR-065): `let game = launch(Dodge())`.
 - **`catch { none }`** works where an optional goes: `let n: Int? = Int.parse(text) catch { none }`.
@@ -34,6 +37,7 @@ These gave a wrong answer without saying so (ADR-064).
 ### Fixed
 
 - **`device.window()` keeps the real size after a hot reload.** A tablet's or a turned phone's layout fell back to a small phone's until the window changed size.
+- **`twila test` finds an app's tests when it's given a file's full path**, as editors do. It said there were none.
 - **A `Picker` over an enum shows each case's name.** Every option said "an enum case".
 - **What a `for` draws goes with its item.** A component in a loop kept its `state` by place, so adding, removing or sorting items gave it to another one. Items with an `id` are told apart by it, as in a `List`, and a map's by its keys.
 - **A `for` over thousands of items in a view no longer closes the app.**

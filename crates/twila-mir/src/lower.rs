@@ -17,6 +17,17 @@ pub fn lower(c: &Checked) -> Program {
 /// [`lower`], with `words` saying whether the words views show go through
 /// the translations (`twila i18n extract` wants them, translations or not).
 pub fn lower_with(c: &Checked, words: bool) -> Program {
+    lower_marked(c, words, false)
+}
+
+/// [`lower`] for the debugger (ADR-066): each statement, view and `match`
+/// arm says where it is first ([`Expr::Stop`]). It runs as the same code
+/// without them does.
+pub fn lower_to_debug(c: &Checked) -> Program {
+    lower_marked(c, !c.translations.is_empty(), true)
+}
+
+fn lower_marked(c: &Checked, words: bool, marks: bool) -> Program {
     let mut l = Lower {
         c,
         out: Program::default(),
@@ -29,6 +40,7 @@ pub fn lower_with(c: &Checked, words: bool) -> Program {
         words,
         shown: false,
         tails: false,
+        marks: marks.then(HashMap::new),
     };
     l.declare();
     l.define();
@@ -127,6 +139,8 @@ struct Lower<'c> {
     /// The `if`, `match` or block lowered next is words a view shows: so
     /// is each value it can end with.
     tails: bool,
+    /// To be debugged: where each line of the files seen so far starts.
+    marks: Option<HashMap<FileId, (u32, Vec<u32>)>>,
 }
 
 const TOP: u32 = u32::MAX;
@@ -203,6 +217,25 @@ impl<'c> Lower<'c> {
             spot: false,
         });
         FnId(self.out.fns.len() as u32 - 1)
+    }
+
+    /// Where `e` is, for the debugger, before it runs.
+    fn mark(&mut self, e: ExprId, view: bool) -> Option<Expr> {
+        let marks = self.marks.as_mut()?;
+        let src = &self.c.program.files[self.file.index()];
+        let files = &mut self.out.files;
+        let (file, starts) = marks.entry(self.file).or_insert_with(|| {
+            files.push(src.path.to_string_lossy().into_owned());
+            let breaks = src.text.bytes().enumerate().filter(|(_, b)| *b == b'\n');
+            let starts = std::iter::once(0).chain(breaks.map(|(i, _)| i as u32 + 1));
+            (files.len() as u32 - 1, starts.collect())
+        });
+        let at = src.module.expr_spans[e.index()].start;
+        Some(Expr::Stop {
+            file: *file,
+            line: starts.partition_point(|s| *s <= at) as u32,
+            view,
+        })
     }
 
     /// Record where `f` is written: the file's name and the line of `span`.
@@ -2139,9 +2172,10 @@ impl<'c> Lower<'c> {
     fn block(&mut self, stmts: &[ExprId], tails: bool) -> Expr {
         if self.cx().builder {
             let m = self.m();
-            let items = stmts
-                .iter()
-                .map(|s| {
+            let mut items = Vec::with_capacity(stmts.len());
+            for s in stmts {
+                items.extend(self.mark(*s, !is_statement(m.expr(*s))));
+                items.push(
                     // `for` draws its body once per item.
                     if let hir::Expr::For {
                         local,
@@ -2155,23 +2189,20 @@ impl<'c> Lower<'c> {
                         self.with_builder(false, |l| l.expr(*s))
                     } else {
                         self.expr(*s)
-                    }
-                })
-                .collect();
+                    },
+                );
+            }
             Expr::Views(items)
         } else {
             let m = self.m();
             let last = stmts.len().wrapping_sub(1);
-            Expr::Block(
-                stmts
-                    .iter()
-                    .enumerate()
-                    .map(|(i, s)| {
-                        self.shown = tails && i == last && !is_statement(m.expr(*s));
-                        self.expr(*s)
-                    })
-                    .collect(),
-            )
+            let mut items = Vec::with_capacity(stmts.len());
+            for (i, s) in stmts.iter().enumerate() {
+                items.extend(self.mark(*s, false));
+                self.shown = tails && i == last && !is_statement(m.expr(*s));
+                items.push(self.expr(*s));
+            }
+            Expr::Block(items)
         }
     }
 
@@ -2242,8 +2273,20 @@ impl<'c> Lower<'c> {
                     },
                 });
             }
+            // `.empty => 0`: a block marks its own lines.
+            let mark = match m.expr(arm.body) {
+                hir::Expr::Block(_) => None,
+                _ => self.mark(arm.body, self.stack.last().is_some_and(|c| c.builder)),
+            };
             self.shown = tails;
-            let body = self.expr(arm.body);
+            let mut body = self.expr(arm.body);
+            if let Some(mark) = mark {
+                body = if self.cx().builder {
+                    Expr::Views(vec![mark, body])
+                } else {
+                    Expr::Block(vec![mark, body])
+                };
+            }
             out.push(Arm { pats, body });
         }
         Expr::Match(Box::new(s), out)
@@ -2479,6 +2522,7 @@ fn renumber(e: Expr, new_of: &[Slot]) -> Expr {
         | Expr::Break
         | Expr::Continue
         | Expr::BackTo(_)
+        | Expr::Stop { .. }
         | Expr::Trap(_)) => e,
     }
 }

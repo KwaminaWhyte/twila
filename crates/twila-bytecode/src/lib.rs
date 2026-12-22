@@ -153,6 +153,9 @@ pub enum Op {
     /// them to the views in the slot. The item is told apart by its `id`,
     /// or with `true` by all of it.
     Gather(Slot, bool),
+    /// A statement starts here: [`Program::files`]' index, the line, and
+    /// whether it's a view being drawn. Only in programs to be debugged.
+    Stop(u32, u32, bool),
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -674,6 +677,10 @@ impl Compiler<'_> {
             Expr::Draw(e) => {
                 self.expr(e);
                 self.op(Op::Draw);
+            }
+            Expr::Stop { file, line, view } => {
+                self.op(Op::Stop(*file, *line, *view));
+                self.op(Op::Unit);
             }
             Expr::Trap(m) => {
                 let m = self.name(m);

@@ -6,6 +6,7 @@ mod bindings;
 mod build;
 mod check;
 mod config;
+mod dap;
 mod docs;
 mod doctor;
 mod fix;
@@ -64,6 +65,10 @@ fn main() -> ExitCode {
         }
         default_hook(info)
     }));
+    if let Err(e) = dap::connect() {
+        eprintln!("error: {e}");
+        return ExitCode::FAILURE;
+    }
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     // `twila help bench` is `twila bench --help`: the commands that print
@@ -133,6 +138,7 @@ fn main() -> ExitCode {
         ["updates", rest @ ..] => ota::updates_cmd(rest),
         ["crashes", rest @ ..] => crashes(rest),
         ["lsp", rest @ ..] => lsp(rest),
+        ["dap", rest @ ..] => dap::run(rest),
         ["explain", code] => explain(code),
         ["explain", ..] => usage_error(
             "`twila explain` takes one error code",

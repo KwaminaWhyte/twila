@@ -293,6 +293,30 @@ fn a_picker_shows_enum_cases_by_name() {
     assert!(h.sees("now low"), "{}", h.dump());
 }
 
+/// The debugger's marks (ADR-066) change nothing the program does.
+#[test]
+fn examples_run_the_same_with_the_debuggers_marks() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    let mocks = |app: &str| {
+        let file = dir.join(format!("{app}.mocks.json"));
+        let text = std::fs::read_to_string(file).unwrap_or("[]".into());
+        crate::Mock::parse_list(&text).unwrap()
+    };
+    for name in ["todos", "checkout", "habits", "desk", "gallery", "dodge"] {
+        let c = twila_types::check_files(&[dir.join(format!("{name}.twl"))]);
+        let run = |p| {
+            let module = std::rc::Rc::new(twila_vm::bytecode::compile(p));
+            let all = crate::testing::run_tests(module, &mocks(name), None);
+            all.into_iter()
+                .map(|r| (r.name, r.failure))
+                .collect::<Vec<_>>()
+        };
+        let marked = twila_mir::lower_to_debug(&c);
+        assert!(!marked.files.is_empty(), "{name} has no marks");
+        assert_eq!(run(marked), run(twila_mir::lower(&c)), "{name}");
+    }
+}
+
 #[test]
 fn examples_ui_tests_pass() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples");

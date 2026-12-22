@@ -4329,6 +4329,16 @@ fn invalidate(instances: &mut HashMap<InstanceId, Instance>) {
 }
 
 impl Host for Runtime {
+    #[cfg(feature = "debug")]
+    fn peek(&mut self, inst: InstanceId) -> Option<(UiId, Vec<Value>, Vec<Option<Value>>)> {
+        let i = self.instances.get(&inst)?;
+        let slots = i.slots.iter().map(|s| match s {
+            Slot::Value(v) | Slot::Derived(Some(v)) => Some(v.clone()),
+            _ => None,
+        });
+        Some((i.ui, i.params.clone(), slots.collect()))
+    }
+
     fn member(&mut self, vm: &Vm, inst: InstanceId, k: u32) -> twila_vm::Result<Value> {
         let i = self.instances.get(&inst).ok_or_else(|| Crash::new(GONE))?;
         let def = vm.module.program.ui(i.ui);

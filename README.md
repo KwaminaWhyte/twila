@@ -80,7 +80,7 @@ Starter templates: `twila new shop --template tabs` (also `app`, `game`, `offlin
 - `twila docs --llm` prints the whole reference in one file, about 25,000 tokens.
 - On our [50-task eval](evals/), Claude Haiku finishes every task, and its code compiles on the first try 68 to 74% of the time ([results](evals/results/)). The target is 85%.
 
-Editor: the [VS Code extension](editors/vscode/README.md) and `twila lsp` for any editor that speaks LSP.
+Editor: the [VS Code](editors/vscode/README.md) and [Zed](editors/zed/README.md) extensions, with a debugger, and `twila lsp` for any editor that speaks LSP.
 
 ## Examples
 
@@ -116,7 +116,7 @@ On a real phone (a Galaxy S24, 11 Dec 2026), the flinging gap is gone: 0.11 to 0
 
 ## Known gaps
 
-- No Windows support and no debugger yet.
+- No Windows support. The debugger works on tests and the browser preview, not on a phone yet.
 - The benchmark hasn't been run on a low-end phone yet, or on an iPhone since 4 Dec.
 - Games use more memory than the goal: 128 MB in play on a Galaxy S24 against 60 MB ([memory run](bench/results/2026-12-11-galaxy-scg25-game-memory.md)).
 

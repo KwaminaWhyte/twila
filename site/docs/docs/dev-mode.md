@@ -26,8 +26,13 @@ Pick one target per session:
 | `--web` | A browser preview at port 7700 (`--port` to change; a busy port moves to the next free one, and `dev` says which) | Nothing more |
 | `--android` | A phone or emulator over USB, with `adb reverse` | The [Android dev host](/docs/android#install-the-dev-host) |
 | `--ios` | A connected iPhone over Wi-Fi, or the simulator | The [iOS dev host](/docs/ios#run-in-the-simulator) |
+| `--mac` | A window on this Mac (experimental) | Twila's source and Xcode: `bash hosts/ios/devhost/build.sh --mac` first |
 
 `--ios` prefers a connected iPhone; `--simulator` picks the simulator. An iPhone and the Mac must be on the same network. A locked iPhone can't open the app, so `twila dev` prints "Unlock the iPhone: the app starts as soon as it's unlocked." and waits up to 2 minutes for it.
+
+## A window on the Mac
+
+`twila dev --mac` shows the app in a Mac window. It's the iOS app built for the Mac (Mac Catalyst), with the Mac's own controls and dialogs, and it's experimental: for development only, with no `twila build` for it, no menus and no keyboard shortcuts yet. Lay the screen out by [`device.window()`](/docs/views), as for a tablet; `examples/desk.twl` in the repository shows three panes that become one in a narrow window. There's no Windows or Linux version.
 
 ## Who can reach the dev server
 

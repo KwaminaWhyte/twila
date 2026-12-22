@@ -362,3 +362,26 @@ fn fix_applies_a_high_confidence_fix() {
     assert!(out.ends_with("✓ checked 1 file: no errors\n"), "{out}");
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// Editors name a file by its full path; an app's files are found relative
+/// to the folder it's run in.
+#[test]
+fn test_takes_an_apps_file_by_its_full_path() {
+    let app = repo().canonicalize().unwrap().join("examples/quiz.twl");
+    assert!(twila(&["test", app.to_str().unwrap()]).1.contains("passed"));
+    let app = repo()
+        .canonicalize()
+        .unwrap()
+        .join("examples/bank/app/app.twl");
+    let (_, out) = twila(&["test", app.to_str().unwrap(), "--filter", "no such test"]);
+    assert!(out.contains("no test's name contains"), "{out}");
+    let one = twila(&["test", app.to_str().unwrap()]);
+    assert_eq!(
+        one.1.lines().last(),
+        twila(&["test", "examples/bank/app/app.twl"])
+            .1
+            .lines()
+            .last()
+    );
+    assert!(one.1.contains("passed"), "{}", one.1);
+}

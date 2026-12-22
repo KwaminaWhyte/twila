@@ -581,6 +581,16 @@ Each record: **Context → Decision → Consequences.** Change a decision by add
 - **Decision:** The three are keywords outside braces and parentheses, and names inside: locals, parameters, fields, state. One that starts a line with a capitalised name after it (`screen Home`) stays a keyword anywhere, so a missing `}` is still reported where it is, and `extern` blocks read as before. `app` and `view` stay keywords: `app.items` reads the app's state, and `view { }` is a member. `test` stays one too, as `test "..."` could follow a missing brace.
 - **Consequences:** Nothing that checked before changes. A function, type or constant at the edge of a file still can't have these names. Editors' plain highlighting may color such a name as a keyword.
 
+### ADR-066: The debugger pauses the VM, over the Debug Adapter Protocol
+- **Context:** The only way to see what code did was `log`. Editors share one protocol for debuggers (DAP), which VS Code, Zed and others already speak.
+- **Decision:**
+  - **`twila dap`** is the adapter. A `launch` starts an ordinary `twila test` or `twila dev --web` as a child, which connects back over the loopback with a token only it was given. So the app's own output stays apart from the protocol, and a stuck app can always be ended.
+  - **Programs are built to be paused** only then: the lowering puts a mark before each statement, view and `match` arm (`Expr::Stop`), and the VM asks the debugger at each. Other builds have no marks, and the VM's part is behind the `debug` feature that only the `twila` command turns on, so apps carry none of it.
+  - **A step follows the code it started in.** Over an `await`, it ends on the line after, not in whatever else ran while it waited.
+  - **Looking runs nothing.** Watches take names and paths (`task.title`, `items[0]`), and a `derived` nothing has read yet says so. Running code to answer could change what's being looked at.
+  - **A line with a view and a handler** (`Button("Add") { add() }`) pauses when it's tapped, not each time it's drawn.
+- **Consequences:** Tests and the browser preview can be debugged, code on a phone can't: it runs there, with no debugger in it. No conditional breakpoints and no changing a value yet: both need expressions run while paused. A loop that does little else runs about twice as slowly while debugged.
+
 ### ADR-067: A window on the Mac, through the iOS host
 - **Context:** Can Twila make desktop apps? The iOS host is UIKit, and Apple builds UIKit apps for the Mac (Mac Catalyst). The runtime and layout are plain Rust and know nothing of phones.
 - **Decision:** `twila dev --mac` opens the app in a Mac window: the iOS dev host, built for `aarch64-apple-ios-macabi` with the Mac's own controls (`hosts/ios/devhost/build.sh --mac`). The language gets nothing new: a layout asks `device.window()`, as on a tablet. Live Activities don't exist there, so starting one answers false. It's **experimental and only for development**: no `twila build mac`, menus, keyboard shortcuts or second windows.

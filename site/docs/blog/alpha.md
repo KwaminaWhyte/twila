@@ -46,7 +46,7 @@ Those phones are fast. The numbers that matter are on a cheap phone, side by sid
 
 - **macOS and Linux only.** Windows isn't supported; use WSL.
 - **Some checks need more phone time:** a Pixel 8a run, a TestFlight upload, the game performance run on a low-end phone.
-- **No debugger** in VS Code yet.
+- **The debugger doesn't reach phones** yet: it works on tests and the browser preview.
 - **Android release signing is by hand** for now: the build uses a debug key, and [Building for Android](/docs/android) shows how to sign with yours.
 - **One template.** `twila new` writes one two-screen app; more come later.
 - **The language may change.** It's an alpha. Breaking changes go in the changelog.

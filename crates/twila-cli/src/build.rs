@@ -118,9 +118,17 @@ pub fn build_env(
         }
         eprintln!("warning: no value for the secret {list}: `env` gives \"\" for it");
     }
-    let mut program = twila_mir::lower(&checked);
+    let debugged = crate::dap::on() && !release;
+    let mut program = if debugged {
+        twila_mir::lower_to_debug(&checked)
+    } else {
+        twila_mir::lower(&checked)
+    };
     program.set_env(&env);
     let module = twila_vm::bytecode::compile(program);
+    if debugged {
+        crate::dap::built(&module);
+    }
     Ok(Build { module, files, env })
 }
 

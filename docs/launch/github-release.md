@@ -71,7 +71,7 @@ The full list is in [CHANGELOG.md](https://github.com/KwaminaWhyte/twila/blob/ma
 
 - macOS and Linux only; no Windows build
 - The benchmark scorecard is partial: see [bench/results/scorecard.md](https://github.com/KwaminaWhyte/twila/blob/main/bench/results/scorecard.md). The README's numbers are goals until it says otherwise.
-- No debugger; `twila crashes` reads Android only
+- The debugger works on tests and the browser preview, not on phones; `twila crashes` reads Android only
 - Android release signing is a manual step
 - One `twila new` template
 

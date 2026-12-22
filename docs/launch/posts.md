@@ -45,7 +45,7 @@ The compiler and runtime are Rust. There's a bytecode VM for dev and hot reload,
 
 Numbers so far, against the same apps written in React Native (Expo) and Flutter: on the Android emulator the APK is 3.9 MiB against 14 to 19.5, memory 22 to 28 MiB against 46 to 78. On a Galaxy S24, a chat app uses about 11 % less CPU than the Flutter version, and list flinging is level with React Native. Method and raw data are in the repo.
 
-What isn't there yet: it's an alpha, macOS and Linux only for the tools, no debugger, the low-end phone benchmark is still to run, and 2D games work but use more memory than I want (128 MB in play against a 60 MB goal).
+What isn't there yet: it's an alpha, macOS and Linux only for the tools, the debugger doesn't reach phones yet, the low-end phone benchmark is still to run, and 2D games work but use more memory than I want (128 MB in play against a 60 MB goal).
 
 Docs and a 20-minute tutorial: https://twila-lang.vercel.app
 
@@ -112,7 +112,7 @@ I'm building Twila, a language that compiles to real platform views: Android Vie
 
 On a Galaxy S24, a chat app used about 11 % less CPU than the same app in Flutter, and flinging a long list was level with React Native. On the emulator the APK is 3.9 MiB. Method and raw data: https://github.com/KwaminaWhyte/twila/blob/main/bench/results/scorecard.md
 
-It's an alpha: no debugger yet, the tools run on macOS and Linux, and I haven't run the low-end phone benchmark. I'd really like to hear from people who ship native apps about what would stop you using something like this.
+It's an alpha: the debugger works on tests and the browser preview but not on a phone yet, the tools run on macOS and Linux, and I haven't run the low-end phone benchmark. I'd really like to hear from people who ship native apps about what would stop you using something like this.
 
 Docs: https://twila-lang.vercel.app
 
@@ -153,7 +153,7 @@ Type `raise` out of habit and it suggests `throw`. Type `for (i, x) in` and it s
 
 5/ On a Galaxy S24, a chat app used about 11 % less CPU than the Flutter version. On the emulator the APK is 3.9 MiB.
 
-Still an alpha: no debugger yet, and the low-end phone benchmark is still to run.
+Still an alpha: the debugger doesn't reach phones yet, and the low-end phone benchmark is still to run.
 
 6/ Docs and a 20-minute tutorial: https://twila-lang.vercel.app
 

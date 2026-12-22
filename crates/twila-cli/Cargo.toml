@@ -19,7 +19,7 @@ twila-lsp = { path = "../twila-lsp" }
 twila-diagnostics.workspace = true
 twila-mir.workspace = true
 twila-vm = { path = "../twila-vm" }
-twila-runtime = { path = "../twila-runtime" }
+twila-runtime = { path = "../twila-runtime", features = ["debug"] }  # `twila dap`
 twila-ui-proto = { path = "../twila-ui-proto" }
 twila-codegen-rust = { path = "../twila-codegen-rust" }
 twila-std = { path = "../twila-std" }

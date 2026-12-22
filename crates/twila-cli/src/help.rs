@@ -51,7 +51,7 @@ const LINES: &[Line] = &[
     Line {
         name: "dev",
         args: "--web [app.twl] [--port 7700]",
-        about: "Preview in the browser; edits show on save, state kept",
+        about: "Preview in the browser; edits show on save",
     },
     Line {
         name: "dev",
@@ -151,7 +151,12 @@ const LINES: &[Line] = &[
     Line {
         name: "lsp",
         args: "[--bench [lines]]",
-        about: "The language server for editors, on stdin and stdout",
+        about: "The language server for editors",
+    },
+    Line {
+        name: "dap",
+        args: "",
+        about: "The debugger for editors",
     },
     Line {
         name: "help",
@@ -284,6 +289,11 @@ fn more(name: &str) -> &'static str {
              \n\
              Example:\n\
              \x20 claude mcp add twila -- twila mcp"
+        }
+        "dap" => {
+            "  Editors start it, over the Debug Adapter Protocol. Its `launch` takes\n\
+             \x20 `program` (a .twl file or a folder), `mode` (\"test\" or \"web\"), `filter`\n\
+             \x20 (part of a test's name) and `cwd`. Code on a phone can't be paused yet."
         }
         "lsp" => {
             "  Editors start it. `--bench [lines]` times how soon errors show after a\n\

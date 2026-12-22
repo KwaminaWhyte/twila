@@ -36,14 +36,14 @@
       "In-app purchases and subscriptions, the contact picker and calendar events",
       "Packages from git, a folder or an index, pinned in twila.lock",
       "Signed over-the-air updates with channels, rollouts and rollback",
-      "A language server and a VS Code extension",
+      "A language server, a debugger, and VS Code and Zed extensions",
       "twila mcp, twila new, twila fix and twila docs --llm for agents",
       "Starter templates: tabs, a game, offline-first, sign-in and chat",
       "An install script and a Homebrew formula, no Rust needed",
       "twila bench on a phone, and a scorecard against React Native and Flutter"
     ],
     "comingLater": [
-      "A debugger in VS Code"
+      "Debugging code on a phone"
     ]
   }
 }

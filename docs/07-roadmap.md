@@ -288,7 +288,9 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 ## Phase 7: Tooling and AI (weeks 30-34)
 
 - [x] `twila-lsp`: diagnostics, quick fixes, completion, hover, go-to-definition, rename, format (`twila lsp`, ADR-038; also references and the outline)
-- [x] VS Code extension (syntax highlighting, LSP client, run/debug buttons) (editors/vscode: Run, Test and Check buttons; no debugger yet)
+- [x] VS Code extension (syntax highlighting, LSP client, run/debug buttons) (editors/vscode: Run, Test, Check and Debug buttons, the Testing view)
+- [x] Debugger: `twila dap` for tests and the browser preview (ADR-066); phones are left
+- [x] Zed extension with a tree-sitter grammar (editors/zed; not in Zed's extension list yet)
 - [x] `twila mcp` with the tools from 05 (`check`, `fix`, `build`, `run`, `drive_*`, `docs_search`, `explain`, `screenshot`, `bench`; ADR-039)
 - [x] `twila docs --llm` ≤ 25k tokens; `llms.txt` (`--out DIR` writes `llms-full.txt` and `llms.txt`; a test keeps the budget)
 - [x] Agent eval suite: 50 tasks in Twila + the same tasks in RN, Flutter, Nitro UI, Exact (`evals/`, `scripts/eval.sh`; the same requests run in Expo and Flutter projects with compile checks only, not run yet; Nitro UI and Exact not wired)
@@ -350,7 +352,7 @@ Both release builders now read the app name, ID, version and icon from `twila.to
 1. Web preview host (use the Android emulator instead)
 2. `extern component` for SwiftUI/Compose views (keep `extern module`)
 3. Audio in games
-4. JetBrains/Zed support
+4. JetBrains support
 5. KMP and Flutter in the benchmark (keep RN, Nitro UI, Exact)
 
 Never cut: error message quality, the low-end Android budgets, the driver API, fuzzing.

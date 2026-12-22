@@ -16,6 +16,12 @@ use crate::check::normalize;
 use crate::run::Target;
 use crate::session::request;
 
+/// A file's whole path, to tell it by: an app's files are found relative to
+/// this folder, and an editor names one by its full path.
+fn whole(p: &Path) -> PathBuf {
+    normalize(&std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf()))
+}
+
 pub fn run(args: &[&str], color: bool) -> ExitCode {
     let mut roots = Vec::new();
     let mut mock_file = None;
@@ -77,8 +83,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         eprintln!("{}", crate::check::no_files(&roots));
         return ExitCode::FAILURE;
     }
-    let named: std::collections::HashSet<PathBuf> =
-        files.named.iter().map(|f| normalize(f)).collect();
+    let named: std::collections::HashSet<PathBuf> = files.named.iter().map(|f| whole(f)).collect();
 
     let (mut passed, mut failed, mut skipped) = (0, 0, 0);
     // Each app with the files it imports: a screen's tests run in its app.
@@ -92,11 +97,9 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
             // unless that file was asked for by name.
             Err(_)
                 if crate::check::is_left_over(&program, &apps)
-                    && !program.iter().any(|f| {
-                        roots
-                            .iter()
-                            .any(|r| normalize(Path::new(r)) == normalize(f))
-                    }) =>
+                    && !program
+                        .iter()
+                        .any(|f| roots.iter().any(|r| whole(Path::new(r)) == whole(f))) =>
             {
                 eprintln!(
                     "skipped {}: it doesn't check, and the app doesn't use it (`twila check` says more)",
@@ -111,11 +114,11 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         };
         // Only the tests in the files asked for; all of them for an app
         // asked for by its entry file.
-        if !program.iter().any(|f| named.contains(&normalize(f))) {
+        if !program.iter().any(|f| named.contains(&whole(f))) {
             b.module
                 .program
                 .tests
-                .retain(|t| named.contains(&normalize(Path::new(&t.file))));
+                .retain(|t| named.contains(&whole(Path::new(&t.file))));
         }
         if b.module.program.tests.is_empty() {
             continue;
