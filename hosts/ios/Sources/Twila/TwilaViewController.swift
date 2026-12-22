@@ -548,8 +548,9 @@ open class TwilaViewController: UIViewController {
 /// nothing behind it.
 final class ErrorBox: UIView {
     private let summary = UILabel()
-    private let toggle = UIButton(type: .system)
-    private let dismiss = UIButton(type: .system)
+    // `.custom`: a Mac's own button draws its words black, whatever it's told.
+    private let toggle = UIButton(type: .custom)
+    private let dismiss = UIButton(type: .custom)
     private let full = UITextView()
     private var message: String?
     private var dismissed: String?
@@ -564,8 +565,6 @@ final class ErrorBox: UIView {
         summary.isUserInteractionEnabled = true
         summary.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(flip)))
         for (b, words) in [(toggle, "Show"), (dismiss, "Dismiss")] {
-            // A Mac's own button would draw its words black on this.
-            b.preferredBehavioralStyle = .pad
             b.setTitle(words, for: .normal)
             b.setTitleColor(.white, for: .normal)
             b.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
