@@ -42,8 +42,8 @@ press Rebuild on Zed's Extensions page.
 
 ## Debugging
 
-The extension starts `twila dap`, so it needs a `twila` newer than
-0.1.0-alpha.6. It works on tests and the browser preview, not on phones.
+The extension starts `twila dap`, so it needs `twila`
+0.1.0-alpha.7 or newer. It works on tests and the browser preview, not on phones.
 The run buttons offer to debug too. Or write `.zed/debug.json`:
 
 ```json

@@ -2,7 +2,9 @@
 
 Every release of Twila, newest first. During the alpha a release may change the language; each change that can break your code is listed under **Breaking**.
 
-## Unreleased
+## 0.1.0-alpha.7 (2026-12-22)
+
+Upgrade with `brew upgrade twila`, or run the install script again.
 
 ### New
 
@@ -10,7 +12,6 @@ Every release of Twila, newest first. During the alpha a release may change the 
 - **The status bar's words go light over a dark color on iOS**, as the content scrolls under them.
 - **`Slider(color:)`** colors it.
 - **`"{value}"` shows what's in it**: `log("{item}")` writes `Item(title: "Bread", done: false)`, and an enum case its name. It wrote "a type".
-
 - **A debugger**, `twila dap` (ADR-066): breakpoints, stepping, the call stack, a screen's `state` and log lines, in tests and the browser preview. It pauses on a crash or a failed `expect`.
 - **A Zed extension** (`editors/zed`): highlighting, everything `twila lsp` does, run buttons beside tests, and the debugger.
 - **The VS Code extension** has the debugger, the Testing view and snippets, and its Run button finds `app/app.twl`.
@@ -52,7 +53,6 @@ These gave a wrong answer without saying so (ADR-064).
 - **`json.encode` keeps every digit of a `Float`.** It kept six after the point. "Not a number" is `null`, and an entity that holds itself says so; it hung the app.
 - **Crash traces in `twila dev` name every function**, not only the innermost ones.
 - **No crash** in `abs()`, `clamp`, `random` and ranges at the very ends of `Int` and `Float`, sorting a list with "not a number" in it, or checking three kinds of badly broken code.
-
 - **A screen with `leading:` or `trailing:` buttons, or a `List` with `sections:`, no longer runs again after every change** in the app. In an app with a long list, typing anywhere lagged.
 - **A form taller than the phone scrolls on to the bottom edge on iOS** in a modal. It was cut off above the home indicator.
 - **The bar in a modal or a sheet no longer touches the card's top edge.** It sits as far from the top as from the sides, and on iOS 26 the card's corners are as round as the system's sheets. With `bar: .transparent`, what must clear the bar needs 12 more there.
