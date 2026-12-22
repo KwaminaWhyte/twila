@@ -1,16 +1,12 @@
 ---
 source: crates/twila-types/tests/diagnostics.rs
 ---
-error[E0126]: `screen` is a keyword, so it can't be a name
+error[E0126]: `match` is a keyword, so it can't be a name
 
-   ┌─ E0126_keyword_as_name.twl:2:7
+   ┌─ E0126_keyword_as_name.twl:1:4
    │
- 2 │   let screen = "Home"
-   │       ^^^^^^ pick another name here
-   │
-help: call it `page`
-   │
- 2 │   let page = "Home"
+ 1 │ fn match() {
+   │    ^^^^^ pick another name here
    │
    = `twila explain E0126` lists the keywords
    = more: twila explain E0126

@@ -23,27 +23,29 @@ const SKIPPED: &[&str] = &[
     "## 17. Open questions",
 ];
 
+/// Paragraphs left out, by how they start: releasing an app, which the
+/// CLI's own help below covers.
+const LEFT_OUT: &[&str] = &["- **Over-the-air updates**"];
+
 /// Sections whose paragraphs shrink to their first sentence: each view's
 /// arguments are in the standard library below, so a line on what it does
-/// is enough here, however many views there come to be.
-const SHORTENED: &[&str] = &["### Built-in views"];
+/// is enough here, however many views there come to be. An app works in
+/// other languages with nothing written, so a line on each part will do.
+const SHORTENED: &[&str] = &["### Built-in views", "### Languages"];
 
 const HEADER: &str = "\
 # Twila reference for AI agents
 
 > Twila is one language for native iOS and Android apps: `.twl` files compile to native views
 > (UIKit, Android Views), with a browser preview and a headless host for tests and agents.
-> This is the whole reference: the language, the standard library, the CLI and the errors.
 
 ## How to work
 
 - After every edit run `twila check --json` (or the MCP `check` tool) and fix every error.
   Each diagnostic has a code, a place and often a fix; `twila fix` applies the safe ones; `twila explain <code>` says more.
 - Run the app with `twila run --headless app.twl` and use it with `twila drive` (`tree`, `tap`, `type`, `wait`).
-- Write tests as `test \"...\" { }` blocks next to the screen they test; run them with `twila test`.
-- `twila fmt` formats files.
-- Only use syntax shown here or in the project's examples. If something isn't here,
-  it doesn't exist yet.
+- Write tests as `test \"...\" { }` blocks next to the screen they test; run them with `twila test`. `twila fmt` formats.
+- Only use syntax shown here: if something isn't here, it doesn't exist yet.
 
 ## Common mistakes
 
@@ -55,14 +57,19 @@ const HEADER: &str = "\
   `if c { a } else { b }` (not `c ? a : b`), `n += 1` (not `n++`), a button's action in its `{ }` block (not `onClick:`).
   `twila check` names Twila's word, often with a fix (E0134).
 - Tests check with `expect(shop.sees(\"Paid\"))`, `expect(total == 3)`. Name what `launch` gives
-  anything but a keyword (`screen`, `app`, `view`): `let shop = launch(Home())`, then `shop.tap(\"Buy\")` (E0126).
+  anything but `app` or `view`: `let shop = launch(Home())`, then `shop.tap(\"Buy\")` (E0126). A test in a file of its own
+  needs a `use` for the screens it launches (E0102).
 - Controls that change state take a binding with `$`: `TextField(\"Name\", text: $name)`, `Toggle(\"On\", on: $on)` (E0401).
 - `let` can't change; `var` can. State that views show is `state` on a screen, a component or the app.
 - A call that can fail needs `try` or `catch` (E0302); one that takes time needs `await` inside an `async` function (E0301, E0304).
 - `match` must handle every case (E0209). There are no tuples (E0128): declare a `type`.
 - Views can't change state while they draw (E0411): change it in `on tap`, a button's block or a function.
 - Screens read the app's state as `app.name`. Another file's declarations need `pub` and `use \"./file\" { Name }` (E0603).
-  Standard modules need a `use` in each file: `use http`, `use time`, `use device` (E0102).
+  Standard modules need a `use` in each file: `use http`, `use time`, `use device` (E0102). Built-in types (`Float`, `Color`) need none (E0601).
+- An app and its screens can't share a name: `app QuizApp { start Quiz() }` (E0104).
+- Changing a type? Change or delete every file that uses it, the starter's samples too (E0603).
+- `go Rates()` opens any screen; the screen says how it comes up: `Screen(title: \"Rates\", presentation: .sheet)`.
+- Colors are named in `theme { }` (`color brand = #E4572E`, then `.brand`) or made with `Color.rgb(red: 228, green: 87, blue: 46)`.
 ";
 
 pub fn run(args: &[&str]) -> ExitCode {
@@ -187,7 +194,7 @@ fn language() -> String {
                 continue;
             }
         }
-        if skipping {
+        if skipping || LEFT_OUT.iter().any(|s| line.starts_with(s)) {
             continue;
         }
         // A paragraph or list item (not code or a table) in a shortened

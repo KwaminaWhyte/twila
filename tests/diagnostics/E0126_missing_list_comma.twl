@@ -1,0 +1,8 @@
+type Rate {
+  code: String
+}
+
+let rates = [
+  Rate(code: "GHS")
+  Rate(code: "NGN")
+]

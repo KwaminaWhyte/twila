@@ -56,6 +56,31 @@ pub(crate) struct Parser<'t> {
     pub keyword_names: Vec<String>,
 }
 
+/// `game`, `screen` and `component` begin a declaration at the edge of a
+/// file, and nothing else. Inside braces or parentheses they're names like any other
+/// (ADR-065): `let game = launch(Dodge())`, `for game in games`. One that
+/// starts a line with a capitalised name after it stays a keyword: that's
+/// a declaration in an `extern` block, or after a `}` that's missing.
+fn declaration_words(text: &str, mut kinds: Vec<SyntaxKind>, spans: &[Span]) -> Vec<SyntaxKind> {
+    let mut depth = 0usize;
+    for i in 0..kinds.len() {
+        match kinds[i] {
+            L_BRACE | L_PAREN => depth += 1,
+            R_BRACE | R_PAREN => depth = depth.saturating_sub(1),
+            GAME_KW | SCREEN_KW | COMPONENT_KW if depth > 0 => {
+                let starts = i == 0 || matches!(kinds[i - 1], NEWLINE | L_BRACE | R_BRACE | PUB_KW);
+                let names = kinds.get(i + 1) == Some(&IDENT)
+                    && text[spans[i + 1].start as usize..].starts_with(char::is_uppercase);
+                if !(starts && names) {
+                    kinds[i] = IDENT;
+                }
+            }
+            _ => {}
+        }
+    }
+    kinds
+}
+
 const FUEL: u32 = 256;
 /// Unfinished nodes allowed before E0130 (about 60 levels of brackets).
 const MAX_OPEN: u32 = 256;
@@ -67,6 +92,7 @@ impl<'t> Parser<'t> {
         spans: Vec<Span>,
         earlier: &[Diagnostic],
     ) -> Parser<'t> {
+        let kinds = declaration_words(text, kinds, &spans);
         let lines = LineIndex::new(text);
         let error_lines = earlier.iter().map(|d| lines.line(d.span.start)).collect();
         Parser {
@@ -99,6 +125,12 @@ impl<'t> Parser<'t> {
         self.kinds.get(self.pos + n).copied().unwrap_or(EOF)
     }
 
+    /// [`Parser::nth`] for a scan along the line, which may be long. It
+    /// uses no fuel, so the scan itself must stop at EOF.
+    pub fn peek(&self, n: usize) -> SyntaxKind {
+        self.kinds.get(self.pos + n).copied().unwrap_or(EOF)
+    }
+
     pub fn current(&self) -> SyntaxKind {
         self.nth(0)
     }
@@ -116,6 +148,12 @@ impl<'t> Parser<'t> {
             Some(s) => &self.text[s.start as usize..s.end as usize],
             None => "",
         }
+    }
+
+    /// The source from `start` to `end`; empty when nothing was read, and
+    /// what was skipped (a newline, say) puts `end` before `start`.
+    pub fn between(&self, start: u32, end: u32) -> &'t str {
+        self.text.get(start as usize..end as usize).unwrap_or("")
     }
 
     /// At a contextual word like `start` or `draw`.

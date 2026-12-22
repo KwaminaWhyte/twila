@@ -82,10 +82,28 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
 
     let (mut passed, mut failed, mut skipped) = (0, 0, 0);
     // Each app with the files it imports: a screen's tests run in its app.
-    for program in crate::check::programs(&files.all) {
+    let programs = crate::check::programs(&files.all);
+    let apps = crate::check::app_folders(&programs);
+    for program in programs {
         let file = &program[0];
         let mut b = match build_all(&program, color) {
             Ok(b) => b,
+            // The app's own tests don't wait for a file it doesn't use,
+            // unless that file was asked for by name.
+            Err(_)
+                if crate::check::is_left_over(&program, &apps)
+                    && !program.iter().any(|f| {
+                        roots
+                            .iter()
+                            .any(|r| normalize(Path::new(r)) == normalize(f))
+                    }) =>
+            {
+                eprintln!(
+                    "skipped {}: it doesn't check, and the app doesn't use it (`twila check` says more)",
+                    file.display()
+                );
+                continue;
+            }
             Err(e) => {
                 eprint!("{e}");
                 return ExitCode::FAILURE;

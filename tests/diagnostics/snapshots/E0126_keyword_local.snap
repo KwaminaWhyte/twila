@@ -1,12 +1,12 @@
 ---
 source: crates/twila-types/tests/diagnostics.rs
 ---
-error[E0126]: `screen` is a keyword, so it can't be a name
+error[E0126]: `view` is a keyword, so it can't be a name
 
     ┌─ E0126_keyword_local.twl:8:7
     │
-  8 │   let screen = launch(Home())
-    │       ^^^^^^ pick another name here
+  8 │   let view = launch(Home())
+    │       ^^^^ pick another name here
     │
 help: call it `page`
     │

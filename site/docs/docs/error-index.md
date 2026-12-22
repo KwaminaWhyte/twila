@@ -84,6 +84,7 @@ Syntax from Swift, JavaScript, Kotlin or Python is E0134, "Twila says this anoth
 | E0132 | A theme text token names a font the app doesn't have | [Page](/docs/e0132) |
 | E0133 | `secure` state must also be `stored` | [Secure storage](/docs/secure-storage#mistakes-the-checker-catches) |
 | E0134 | Twila says this another way: syntax from another language, such as `func`, `class`, `a ? b : c`, `x++`, `switch`, `try { } catch`, `raise`; see [Habits from other languages](#habits-from-other-languages) | `twila explain E0134` |
+| E0135 | A whole number is too big for an `Int` | `twila explain E0135` |
 
 ## Types
 

@@ -485,6 +485,28 @@ impl<'a> Lowerer<'a> {
                         format!("there's no module called `{}`", first.text),
                         span,
                     );
+                    // `use float`: a type that's there without a `use`.
+                    let built_in = prelude::PRELUDE
+                        .iter()
+                        .map(|(b, _)| b)
+                        .find(|b| b.is_type() && b.name.eq_ignore_ascii_case(&first.text));
+                    if let Some(b) = built_in {
+                        let t = b.name;
+                        // The whole line goes, the `use ` and its end too.
+                        let text = &self.index.texts[self.file.index()];
+                        let start = text[..span.start as usize].rfind('\n').map_or(0, |i| i + 1);
+                        let end = text[start..]
+                            .find('\n')
+                            .map_or(text.len(), |i| start + i + 1);
+                        let line = Span::new(start as u32, end as u32);
+                        d = d
+                            .with_label(format!("`{t}` is built in, so it needs no `use`"))
+                            .with_fix(Fix::remove("remove the line", line));
+                        self.report(d);
+                        self.imports
+                            .insert(first.text.clone(), (Res::Error, first.span));
+                        return;
+                    }
                     if let Some(s) = closest(&first.text, prelude::STD.iter().map(|m| m.name)) {
                         d = d
                             .with_label(format!("did you mean `{s}`?"))

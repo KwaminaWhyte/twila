@@ -26,14 +26,16 @@ let poem = """
   """
 ```
 
-- Types: `Int` (64-bit, overflow traps), `Float` (64-bit), `Bool`, `String` (UTF-8, grapheme-aware), `Id`, `Date`, `Duration`, `Money`, `Color`, `Point`, `Range<T>`, `List<T>`, `Map<K, V>`, `Set<T>`
-- No implicit conversions: `taps.toFloat()`, `ratio.round()`. Number *literals* adapt to the expected type (`let x: Float = 2` is fine); variables never convert silently.
+- Types: `Int` (64-bit, overflow traps), `Float` (64-bit), `Bool`, `String` (UTF-8, counted in the characters a person sees: `"👍🏽".count` is 1), `Id`, `Date`, `Duration`, `Money`, `Color`, `Point`, `Range<T>`, `List<T>`, `Map<K, V>`, `Set<T>`
+- No implicit conversions: `taps.toFloat()`, `ratio.round()` (too big for an `Int` traps; "not a number", as `0.0 / 0.0` gives, is 0). Number *literals* adapt to the expected type (`let x: Float = 2` is fine); variables never convert silently.
 - No semicolons. One statement per line.
 - Operators: `+ - * / %`, `== != < > <= >=`, `&& || !`, `??`. Comparisons don't chain.
 - Ranges are values: `1..10` includes 10, `0..<n` stops before `n`. A range of whole numbers works as the list of them: `(1..12).map { "Month {it}" }`; `contains` works on any range: `(0.0..1.0).contains(x)`.
 - Dates and durations: `later - start` is a `Duration` (`.minutes`, `.days`); `due + time.days(3)` and `due - d` are dates.
 - Collections: `[1, 2, 3]` is a list, `["a": 1, "b": 2]` a map, `[]` and `[:]` empty ones. `list[i]` outside the list traps (a bug, like overflow); `list.get(i)` and `map[key]` give an optional. `a + b` joins lists (`stories += page.items`); `names.join(" / ")` makes text (`", "` by default). `txns.sorted(by: .date).reversed().take(5)` is the five newest. `max()`, `min(by: .price)` and `indexOf(x)` are `none` when there's none; `xs.reduce(0) { sum, x in sum + x }`; `unique()` and `set.toList()` keep the order.
-- Text: `name.take(2)` is its first two characters; `name.endsWith(".pdf")`; `q.urlEncoded()` escapes it for a web address.
+- A `Set` holds each item once, a literal too (`[1, 1]` is one item). Sets and maps are equal whatever order things went in.
+- `"{value}"` shows any value, for a `log`: `Item(title: "Bread", done: false)`, an enum case by its name, an entity by its type's.
+- Text: `name.take(2)` is its first two characters; `word.split("")` is all of them; `name.endsWith(".pdf")`; `q.urlEncoded()` escapes it for a web address.
 - `(x, y)` is a `Point` literal (two `Float`s), e.g. `at: (180, 560)`. There are no general tuples.
 - `Location(latitude: 5.6037, longitude: -0.187)` is a place on Earth, in degrees (north and east positive). A `Map` takes one.
 - Loops: `for x in xs { }`, `while cond { }`, with `break` and `continue`. `for i, x in xs` (index, item), `for k, v in map`, `for _ in 0..<3`.
@@ -130,6 +132,7 @@ greet("Kofi", excited: true)
 
 - **Call rule:** the first argument may be positional; every other argument is named. (One rule, no exceptions, easy for humans and models.)
 - The last expression is the result; `return` is for early exit.
+- A function can call itself about 400 deep before it traps ("calls itself too deeply"): the stack on a phone is small. Use a loop and a list for more.
 - **Trailing block:** a final closure argument goes after the call: `Button("Save") { save() }`
 - **Closures:** `{ x in x * 2 }`, or `it` for a single parameter: `todos.filter { it.done }`
 - **Key-path shorthand:** `users.map(.name)`, `cart.sum(.price)`, `List(todos, sort: .created)`
@@ -168,7 +171,7 @@ let user = await loadUser(id) catch e {
 - `try` and `await` apply to the one call after them
 - A function with no result can still fail: `fn save(todo: Todo) async ! StorageError`. The order is always `async -> T ! E`.
 - The name after `catch` is optional, and the block can give a fallback value instead of leaving: `let n = Int.parse(text) catch { 0 }`
-- Decoding is typed: `res.json<User>()` and `json.decode(text)` build a real `User` (the type comes from `<User>` or from where the value goes). Missing fields take their defaults, or `none` if optional; anything else that doesn't fit fails with where it is: "`.lines[0].qty` should be a whole number, but it's text". An enum case is its name (`"open"`), or `{"case": "shipped", "carrier": "DHL"}` when it has fields. A `Date` is ISO 8601 text or seconds since 1970; `Money` is `{"amount": 12.5, "currency": "GHS"}` or `"GHS 12.50"`. A `Duration` is a number of seconds. `json.encode` writes the same forms, so encode then decode gives the value back.
+- Decoding is typed: `res.json<User>()` and `json.decode(text)` build a real `User` (the type comes from `<User>` or from where the value goes). Missing fields take their defaults, or `none` if optional; anything else that doesn't fit fails with where it is: "`.lines[0].qty` should be a whole number, but it's text". An enum case is its name (`"open"`), or `{"case": "shipped", "carrier": "DHL"}` when it has fields. A `Date` is ISO 8601 text (a day with no time, `"2026-12-04"`, is that day where the phone is) or seconds since 1970; `Money` is `{"amount": 12.5, "currency": "GHS"}` or `"GHS 12.50"`. A `Duration` is a number of seconds. `json.encode` writes the same forms, so encode then decode gives the value back.
 - Bugs and impossible states use `fail("reason")`. In a test, `expect(cond)` fails it unless `cond` holds, saying what each side of a comparison was: `expect(bank.handedOff() == ["called 0302000000"])`. In release builds, a crash boundary around each screen shows a recovery UI instead of killing the app.
 - **Crash reports and the log** (ADR-029). Every crash leaves a report: when, which screen, the message, the functions it went through with the `.twl` file and line each starts on (`Send.pay (send.twl:29)`), and the app's last `log(...)` lines. `log("transfer failed: status {e.status}")` writes a line: `twila dev` shows it, and every build keeps the last 100 for reports. Phones keep reports in the app's files (`twila crashes` reads Android's). The app's `on crash(report)` gets each one to send where it likes, your own server; a report it didn't finish with (the app closed, or the handler crashed) comes again at the next launch, three times at most.
 
@@ -1068,11 +1071,11 @@ Chart(points: spending, onPick: { i in picked = i }, height: 200)
 
 ## 15. Keywords (complete v0 list)
 
-`app screen component game test type enum entity interface theme fn let var state stored derived view on use pub extern if else match for in while break continue return try catch async await background go replace back fail true false none it self`, plus `_` (matches anything in a pattern)
+`app test type enum entity interface theme fn let var state stored derived view on use pub extern if else match for in while break continue return try catch async await background go replace back fail true false none it self`, plus `_` (matches anything in a pattern)
 
 A field may take a keyword's name: `type Card { type: String }`, given as `Card(type: "news")`, read as `card.type` (`self.type` in its methods), the key `"type"` in JSON. A parameter takes a `_` after it (`type_`), still given as `type:`.
 
-**Contextual words** mean something only in one position, so they stay usable as names: `start` (in `app`), `secure` (before `stored state`), `indexed` (before a field of a `stored entity`), `was` (after a field's type: its old name), `throw`, `bind` (before a parameter), `canvas` (in `game`), `draw` (in a game `view`), `widget` (an item: a component the phone shows outside the app, ADR-045), `to` (`back to`), `module` (`extern module`), theme kinds (`color`, `text`, `radius`, `space`) and event names after `on`.
+**Contextual words** mean something only in one position, so they stay usable as names: `screen`, `component` and `game` (outside braces they begin a declaration, ADR-065; `let game = launch(Dodge())` is fine), `start` (in `app`), `secure` (before `stored state`), `indexed` (before a field of a `stored entity`), `was` (after a field's type: its old name), `throw`, `bind` (before a parameter), `canvas` (in `game`), `draw` (in a game `view`), `widget` (an item: a component the phone shows outside the app, ADR-045), `to` (`back to`), `module` (`extern module`), theme kinds (`color`, `text`, `radius`, `space`) and event names after `on`.
 
 ## 16. Deliberately left out
 

@@ -5,7 +5,7 @@ screen Home {
 }
 
 test "going" {
-  let screen = launch(Home())
-  screen.tap("Go")
-  expect(screen.sees("Go"))
+  let view = launch(Home())
+  view.tap("Go")
+  expect(view.sees("Go"))
 }

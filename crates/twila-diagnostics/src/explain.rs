@@ -1537,17 +1537,20 @@ message says what was expected, in context. Common cases:
     state count               // needs a starting value: state count = 0
     count += 1                // as an app member: put it in `on appear { }` or a `fn`
     Text(\"Hi\" style: .title)  // arguments are separated by commas
-    let screen = \"Home\"       // `screen` is a keyword: pick another name
+    let view = \"Home\"         // `view` is a keyword: pick another name
     let app = launch(Home())  // in a test too: let shop = launch(Home())
     var total = 0             // no global variables: use `let`, or `state` in an app
     var name = \"\"             // in a screen: state name = \"\"
 
 The keywords, which can't be names (a field of a `type` may still be one):
 
-    app screen component game test type enum entity interface theme fn
-    let var state stored derived view on use pub extern if else match for
-    in while break continue return try catch async await background go
-    replace back fail true false none it self",
+    app test type enum entity interface theme fn let var state stored
+    derived view on use pub extern if else match for in while break
+    continue return try catch async await background go replace back fail
+    true false none it self
+
+`screen`, `component` and `game` begin a declaration at the edge of a file;
+inside braces they're names like any other.",
     },
     Entry {
         code: "E0127",
@@ -1600,6 +1603,24 @@ Wrong:
 Right:
 
     let half = 0.5",
+    },
+    Entry {
+        code: "E0135",
+        title: "a number is too big for an Int",
+        body: "\
+An `Int` holds whole numbers from -9,223,372,036,854,775,807 up to
+9,223,372,036,854,775,807. A longer number is usually an id, a card or an
+account number: keep those as text, since nobody adds them up.
+
+Wrong:
+
+    let account = 99999999999999999999
+
+Right:
+
+    let account = \"99999999999999999999\"
+
+For a size that needn't be exact, use a `Float`: `99999999999999999999.0`.",
     },
     Entry {
         code: "E0701",

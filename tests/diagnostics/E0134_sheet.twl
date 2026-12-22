@@ -1,0 +1,13 @@
+screen Home {
+  view {
+    Button("Rates") { sheet Rates() }
+  }
+}
+
+screen Rates {
+  view {
+    Screen(title: "Rates", presentation: .sheet) {
+      Text("1 USD")
+    }
+  }
+}

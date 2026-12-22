@@ -1,0 +1,40 @@
+// `game`, `screen` and `component` are names inside braces (ADR-065), and
+// `none` is a fallback where an optional goes. Run on both backends.
+
+type Match {
+  game: Int
+  screen: String?
+}
+
+screen Board(game: Int) {
+  state component = "piece"
+
+  view {
+    Text("{component} {game}")
+  }
+}
+
+app Names {
+  start Board(game: 3)
+}
+
+test "a local, a loop and a closure" {
+  let game = launch(Board(game: 7))
+  game .waitFor(text: "piece 7")
+  let screens = ["a", "b"]
+  var all = ""
+  for screen in screens {
+    all += "{screen}{screen.count}"
+  }
+  expect(all == "a1b1")
+  expect([1, 2].map { component in component * 2 } == [2, 4])
+  let m = Match(game: 1, screen: none)
+  expect(m.game == 1)
+}
+
+test "none after catch" {
+  let bad: Int? = Int.parse("x") catch { none }
+  let good: Int? = Int.parse("4") catch { none }
+  expect(bad == none)
+  expect(good == 4)
+}

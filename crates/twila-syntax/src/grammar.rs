@@ -157,7 +157,7 @@ fn foreign_statement(p: &mut Parser) -> bool {
 fn line_has_word(p: &Parser, word: &str) -> bool {
     let mut i = 1;
     loop {
-        match p.nth(i) {
+        match p.peek(i) {
             NEWLINE | EOF => return false,
             IDENT if p.nth_text(i) == word => return true,
             _ => i += 1,
@@ -169,7 +169,7 @@ fn line_has_word(p: &Parser, word: &str) -> bool {
 fn line_has_brace(p: &Parser) -> bool {
     let mut i = 1;
     loop {
-        match p.nth(i) {
+        match p.peek(i) {
             L_BRACE => return true,
             NEWLINE | EOF => return false,
             _ => i += 1,
@@ -337,7 +337,7 @@ fn binding_decl(p: &mut Parser, mut kind: SyntaxKind) -> SyntaxKind {
         let mut span = p.current_span();
         let mut depth = 0usize;
         for i in 0.. {
-            match p.nth(i) {
+            match p.peek(i) {
                 L_BRACK | L_BRACE | L_PAREN => depth += 1,
                 R_BRACK | R_BRACE | R_PAREN => {
                     depth -= 1;
@@ -436,13 +436,11 @@ fn keyword_local(p: &mut Parser) {
     let kind = p.current();
     let span = p.current_span();
     let new = match word.as_str() {
-        "screen" | "view" => "page".to_string(),
+        "view" => "page".to_string(),
         "state" => "saved".to_string(),
         "test" => "check".to_string(),
-        "game" => "play".to_string(),
         "type" => "kind".to_string(),
         "match" => "found".to_string(),
-        "component" => "part".to_string(),
         _ => format!("{word}_"),
     };
     let mut edits = vec![Edit {
@@ -698,7 +696,7 @@ fn body_member(p: &mut Parser) {
         let mut depth = 0usize;
         let mut i = 0;
         loop {
-            match p.nth(i) {
+            match p.peek(i) {
                 L_PAREN | L_BRACK | L_BRACE => depth += 1,
                 R_PAREN | R_BRACK => depth = depth.saturating_sub(1),
                 R_BRACE if depth == 0 => break,
@@ -706,7 +704,7 @@ fn body_member(p: &mut Parser) {
                 NEWLINE | EOF => break,
                 COMMA if depth == 0 => {
                     let comma = p.span_at_index(p.index() + i);
-                    let next = p.nth(i + 1);
+                    let next = p.peek(i + 1);
                     let end = p.span_at_index(p.index() + i + 1).start;
                     let last = matches!(next, NEWLINE | EOF | R_BRACE);
                     edits.push(Edit {
@@ -1192,13 +1190,11 @@ pub(crate) fn ty(p: &mut Parser) {
             p.bump();
             let a = p.current_span().start;
             ty(p);
-            let a = twila_type_name(p.text[a as usize..p.prev_end() as usize].trim());
+            let a = twila_type_name(p.between(a, p.prev_end()).trim());
             let b = if p.eat(COLON) {
                 let b = p.current_span().start;
                 ty(p);
-                Some(twila_type_name(
-                    p.text[b as usize..p.prev_end() as usize].trim(),
-                ))
+                Some(twila_type_name(p.between(b, p.prev_end()).trim()))
             } else {
                 None
             };
@@ -1235,7 +1231,7 @@ pub(crate) fn ty(p: &mut Parser) {
     // `string[]`, `Int[]`: TypeScript's and Java's list type.
     let lhs = if p.at(L_BRACK) && p.nth_at(1, R_BRACK) && p.prev_end() == p.current_span().start {
         let start = p.span_at_index(type_start).start;
-        let inner = twila_type_name(&p.text[start as usize..p.prev_end() as usize]);
+        let inner = twila_type_name(p.between(start, p.prev_end()));
         let span = Span::new(start, p.span_at_index(p.index() + 1).end);
         p.report(
             Diagnostic::error("E0134", "Twila writes a list type as `List<T>`", span)
@@ -1528,6 +1524,27 @@ fn end_of_line(p: &mut Parser) {
         _ if p.newline_before() => {}
         kind if starts_expr(kind) || starts_stmt_keyword(kind) => {
             let start = p.current_span().start;
+            // `sheet Rates()`, `push Rates()`: how a screen comes up is the
+            // screen's own to say.
+            let before = p.span_at_index(p.index().saturating_sub(1));
+            let word = p.between(before.start, before.end);
+            if matches!(
+                word,
+                "sheet" | "modal" | "present" | "push" | "show" | "navigate"
+            ) && kind == IDENT
+                && p.nth_at(1, L_PAREN)
+                && p.nth_text(0).starts_with(char::is_uppercase)
+            {
+                p.report(
+                    Diagnostic::error("E0134", format!("Twila has no `{word}`: `go` opens every screen"), before)
+                        .with_label("write `go`")
+                        .with_note(
+                            "the screen says how it comes up: `Screen(title: \"Rates\", presentation: .sheet)`, `.modal` or `.fullScreen`",
+                        )
+                        .with_fix(Fix::replace("use `go`", before, "go")),
+                );
+                return;
+            }
             let gap = Span::new(p.prev_end(), start);
             let indent = p.indent_of(start).to_string();
             p.report(
@@ -1889,7 +1906,13 @@ fn ternary(p: &mut Parser, lhs: CompletedMarker, start: u32, r: Restrictions) ->
         let b_start = p.current_span().start;
         binary(p, 0, r);
         let b_end = p.prev_end();
-        let part = |a: u32, b: u32| text[a as usize..b as usize].trim().to_string();
+        // A missing part ends before it starts: nothing was read there.
+        let part = |a: u32, b: u32| {
+            text.get(a as usize..b as usize)
+                .unwrap_or("")
+                .trim()
+                .to_string()
+        };
         let (c, x, y) = (
             part(start, cond_end),
             part(a_start, a_end),
@@ -2301,13 +2324,19 @@ fn primary(p: &mut Parser) -> Option<CompletedMarker> {
         COLOR => {
             let span = p.current_span();
             let hex = p.nth_text(0).to_string();
-            p.report(
-                Diagnostic::error("E0134", "colors are named in the theme", span)
-                    .with_label("a color can't be written here")
-                    .with_note(format!(
-                        "add `color brand = {hex}` (or `{hex} / #lighter` for dark mode) to `theme {{ }}`, then write `.brand`"
-                    )),
-            );
+            let mut d = Diagnostic::error("E0134", "colors are named in the theme", span)
+                .with_label("a color can't be written here")
+                .with_note(format!(
+                    "add `color brand = {hex}` (or `{hex} / #lighter` for dark mode) to `theme {{ }}`, then write `.brand`"
+                ));
+            if let Some([r, g, b]) = rgb(&hex) {
+                let made = format!("Color.rgb(red: {r}, green: {g}, blue: {b})");
+                d = d.with_fix(
+                    Fix::replace(format!("use `{made}`, the same in dark mode"), span, made)
+                        .medium(),
+                );
+            }
+            p.report(d);
             p.bump();
             ERROR
         }
@@ -2447,7 +2476,7 @@ fn foreign_primary(p: &mut Parser) -> Option<Option<CompletedMarker>> {
             let body_start = p.current_span().start;
             binary(p, 0, Restrictions::default());
             let body_end = p.prev_end();
-            let body = p.text[body_start as usize..body_end as usize].to_string();
+            let body = p.between(body_start, body_end).to_string();
             // `items.map((x) => x * 2)`: the only argument, so it goes
             // after the call: `items.map { x in x * 2 }`.
             let before = start_index.checked_sub(1).map(|i| p.kind_at_index(i));
@@ -2487,12 +2516,12 @@ fn arrow_params(p: &Parser) -> Option<Vec<usize>> {
     let mut names = Vec::new();
     let mut i = 1;
     loop {
-        match p.nth(i) {
+        match p.peek(i) {
             IDENT => names.push(i),
             // `(x: Int) =>`: skip the type.
             COLON => {
                 i += 1;
-                while !matches!(p.nth(i), COMMA | R_PAREN | NEWLINE | EOF) {
+                while !matches!(p.peek(i), COMMA | R_PAREN | NEWLINE | EOF) {
                     i += 1;
                 }
                 continue;
@@ -2600,7 +2629,7 @@ fn list_or_map(p: &mut Parser) -> SyntaxKind {
             }
             MAP_LIT
         } else {
-            while p.eat(COMMA) && !p.at(R_BRACK) {
+            while (p.eat(COMMA) || missing_comma(p)) && !p.at(R_BRACK) {
                 expr(p);
             }
             LIST_LIT
@@ -2609,6 +2638,41 @@ fn list_or_map(p: &mut Parser) -> SyntaxKind {
     p.in_arms = saved;
     close(p, R_BRACK, open);
     kind
+}
+
+/// The parts of `#E4572E` or `#E52`; `None` for one with its own opacity,
+/// which `Color.rgb` can't say.
+fn rgb(hex: &str) -> Option<[u8; 3]> {
+    let digits = hex.strip_prefix('#')?;
+    let part = |i: usize| match digits.len() {
+        3 => u8::from_str_radix(&digits.get(i..i + 1)?.repeat(2), 16).ok(),
+        6 => u8::from_str_radix(digits.get(i * 2..i * 2 + 2)?, 16).ok(),
+        _ => None,
+    };
+    Some([part(0)?, part(1)?, part(2)?])
+}
+
+/// Two items of a list with no comma between them, on one line or two:
+/// reports it, and the list goes on.
+fn missing_comma(p: &mut Parser) -> bool {
+    // The next line may be past a list that's never closed: only another
+    // of the same (`Person(...)` after `Person(...)`, text after text) is
+    // surely its next item.
+    let item = match p.current() {
+        STRING_START | INT | FLOAT => true,
+        IDENT => p.nth_at(1, L_PAREN) && p.nth_text(0).starts_with(char::is_uppercase),
+        _ => false,
+    };
+    if !item {
+        return false;
+    }
+    let at = p.prev_end();
+    p.report(
+        Diagnostic::error("E0126", "expected a `,` between these items", Span::at(at))
+            .with_label("add a `,` here")
+            .with_fix(Fix::insert("add the `,`", at, ",").medium()),
+    );
+    true
 }
 
 /// Consumes a closing `)` or `]`, or reports E0124 with a fix.
@@ -2687,10 +2751,10 @@ fn closure(p: &mut Parser) -> CompletedMarker {
     p.bump();
     // `{ x -> x * 2 }`: Kotlin's arrow where Twila writes `in`.
     let mut i = 0;
-    while p.nth_at(i, IDENT) && p.nth_at(i + 1, COMMA) {
+    while (p.peek(i) == IDENT) && (p.peek(i + 1) == COMMA) {
         i += 2;
     }
-    if p.nth_at(i, IDENT) && p.nth_at(i + 1, THIN_ARROW) {
+    if (p.peek(i) == IDENT) && (p.peek(i + 1) == THIN_ARROW) {
         let arrow = p.span_at_index(p.index() + i + 1);
         p.report(
             Diagnostic::error(
@@ -2888,7 +2952,7 @@ fn foreign_arm_start(p: &mut Parser) {
         let mut depth = 0usize;
         let mut i = 1;
         loop {
-            match p.nth(i) {
+            match p.peek(i) {
                 L_PAREN | L_BRACK => depth += 1,
                 R_PAREN | R_BRACK => depth = depth.saturating_sub(1),
                 COLON if depth == 0 => return Some(p.span_at_index(p.index() + i)),

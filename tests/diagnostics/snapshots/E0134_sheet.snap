@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila has no `sheet`: `go` opens every screen
+
+   ┌─ E0134_sheet.twl:3:23
+   │
+ 3 │     Button("Rates") { sheet Rates() }
+   │                       ^^^^^ write `go`
+   │
+help: use `go`
+   │
+ 3 │     Button("Rates") { go Rates() }
+   │
+   = the screen says how it comes up: `Screen(title: "Rates", presentation: .sheet)`, `.modal` or `.fullScreen`
+   = more: twila explain E0134

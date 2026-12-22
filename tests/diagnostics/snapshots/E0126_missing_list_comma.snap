@@ -1,0 +1,15 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0126]: expected a `,` between these items
+
+   ┌─ E0126_missing_list_comma.twl:6:20
+   │
+ 6 │   Rate(code: "GHS")
+   │                    ^ add a `,` here
+   │
+help: add the `,`
+   │
+ 6 │   Rate(code: "GHS"),
+   │
+   = more: twila explain E0126

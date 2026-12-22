@@ -316,6 +316,19 @@ impl<'p> Checker<'p> {
         matches!(self.t.shallow(t), Ty::Named(x, _) if x == d)
     }
 
+    /// E0135: a whole number no `Int` can hold.
+    fn fits_int(&mut self, digits: &str, span: Span) {
+        if digits.replace('_', "").parse::<i64>().is_ok() {
+            return;
+        }
+        self.report(
+            Diagnostic::error("E0135", "this number is too big for an `Int`", span)
+                .with_label("an `Int` goes up to 9,223,372,036,854,775,807")
+                .with_note("keep an id or a card number as text: `\"99999999999999999999\"`")
+                .with_note("for a size that needn't be exact, use a `Float`: write `.0` after it"),
+        );
+    }
+
     fn is_number(&self, t: &Ty) -> bool {
         self.is(t, self.std.int) || self.is(t, self.std.float)
     }
@@ -1560,10 +1573,13 @@ impl<'p> Checker<'p> {
         match m.expr(e) {
             Expr::Missing => Ty::Error,
             Expr::Literal(l) => match l {
-                Literal::Int(_) => match exp.map(|t| self.t.shallow(t)) {
+                Literal::Int(n) => match exp.map(|t| self.t.shallow(t)) {
                     Some(t) if self.is(&t, self.std.float) => t,
                     Some(Ty::Optional(inner)) if self.is(&inner, self.std.float) => self.float(),
-                    _ => self.int(),
+                    _ => {
+                        self.fits_int(n, span);
+                        self.int()
+                    }
                 },
                 Literal::Float(_) => self.float(),
                 Literal::Bool(_) => self.bool_(),
@@ -1768,7 +1784,8 @@ impl<'p> Checker<'p> {
                 let pending = std::mem::take(&mut self.pending);
                 let err = self.caught.take();
                 if (pending.catch || err.is_none()) && !matches!(self.t.resolve(&t), Ty::Error) {
-                    let at = Span::new(self.span(*expr).end, span.end);
+                    // In code that didn't parse, the call can end past the `catch`.
+                    let at = Span::new(self.span(*expr).end.min(span.end), span.end);
                     self.report(
                         Diagnostic::error(
                             "E0306",
@@ -1781,8 +1798,18 @@ impl<'p> Checker<'p> {
                 if let Some(b) = binding {
                     self.locals.insert((file, *b), err.unwrap_or(Ty::Error));
                 }
-                // The handler gives a fallback value, or leaves.
-                let want = self.t.resolve(&t);
+                // The handler gives a fallback value, or leaves. Where an
+                // optional goes, `none` is one: `let n: Int? =
+                // Int.parse(text) catch { none }`.
+                let mut want = self.t.resolve(&t);
+                if let Some(x) = exp.map(|x| self.t.resolve(x))
+                    && let Ty::Optional(inner) = &x
+                    && x != want
+                    && !want.is_error()
+                    && self.t.try_unify(&want, inner)
+                {
+                    want = x;
+                }
                 self.check(*handler, &want);
                 want
             }

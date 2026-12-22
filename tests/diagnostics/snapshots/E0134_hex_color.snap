@@ -8,5 +8,9 @@ error[E0134]: colors are named in the theme
  3 │     Text("Ama", color: #C62828)
    │                        ^^^^^^^ a color can't be written here
    │
+help: use `Color.rgb(red: 198, green: 40, blue: 40)`, the same in dark mode
+   │
+ 3 │     Text("Ama", color: Color.rgb(red: 198, green: 40, blue: 40))
+   │
    = add `color brand = #C62828` (or `#C62828 / #lighter` for dark mode) to `theme { }`, then write `.brand`
    = more: twila explain E0134

@@ -1,0 +1,15 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0601]: there's no module called `float`
+
+   ┌─ E0601_built_in_type.twl:1:5
+   │
+ 1 │ use float
+   │     ^^^^^ `Float` is built in, so it needs no `use`
+   │
+help: remove the line
+   │
+ 1 │
+   │
+   = more: twila explain E0601

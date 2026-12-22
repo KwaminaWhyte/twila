@@ -21,6 +21,9 @@ Twila is new, so it isn't in your training data. Before writing any Twila:
 - Run `twila fmt` before you finish. There are no options.
 - Only use syntax from the Twila reference (`twila docs --llm`) and code that already checks.
   Don't invent views, arguments or keywords.
+- The starter's screens are samples. Making something else? Delete the ones you don't keep first,
+  then write yours, so nothing still uses a type you changed.
+- Give the app and its screens different names: `app QuizApp { start Quiz() }`.
 
 ## Commands
 

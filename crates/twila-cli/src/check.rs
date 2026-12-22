@@ -59,19 +59,9 @@ pub fn report(roots: &[&str], json: bool, color: bool) -> Result<(String, bool),
     let mut n = 0;
     let mut seen = std::collections::HashSet::new();
     let groups = programs(&files);
-    // The folders whose `app/app.twl` starts a program: there, a program
-    // that doesn't start with it is files the app no longer uses.
-    let apps: std::collections::HashSet<PathBuf> = groups
-        .iter()
-        .filter_map(|g| g.first())
-        .filter(|f| f.file_name().is_some_and(|n| n == "app.twl"))
-        .filter_map(|f| twila_driver::workspace::app_folder(f))
-        .collect();
+    let apps = app_folders(&groups);
     for roots in groups {
-        let left_over = roots.first().is_some_and(|f| {
-            f.file_name().is_none_or(|n| n != "app.twl")
-                && twila_driver::workspace::app_folder(f).is_some_and(|d| apps.contains(&d))
-        });
+        let left_over = is_left_over(&roots, &apps);
         if let Some(entry) = roots.first() {
             crate::pkg::ensure(entry)?;
         }
@@ -127,13 +117,33 @@ pub fn report(roots: &[&str], json: bool, color: bool) -> Result<(String, bool),
             n += 1;
             let shown = file.path.to_string_lossy();
             let found = checked.diagnostics(id);
+            let warned = checked.warnings(id);
+            // The app builds without this file, so asking `model.twl` for a
+            // type that's gone from it stops nothing. Any other mistake may
+            // be in a new screen the app doesn't open yet: an error.
+            let stale = left_over
+                && found
+                    .iter()
+                    .all(|d| d.code == "E0603" && d.message.contains("has nothing called"));
+            let (found, warned) = if stale {
+                let all = found.into_iter().map(|d| {
+                    let mut d = d.clone();
+                    d.severity = twila_diagnostics::Severity::Warning;
+                    d
+                });
+                (Vec::new(), all.chain(warned.into_iter().cloned()).collect())
+            } else {
+                (
+                    found.into_iter().cloned().collect::<Vec<_>>(),
+                    warned.into_iter().cloned().collect::<Vec<_>>(),
+                )
+            };
             if !found.is_empty() {
                 bad_files += 1;
             }
-            let warned = checked.warnings(id);
             warnings += warned.len();
             errors += found.len();
-            for d in found.into_iter().chain(warned) {
+            for d in found.iter().chain(&warned) {
                 // A sample screen still asking for `Item` after `model.twl`
                 // was rewritten: deleting it is the fix, not adding `Item`.
                 let noted;
@@ -235,6 +245,25 @@ pub(crate) fn gather(roots: &[&str]) -> Result<Gathered, String> {
 }
 
 /// The programs among `files` (see [`twila_driver::workspace::programs`]).
+/// The folders whose `app/app.twl` starts one of `groups`.
+pub(crate) fn app_folders(groups: &[Vec<PathBuf>]) -> std::collections::HashSet<PathBuf> {
+    groups
+        .iter()
+        .filter_map(|g| g.first())
+        .filter(|f| f.file_name().is_some_and(|n| n == "app.twl"))
+        .filter_map(|f| twila_driver::workspace::app_folder(f))
+        .collect()
+}
+
+/// A program in an app's folder that doesn't start with its `app.twl`:
+/// files the app doesn't use.
+pub(crate) fn is_left_over(program: &[PathBuf], apps: &std::collections::HashSet<PathBuf>) -> bool {
+    program.first().is_some_and(|f| {
+        f.file_name().is_none_or(|n| n != "app.twl")
+            && twila_driver::workspace::app_folder(f).is_some_and(|d| apps.contains(&d))
+    })
+}
+
 pub(crate) fn programs(files: &[PathBuf]) -> Vec<Vec<PathBuf>> {
     twila_driver::workspace::programs(files, &|f| std::fs::read_to_string(f).ok())
 }
@@ -340,12 +369,21 @@ mod tests {
         );
         let root = dir.to_string_lossy().into_owned();
         let (out, ok) = report(&[root.as_str()], false, false).unwrap();
-        assert!(!ok);
+        // The app builds without it, so it's a warning.
+        assert!(ok, "{out}");
+        assert!(out.contains("no errors, 1 warning"), "{out}");
         assert!(
             out.contains("the app doesn't use home.twl: if it's left over, delete it"),
             "{out}"
         );
         assert_eq!(out.matches("doesn't use").count(), 1, "{out}");
+        // A new screen with a mistake of its own is still an error.
+        write(
+            "app/screens/home.twl",
+            "use \"../model\" { Item }\n\npub screen Home {\n  view {\n    Txt(\"Items\")\n  }\n}\n",
+        );
+        let (_, ok) = report(&[root.as_str()], false, false).unwrap();
+        assert!(!ok);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

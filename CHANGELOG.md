@@ -9,8 +9,32 @@ Every release of Twila, newest first. During the alpha a release may change the 
 - **The bar at the top of a screen is the system's own on iOS** (ADR-063): `leading:` and `trailing:` buttons are its buttons, in Liquid Glass on iOS 26, and the content scrolls on under it and under the status bar. A `Picker(style: .segmented)` in the bar takes the title's place, on every platform.
 - **The status bar's words go light over a dark color on iOS**, as the content scrolls under them.
 - **`Slider(color:)`** colors it.
+- **`"{value}"` shows what's in it**: `log("{item}")` writes `Item(title: "Bread", done: false)`, and an enum case its name. It wrote "a type".
+
+- **`screen`, `component` and `game` can be names** inside braces and parentheses (ADR-065): `let game = launch(Dodge())`.
+- **`catch { none }`** works where an optional goes: `let n: Int? = Int.parse(text) catch { none }`.
+- **Clearer errors** for a list with a missing comma, `use float`, `sheet Rates()` and `#E4572E` in code, each with a fix.
+- **A sample file the app no longer uses** that still asks for a type you removed is a warning in `twila check`, and `twila test` skips it. It stopped both.
+
+### Breaking
+
+These gave a wrong answer without saying so (ADR-064).
+
+- **`String` counts the characters a person sees**: `"👍🏽".count` is 1, it was 2. `take` goes by them too, and `split("")` gives them.
+- **A `Float` too big for an `Int` traps** in `round()`, `floor()` and `ceil()`. It gave the largest `Int`.
+- **A whole number too long for an `Int` is an error** (E0135).
+- **`Date.parse("2026-12-04")`, and a day with no time in JSON, is that day where the phone is.** It was midnight UTC, which is the day before in the Americas. A day that doesn't exist, like 30 February, fails to parse.
+- **`Float.parse` turns down "nan" and "infinity".**
+- **`5.clamp(1..<5)` is 4.**
+- **A function can call itself 450 deep**, the same in `twila dev` and a release build.
 
 ### Fixed
+
+- **Runaway recursion shows the crash screen on phones.** It could close the app with no report.
+- **Two sets, or two maps, with the same things in them are equal** whatever order they went in. `[1, 1]` given as a `Set` holds one item.
+- **`json.encode` keeps every digit of a `Float`.** It kept six after the point. "Not a number" is `null`, and an entity that holds itself says so; it hung the app.
+- **Crash traces in `twila dev` name every function**, not only the innermost ones.
+- **No crash** in `abs()`, `clamp`, `random` and ranges at the very ends of `Int` and `Float`, sorting a list with "not a number" in it, or checking three kinds of badly broken code.
 
 - **A screen with `leading:` or `trailing:` buttons, or a `List` with `sections:`, no longer runs again after every change** in the app. In an app with a long list, typing anywhere lagged.
 - **A form taller than the phone scrolls on to the bottom edge on iOS** in a modal. It was cut off above the home indicator.

@@ -563,3 +563,20 @@ Each record: **Context → Decision → Consequences.** Change a decision by add
   - **The content runs under the bar, the status bar and the home indicator,** kept clear of them with insets. iOS 26's scroll edge effect fades it there; older ones get the fade the host drew.
   - **The status bar's words follow the color behind them,** as the content scrolls.
 - **Consequences:** The bar's height is unchanged. In a modal or a sheet it starts 12 lower, on both phones, and the layout keeps that room: there's no status bar above it, so its buttons touched the card's edge. Android and the web preview keep their own bars.
+
+### ADR-064: What values do at their edges
+- **Context:** A pass over the far ends of every built-in type (`crates/twila-native-tests/cases/edges.twl`) and a new round of fuzzing found places where Twila broke its own rules: some took the app down, others gave a wrong answer without a word.
+- **Decision:**
+  - **A `Float` too big for an `Int` traps** in `round`, `floor`, `ceil` and money, as adding two `Int`s does (ADR-052). "Not a number" still rounds to 0: `done / total` with nothing to do is common, and a crashed screen is a worse answer than 0%.
+  - **A whole number too long for an `Int` is an error (E0135).** It was read as the largest `Int`.
+  - **`String` counts the characters a person sees,** as this document's type list always said, with the `unicode-segmentation` crate. Text that is all ASCII skips it.
+  - **Sets and maps are equal in any order,** and a literal given where a `Set` goes is a set.
+  - **A day with no time is that day on the phone.** `Date.parse("2026-12-04")` was midnight in London, so it showed the 3rd in New York. 30 February doesn't parse.
+  - **`"{value}"` shows what's in a `type` and an enum case.** It said "a type". Text inside is quoted. An entity gives only its name, since entities can hold each other.
+  - **450 calls inside each other, on both backends,** and no more than 640 KB of stack. The VM allowed 2,000 and native code 1,000, which needs more stack than an iPhone's main thread has: runaway recursion there closed the app with no crash report.
+- **Consequences:** Code that leaned on the old answers changes (the changelog lists them under **Breaking**). The character tables add to the size of every app.
+
+### ADR-065: `screen`, `component` and `game` are names inside braces
+- **Context:** In the agent evals (docs/05) `let game = launch(Dodge())` and `let screen = launch(Home())` were among the most common first-try errors, and people write them too: they're the plain words for what's launched. The keywords only ever begin a declaration, and declarations are only at the edge of a file.
+- **Decision:** The three are keywords outside braces and parentheses, and names inside: locals, parameters, fields, state. One that starts a line with a capitalised name after it (`screen Home`) stays a keyword anywhere, so a missing `}` is still reported where it is, and `extern` blocks read as before. `app` and `view` stay keywords: `app.items` reads the app's state, and `view { }` is a member. `test` stays one too, as `test "..."` could follow a missing brace.
+- **Consequences:** Nothing that checked before changes. A function, type or constant at the edge of a file still can't have these names. Editors' plain highlighting may color such a name as a keyword.
