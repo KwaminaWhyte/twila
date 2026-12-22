@@ -1,0 +1,12 @@
+# layer RequestedLayerState{Surface(name=b79ee06 dev.twila.bench.kmp.chat/dev.twila.bench.kmp.chat.MainActivity)/@0x405f451 - animation-leash of starting_reveal#1853}
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666

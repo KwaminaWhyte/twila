@@ -1,0 +1,6 @@
+serial: emulator-5554 (emulator)
+model: sdk_gphone64_arm64
+android: 16
+arm64-v8a
+Physical size: 1280x2856
+MemTotal:        7099196 kB

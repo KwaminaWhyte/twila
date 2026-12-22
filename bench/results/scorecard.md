@@ -8,6 +8,11 @@ number stands in for the reference devices in docs/06 §1 (a low-end
 Android phone, a Pixel 8a, an iPhone). Read the rest as a like-for-like
 comparison on one machine.
 
+Compose Multiplatform was measured on 22 December, against Twila only, and
+did better than Twila on size, memory and flinging: see
+[Compose Multiplatform](#compose-multiplatform-22-december). The summary
+below is against React Native and Flutter.
+
 ## Summary
 
 Three apps, the same screens in each framework, release builds, measured
@@ -29,8 +34,8 @@ did until a host fix on 11 December); see the perf tasks below. React Native sho
 is an empty view; it shows content 20-38 ms after Twila does.
 
 The Phase 8 exit check ("Twila wins at least 6 of the 8 categories on both
-platforms") can't be judged from this: only two of the five competitors (Nitro UI,
-Expo Exact and KMP are not built yet), no phones, and no agent-cost run.
+platforms") can't be judged from this: only three of the five competitors (Nitro UI
+and Expo Exact are not built yet), no phones, and no agent-cost run.
 
 ## The apps
 
@@ -189,6 +194,38 @@ process (dyld and the simulator's frameworks) before any app code runs, so
 the gaps between frameworks are what to read, not the totals. On an iPhone
 17 the chat took 140 ms (bench/results/2026-12-04-iphone-17.md).
 
+## Compose Multiplatform, 22 December
+
+The same three apps in Compose Multiplatform 1.13.0 (Kotlin 2.4.20, R8 and
+resource shrinking on, arm64 only: [competitors/kmp](../competitors/kmp)),
+on Android only. Emulator `Pixel_9_Pro`, Android 16, 1280 x 2856: another
+device than the 8 December run, so compare these two columns with each
+other, not with the tables above. Medians of 3 rounds.
+
+| | Twila | Compose Multiplatform |
+|---|---|---|
+| APK, arm64 (MiB): counter, list10k, chat | 4.00, 3.98, 4.02 | **0.75, 0.89, 1.13** |
+| Cold start, content (ms): counter | 202 (114-226) | 173 (101-223) |
+| Cold start, content (ms): list10k | 209 (142-210) | 211 (135-222) |
+| Cold start, content (ms): chat | 212 (202-1570) | 208 (205-222) |
+| Memory, PSS (MiB): counter, list10k, chat | 17.9, 25.1, 22.9 | **16.1, 21.5, 21.1** |
+| CPU, chat, % of one core | 0.90 (0.63-1.93) | 0.68 (0.58-1.62) |
+| Flinging: janky frames, gfxinfo (%): list10k | 11.7 (10.8-12.7) | **0.56** (0.56-0.57) |
+| Flinging: janky frames, gfxinfo (%): chat | 12.1 (10.8-12.8) | **1.1** (0.3-5.3) |
+
+- **Size:** Compose is Kotlin that R8 shrinks to what's used, on Android's
+  own runtime. Twila brings a native library of about 3.5 MiB.
+- **Launch and CPU are too close to call.** The rounds overlap, and they are
+  noisy: another build was using the Mac for part of the run, and one chat
+  round's launches took 1.5 s.
+- **Flinging** is clearly worse for Twila here. On 8 December the emulator
+  showed late frames too, and a phone didn't. This needs the same check on a
+  phone before it's called either way.
+- SurfaceFlinger's frame times came back empty on Android 16, so only
+  gfxinfo's numbers are here.
+- On iOS, Compose Multiplatform draws with its own engine. It isn't built or
+  measured there.
+
 ## Where Twila loses: perf tasks
 
 Tasks 1 and 2 were rechecked on a Galaxy SCG25 on 11 December
@@ -265,9 +302,7 @@ Found and fixed during this run (in this branch):
   one for Twila).
 - iOS: no frame or CPU numbers. The simulator renders with the Mac's GPU,
   so frame times there say nothing about an iPhone.
-- Only React Native and Flutter. Nitro UI, Expo Exact and KMP from the
-  roadmap's list are still to build; the cut list allows KMP and Flutter to
-  go first, so Flutter here is a bonus.
+- Nitro UI and Expo Exact from the roadmap's list are still to build.
 - The comparison video's numbers (docs/06 §2) used a different app and
   method; don't set these next to them.
 

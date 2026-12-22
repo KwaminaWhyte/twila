@@ -1,0 +1,90 @@
+run 1
+Starting: Intent { cmp=dev.twila.app.chat/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.app.chat/.MainActivity
+TotalTime: 168
+WaitTime: 169
+Complete
+12-22 17:34:30.688   657   686 I ActivityTaskManager: Fully drawn dev.twila.app.chat/.MainActivity: +178ms
+run 2
+Starting: Intent { cmp=dev.twila.app.chat/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.app.chat/.MainActivity
+TotalTime: 295
+WaitTime: 297
+Complete
+12-22 17:34:33.287   657   686 I ActivityTaskManager: Fully drawn dev.twila.app.chat/.MainActivity: +299ms
+run 3
+Starting: Intent { cmp=dev.twila.app.chat/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.app.chat/.MainActivity
+TotalTime: 178
+WaitTime: 179
+Complete
+12-22 17:34:35.794   657   686 I ActivityTaskManager: Fully drawn dev.twila.app.chat/.MainActivity: +193ms
+run 4
+Starting: Intent { cmp=dev.twila.app.chat/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.app.chat/.MainActivity
+TotalTime: 222
+WaitTime: 223
+Complete
+12-22 17:34:38.309   657   686 I ActivityTaskManager: Fully drawn dev.twila.app.chat/.MainActivity: +227ms
+run 5
+Starting: Intent { cmp=dev.twila.app.chat/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.app.chat/.MainActivity
+TotalTime: 212
+WaitTime: 213
+Complete
+12-22 17:34:40.811   657   686 I ActivityTaskManager: Fully drawn dev.twila.app.chat/.MainActivity: +213ms
+run 6
+Starting: Intent { cmp=dev.twila.app.chat/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.app.chat/.MainActivity
+TotalTime: 207
+WaitTime: 207
+Complete
+12-22 17:34:43.317   657   686 I ActivityTaskManager: Fully drawn dev.twila.app.chat/.MainActivity: +207ms
+run 7
+Starting: Intent { cmp=dev.twila.app.chat/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.app.chat/.MainActivity
+TotalTime: 209
+WaitTime: 211
+Complete
+12-22 17:34:45.842   657   686 I ActivityTaskManager: Fully drawn dev.twila.app.chat/.MainActivity: +210ms
+run 8
+Starting: Intent { cmp=dev.twila.app.chat/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.app.chat/.MainActivity
+TotalTime: 199
+WaitTime: 200
+Complete
+12-22 17:34:48.390   657   686 I ActivityTaskManager: Fully drawn dev.twila.app.chat/.MainActivity: +254ms
+run 9
+Starting: Intent { cmp=dev.twila.app.chat/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.app.chat/.MainActivity
+TotalTime: 221
+WaitTime: 227
+Complete
+12-22 17:34:51.088   657   686 I ActivityTaskManager: Fully drawn dev.twila.app.chat/.MainActivity: +223ms
+run 10
+Starting: Intent { cmp=dev.twila.app.chat/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.app.chat/.MainActivity
+TotalTime: 204
+WaitTime: 210
+Complete
+12-22 17:34:53.586   657   686 I ActivityTaskManager: Fully drawn dev.twila.app.chat/.MainActivity: +204ms

@@ -57,7 +57,20 @@ Measured on 8 December 2026 on an Android emulator (Android 14, arm64) and the i
 | Cold start to content, from process start | **414-462 ms** | 464-479 ms | no release mode on the simulator |
 | Memory after load: counter, list10k, chat | **24, 28, 30 MiB** | 26, 37, 82 MiB | no release mode on the simulator |
 
-On the emulator Twila is smallest, shows content first and uses the least memory. It was behind on smooth flinging on Android, and Flutter's chat used a little less CPU. Both were rechecked on a phone.
+Against these two on the emulator, Twila is smallest, shows content first and uses the least memory. It was behind on smooth flinging on Android, and Flutter's chat used a little less CPU. Both were rechecked on a phone.
+
+### Against Compose Multiplatform
+
+Measured on 22 December 2026 on an Android 16 emulator, Twila and Compose Multiplatform only. **Compose did better.** It's a different emulator from the tables above, so compare only these two columns.
+
+| Android emulator | Twila | Compose Multiplatform |
+| --- | --- | --- |
+| APK size, arm64 | 4.0 MiB | **0.8-1.1 MiB** |
+| Cold start to content: counter, list10k, chat | 202, 209, 212 ms | 173, 211, 208 ms |
+| Memory after load (PSS): counter, list10k, chat | 18, 25, 23 MiB | **16, 22, 21 MiB** |
+| Janky frames while flinging: list10k, chat | 11.7 %, 12.1 % | **0.6 %, 1.1 %** |
+
+Launch times are too close and too noisy to call. The flinging gap hasn't been checked on a phone yet. Compose Multiplatform hasn't been measured on iOS.
 
 ### On a phone
 

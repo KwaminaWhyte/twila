@@ -1,0 +1,13 @@
+# layer RequestedLayerState{Surface(name=e40b437 dev.twila.app.list10k/dev.twila.app.list10k.MainActivity)/@0xf11927 - animation-leash of starting_reveal#4145}
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666

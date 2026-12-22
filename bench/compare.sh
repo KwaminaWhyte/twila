@@ -1,5 +1,6 @@
 #!/bin/bash
-# The benchmark comparison: Twila, React Native and Flutter, the same three
+# The benchmark comparison: Twila, React Native, Flutter and (Android only)
+# Compose Multiplatform, the same three
 # apps each (counter, list10k, chat), measured the same way on an Android
 # device and an iOS simulator or iPhone. Method: bench/results/scorecard.md.
 #
@@ -13,7 +14,7 @@
 #   RUNS=10          cold launches per app
 #   ROUNDS=1         rounds of everything; the tables take the median
 #   FIRST_ROUND=1    number of the first round (to add rounds to a day's runs)
-#   FRAMEWORKS="twila react-native flutter"   APPS="counter list10k chat"
+#   FRAMEWORKS="twila react-native flutter kmp"   APPS="counter list10k chat"
 #   OUT_ANDROID, OUT_IOS  where raw output goes (default
 #                    bench/results/raw/<date>-<platform>-<device>/round-<n>)
 #
@@ -26,7 +27,7 @@ ROOT=$PWD
 C=$ROOT/bench/competitors
 RUNS=${RUNS:-10}
 ROUNDS=${ROUNDS:-1}
-FRAMEWORKS=${FRAMEWORKS:-"twila react-native flutter"}
+FRAMEWORKS=${FRAMEWORKS:-"twila react-native flutter kmp"}
 APPS=${APPS:-"counter list10k chat"}
 TWILA=${TWILA:-$ROOT/target/release/twila}
 STEPS=${*:-"build android ios"}
@@ -47,6 +48,7 @@ package() { # framework app -> Android package / iOS bundle id
     twila) echo dev.twila.app.$2;;
     react-native) echo dev.twila.bench.rn.$2;;
     flutter) echo dev.twila.bench.flutter.bench_$2;;
+    kmp) echo dev.twila.bench.kmp.$2;;
   esac
 }
 
@@ -55,6 +57,7 @@ apk() {
     twila) ls "$ROOT"/build/android/$2/app/build/outputs/apk/release/*arm64-v8a*.apk 2>/dev/null | head -1;;
     react-native) echo "$C/react-native/$2/android/app/build/outputs/apk/release/app-release.apk";;
     flutter) echo "$C/flutter/$2/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk";;
+    kmp) echo "$C/kmp/app/build/outputs/apk/$2/release/app-$2-release.apk";;
   esac
 }
 
@@ -63,6 +66,7 @@ sim_app() { # a release build for the simulator ("" if there's none)
     twila) echo "$ROOT/build/ios/$2/dd/Build/Products/Release-iphonesimulator/App.app";;
     react-native) echo "$C/react-native/$2/ios/build/sim/Build/Products/Release-iphonesimulator/$(rn_name $2).app";;
     flutter) echo "";; # Flutter has no release mode on the simulator
+    kmp) echo "";; # Android only so far
   esac
 }
 
@@ -99,6 +103,8 @@ build() {
     flutter)
       (cd "$C/flutter/$a" && flutter build apk --release --split-per-abi --target-platform android-arm64 &&
         flutter build ios --release --no-codesign) || return 1;;
+    kmp)
+      (cd "$C/kmp" && ./gradlew -q "assemble$(echo "$a" | python3 -c 'print(input().capitalize())')Release") || return 1;;
   esac
 }
 

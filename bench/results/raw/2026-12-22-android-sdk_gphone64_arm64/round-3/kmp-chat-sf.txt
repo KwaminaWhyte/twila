@@ -1,0 +1,13 @@
+# layer RequestedLayerState{ActivityRecord{102953826 u0 dev.twila.bench.kmp.chat/.MainActivity#5278 parentId=5277}
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666
+# period 16666666

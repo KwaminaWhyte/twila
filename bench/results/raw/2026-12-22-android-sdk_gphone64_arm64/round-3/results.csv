@@ -1,0 +1,51 @@
+platform,framework,app,metric,value,unit
+android,twila,counter,apk_arm64_mb,4.00,MiB
+android,twila,counter,first_frame_ms_median,201.5,ms (min 139.0, max 225.0, n 10)
+android,twila,counter,content_ms_median,202.0,ms (min 139.0, max 225.0, n 10)
+android,twila,counter,pss_mb,18.0,MiB after 10 s
+android,twila,list10k,apk_arm64_mb,3.98,MiB
+android,twila,list10k,first_frame_ms_median,208.5,ms (min 172.0, max 250.0, n 10)
+android,twila,list10k,content_ms_median,209.5,ms (min 174.0, max 254.0, n 10)
+android,twila,list10k,pss_mb,25.1,MiB after 10 s
+android,twila,list10k,gfx_frames,314,frames (hwui)
+android,twila,list10k,gfx_janky_pct,12.74,% janky (hwui)
+android,twila,list10k,gfx_p50_ms,17,ms (hwui)
+android,twila,list10k,gfx_p90_ms,25,ms (hwui)
+android,twila,list10k,gfx_p99_ms,30,ms (hwui)
+android,twila,list10k,sf_frames,0,frames (too few to judge)
+android,twila,chat,apk_arm64_mb,4.02,MiB
+android,twila,chat,first_frame_ms_median,208.0,ms (min 168.0, max 295.0, n 10)
+android,twila,chat,content_ms_median,211.5,ms (min 178.0, max 299.0, n 10)
+android,twila,chat,pss_mb,23.7,MiB after 60 s
+android,twila,chat,cpu_pct,0.90,% of one core over 60 s
+android,twila,chat,gfx_frames,313,frames (hwui)
+android,twila,chat,gfx_janky_pct,12.78,% janky (hwui)
+android,twila,chat,gfx_p50_ms,17,ms (hwui)
+android,twila,chat,gfx_p90_ms,25,ms (hwui)
+android,twila,chat,gfx_p99_ms,31,ms (hwui)
+android,twila,chat,sf_frames,0,frames (too few to judge)
+android,kmp,counter,apk_arm64_mb,0.75,MiB
+android,kmp,counter,first_frame_ms_median,172.5,ms (min 126.0, max 220.0, n 10)
+android,kmp,counter,content_ms_median,172.5,ms (min 126.0, max 220.0, n 10)
+android,kmp,counter,pss_mb,12.5,MiB after 10 s
+android,kmp,list10k,apk_arm64_mb,0.89,MiB
+android,kmp,list10k,first_frame_ms_median,222.0,ms (min 171.0, max 247.0, n 10)
+android,kmp,list10k,content_ms_median,222.0,ms (min 171.0, max 247.0, n 10)
+android,kmp,list10k,pss_mb,21.5,MiB after 10 s
+android,kmp,list10k,gfx_frames,354,frames (hwui)
+android,kmp,list10k,gfx_janky_pct,0.56,% janky (hwui)
+android,kmp,list10k,gfx_p50_ms,25,ms (hwui)
+android,kmp,list10k,gfx_p90_ms,26,ms (hwui)
+android,kmp,list10k,gfx_p99_ms,28,ms (hwui)
+android,kmp,list10k,sf_frames,0,frames (too few to judge)
+android,kmp,chat,apk_arm64_mb,1.13,MiB
+android,kmp,chat,first_frame_ms_median,207.5,ms (min 175.0, max 227.0, n 10)
+android,kmp,chat,content_ms_median,207.5,ms (min 175.0, max 227.0, n 10)
+android,kmp,chat,pss_mb,21.0,MiB after 60 s
+android,kmp,chat,cpu_pct,1.62,% of one core over 60 s
+android,kmp,chat,gfx_frames,355,frames (hwui)
+android,kmp,chat,gfx_janky_pct,0.28,% janky (hwui)
+android,kmp,chat,gfx_p50_ms,17,ms (hwui)
+android,kmp,chat,gfx_p90_ms,17,ms (hwui)
+android,kmp,chat,gfx_p99_ms,20,ms (hwui)
+android,kmp,chat,sf_frames,0,frames (too few to judge)

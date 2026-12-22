@@ -11,8 +11,8 @@ import statistics
 import sys
 from collections import defaultdict
 
-FRAMEWORKS = ["twila", "react-native", "flutter"]
-NAMES = {"twila": "Twila", "react-native": "React Native", "flutter": "Flutter"}
+FRAMEWORKS = ["twila", "react-native", "flutter", "kmp"]
+NAMES = {"twila": "Twila", "react-native": "React Native", "flutter": "Flutter", "kmp": "Compose Multiplatform"}
 METRICS = [
     ("apk_arm64_mb", "APK, arm64 (MiB)"),
     ("app_iphone_mb", "iPhone .app (MiB)"),
@@ -31,6 +31,8 @@ METRICS = [
 
 
 def main(paths):
+    # Only what these runs measured gets a column.
+    global FRAMEWORKS
     values = defaultdict(list)  # (app, metric, framework) -> [value per run]
     apps = []
     for p in paths:
@@ -46,6 +48,7 @@ def main(paths):
                 if row["metric"].startswith("gfx_") and row["framework"] == "flutter":
                     continue
                 values[(row["app"], row["metric"], row["framework"])].append(v)
+    FRAMEWORKS = [f for f in FRAMEWORKS if any(k[2] == f for k in values)]
     for app in apps:
         print(f"\n#### {app}\n")
         print("| Metric | " + " | ".join(NAMES[f] for f in FRAMEWORKS) + " |")
