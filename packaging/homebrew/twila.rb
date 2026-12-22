@@ -14,22 +14,22 @@ class Twila < Formula
   on_macos do
     on_arm do
       url "https://github.com/KwaminaWhyte/twila/releases/download/v#{version}/twila-aarch64-apple-darwin.tar.gz"
-      sha256 "039858744556bdb8ac29a2b1125607dd76c8ff5bca56267d157621f4d1a5a045"
+      sha256 "fbc04ea6324e9787e45bed90020fa6a5e499b78fde00638ebd434384cc97944a"
     end
     on_intel do
       url "https://github.com/KwaminaWhyte/twila/releases/download/v#{version}/twila-x86_64-apple-darwin.tar.gz"
-      sha256 "60ad3b7e7fafbf54625a674722de5d1ae31fca28e8a6422959a0b6b7a9052dea"
+      sha256 "13c2863ee6a2ce3b8141072c676bd23db9f0dddca0ebef5a2e6af34557c19359"
     end
   end
 
   on_linux do
     on_arm do
       url "https://github.com/KwaminaWhyte/twila/releases/download/v#{version}/twila-aarch64-unknown-linux-gnu.tar.gz"
-      sha256 "81b280d28edf10a2f6fd8aad7fe410c675170db8ba867e3ecd2cbcbb64a2d818"
+      sha256 "3b0ec59104e2e1177c62c78b250d33faad1ed5897550acdac874dda87fc83b72"
     end
     on_intel do
       url "https://github.com/KwaminaWhyte/twila/releases/download/v#{version}/twila-x86_64-unknown-linux-gnu.tar.gz"
-      sha256 "346d8cc80f31201389a5a112f9a50302cd7fa7bc93ae38baa4a42a51ea222a26"
+      sha256 "4d1f550fb630fc833a387068939dc3d02b976e5246a64ed76ffb99bb05109086"
     end
   end
 
