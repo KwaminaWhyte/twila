@@ -14,7 +14,7 @@ Every release of Twila, newest first. During the alpha a release may change the 
 - **A debugger**, `twila dap` (ADR-066): breakpoints, stepping, the call stack, a screen's `state` and log lines, in tests and the browser preview. It pauses on a crash or a failed `expect`.
 - **A Zed extension** (`editors/zed`): highlighting, everything `twila lsp` does, run buttons beside tests, and the debugger.
 - **The VS Code extension** has the debugger, the Testing view and snippets, and its Run button finds `app/app.twl`.
-- **`twila dev --mac`** opens the app in a window on a Mac (ADR-067), experimental and only for development. `examples/desk.twl` is laid out for it.
+- **`twila dev --mac`** opens the app in a window on a Mac (ADR-067), experimental and only for development. `examples/desk.twl` (a planner) and `examples/folio.twl` (notes, folders and an editor) are laid out for it.
 - **`screen`, `component` and `game` can be names** inside braces and parentheses (ADR-065): `let game = launch(Dodge())`.
 - **`catch { none }`** works where an optional goes: `let n: Int? = Int.parse(text) catch { none }`.
 - **Clearer errors** for a list with a missing comma, `use float`, `sheet Rates()`, `#E4572E` and `0xFF` in code, `n %= 3`, a type written `(Int) -> Bool`, `type Dog implements Named`, `1..9 =>` in a `match`, and `page.type(...)` in a test. Most come with a fix.
@@ -38,6 +38,8 @@ These gave a wrong answer without saying so (ADR-064).
 
 - **`device.window()` keeps the real size after a hot reload.** A tablet's or a turned phone's layout fell back to a small phone's until the window changed size.
 - **`twila test` finds an app's tests when it's given a file's full path**, as editors do. It said there were none.
+- **The dev error bar's buttons can be read in the Mac window.** They were black on black.
+- **`bleed: true` works on iOS in a screen without a `Screen(...)`**, so its color runs up to the top.
 - **A `Picker` over an enum shows each case's name.** Every option said "an enum case".
 - **What a `for` draws goes with its item.** A component in a loop kept its `state` by place, so adding, removing or sorting items gave it to another one. Items with an `id` are told apart by it, as in a `List`, and a map's by its keys.
 - **A `for` over thousands of items in a view no longer closes the app.**

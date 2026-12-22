@@ -1,0 +1,348 @@
+// A notes app laid out like the ones on a Mac: folders, the notes in one, and
+// the note itself. Each pane's color runs up under the window's own buttons
+// (`bleed: true`). `twila dev --mac examples/folio.twl` opens it.
+
+use device
+use time
+
+theme {
+  color side = #F1F1F1 / #262626
+  color page = #FFFFFF / #1C1C1C
+  color line = #E3E3E3 / #3A3A3A
+  color chosen = #E2E2E2 / #3B3B3B
+  color note = #DADADA / #454545
+  color ink = #262626 / #EDEDED
+  color grey = #6A6A6A / #A6A6A6
+  color primary = #8A5A00 / #F2C14E
+  color onPrimary = #FFFFFF / #1C1C1C
+  color background = #FFFFFF / #1C1C1C
+
+  text heading = 26 bold
+  text name = 15 bold
+  text group = 16 bold
+  text label = 12 bold
+  text row = 15 regular
+  text rowBold = 15 bold
+  text small = 13 regular
+  text body = 15 regular
+}
+
+type Folder {
+  name: String
+  icon: String = "folder"
+}
+
+type Note {
+  id: Id = Id.new()
+  title: String
+  text: String = ""
+  folder: String
+  pinned: Bool = false
+  changed: Date = Date.now()
+}
+
+let folders = [
+  Folder(name: "Ideas", icon: "lightbulb"),
+  Folder(name: "Recipes"),
+  Folder(name: "Travel", icon: "airplane"),
+  Folder(name: "Work"),
+]
+
+let everything = "All notes"
+let deleted = "Recently deleted"
+
+// Every place a note can be, in the order the sidebar shows them.
+fn places() -> List<String> {
+  [everything] + folders.map { it.name } + [deleted]
+}
+
+fn daysAgo(n: Int) -> Date {
+  Date.now() - time.hours((24 * n).toFloat())
+}
+
+fn samples() -> List<Note> {
+  [
+    Note(title: "Weekend in Cape Coast", text: "Leave before six to miss the traffic.\n\nBook the canopy walk early. Take cash for lunch by the castle.", folder: "Travel", pinned: true, changed: daysAgo(2)),
+    Note(title: "Groundnut soup", text: "Roast the groundnuts yourself. It takes ten more minutes and it's worth it.", folder: "Recipes", pinned: true, changed: daysAgo(6)),
+    Note(title: "Names for the shop", text: "Short, easy to say on the phone, and the address has to be free.", folder: "Ideas", changed: daysAgo(1)),
+    Note(title: "Monday meeting", text: "Budget first. Then who covers the holidays.", folder: "Work", changed: daysAgo(4)),
+    Note(title: "Packing list", text: "Charger, adapter, a book, the good shoes.", folder: "Travel", changed: daysAgo(12)),
+    Note(title: "Jollof, my way", text: "Less water than you think.", folder: "Recipes", changed: daysAgo(41)),
+    Note(title: "Questions for the bank", text: "", folder: "Work", changed: daysAgo(48)),
+  ]
+}
+
+app FolioApp {
+  stored state notes: List<Note> = samples()
+  stored state bin: List<Note> = []
+  state folder = everything
+  state openId: Id? = none
+  state search = ""
+  state showSide = true
+
+  start Main()
+
+  fn write() {
+    let into = if folders.any { it.name == folder } { folder } else { folders[0].name }
+    let note = Note(title: "New note", folder: into)
+    folder = into
+    notes.insert(note, at: 0)
+    openId = note.id
+  }
+
+  // To Recently deleted, or for good from there.
+  fn remove(note: Note) {
+    openId = none
+    if folder == deleted {
+      bin.removeWhere { it.id == note.id }
+    } else {
+      notes.removeWhere { it.id == note.id }
+      bin.insert(note, at: 0)
+    }
+  }
+}
+
+screen Main {
+  derived size = device.window()
+  derived wide = size.width >= 720
+
+  view {
+    Row(height: size.height, background: .page) {
+      if wide && app.showSide {
+        Sidebar()
+        Line()
+      }
+      if wide || app.openId == none {
+        NoteList(wide: wide)
+      }
+      if wide {
+        Line()
+      }
+      if wide || app.openId != none {
+        Editor(wide: wide, grow: 1, height: size.height)
+      }
+    }
+  }
+}
+
+// A pane's color, up to the very top of the window.
+component Backdrop(width: Float, tint: Color) {
+  view {
+    Column(width: width, height: device.window().height, background: tint, bleed: true) {}
+  }
+}
+
+component Line {
+  view {
+    Column(width: 1, height: device.window().height, background: .line, bleed: true) {}
+  }
+}
+
+component Sidebar {
+  view {
+    Stack(width: 228, height: device.window().height) {
+      Backdrop(width: 228, tint: .side)
+      Column(width: 228, height: device.window().height, padding: 10, gap: 2) {
+        FolderRow(name: everything, icon: "tray.full", count: app.notes.count)
+        Text("Folders", style: .label, color: .grey, padding: 8)
+        for f in folders {
+          FolderRow(name: f.name, icon: f.icon, count: app.notes.count { it.folder == f.name })
+        }
+        Spacer()
+        FolderRow(name: deleted, icon: "trash", count: app.bin.count)
+      }
+    }
+  }
+}
+
+component FolderRow(name: String, icon: String, count: Int) {
+  derived picked = app.folder == name
+
+  on tap {
+    app.folder = name
+    app.openId = none
+  }
+
+  view {
+    Row(gap: 10, align: .center, padding: 8, radius: 8, background: if picked { .chosen } else { .side }) {
+      Icon(icon, size: 17, color: .grey)
+      Text(name, style: if picked { .rowBold } else { .row }, color: .ink, grow: 1, lines: 1)
+      Text("{count}", style: .small, color: .grey)
+    }
+  }
+}
+
+// The round buttons along the top.
+component Tool(icon: String, does: String, press: fn()) {
+  on tap {
+    press()
+  }
+
+  view {
+    Column(width: 34, height: 34, radius: 17, align: .center, justify: .center, background: .page, border: .line, says: does, role: .button) {
+      Icon(icon, size: 16, color: .grey)
+    }
+  }
+}
+
+component NoteList(wide: Bool) {
+  derived shown = (if app.folder == deleted { app.bin } else { app.notes }).filter { fits(it) }
+  derived sorted = shown.sorted(by: .changed).reversed()
+  derived ordered = sorted.filter { it.pinned } + sorted.filter { !it.pinned }
+
+  view {
+    Column(width: if wide { 270 } else { device.window().width }, height: device.window().height, background: .page) {
+      Row(gap: 8, align: .center, padding: 12) {
+        Column(grow: 1) {
+          Text(app.folder, style: .name, color: .ink, lines: 1)
+          Text(if shown.count == 1 { "1 note" } else { "{shown.count} notes" }, style: .small, color: .grey)
+        }
+        if wide {
+          Tool(icon: "sidebar.left", does: "Show or hide folders") { app.showSide = !app.showSide }
+        }
+        Tool(icon: "square.and.pencil", does: "New note") { app.write() }
+      }
+      if !wide {
+        Row(gap: 8, align: .center, padding: 12) {
+          Picker("Folder", selection: $app.folder, options: places())
+          TextField("Search", text: $app.search, grow: 1)
+        }
+      }
+      if shown.isEmpty {
+        Text(if app.search.isEmpty { "No notes here." } else { "Nothing matches \"{app.search}\"." }, style: .small, color: .grey, padding: 16)
+      } else {
+        List(ordered, sections: { group(it) }, grow: 1, padding: 8) { note in
+          NoteRow(note: note)
+        }
+      }
+    }
+  }
+
+  fn fits(n: Note) -> Bool {
+    let words = app.search.trim().lowercase()
+    let here = app.folder == everything || app.folder == deleted || n.folder == app.folder
+    here && (words.isEmpty || n.title.lowercase().contains(words) || n.text.lowercase().contains(words))
+  }
+
+  fn group(n: Note) -> String {
+    if n.pinned {
+      return "Pinned"
+    }
+    if Date.now() - n.changed < time.hours(24.0 * 30.0) {
+      return "Previous 30 days"
+    }
+    return "Older"
+  }
+}
+
+component NoteRow(note: Note) {
+  derived picked = app.openId == note.id
+
+  on tap {
+    app.openId = note.id
+  }
+
+  view {
+    Column(gap: 3, padding: 12, radius: 10, background: if picked { .note } else { .page }) {
+      Text(if note.title.isEmpty { "Untitled" } else { note.title }, style: .name, color: .ink, lines: 1)
+      Row(gap: 8) {
+        Text(note.changed.format(), style: .small, color: .ink)
+        Text(if note.text.isEmpty { "No more text" } else { note.text.split("\n")[0] }, style: .small, color: .grey, lines: 1, grow: 1)
+      }
+      Row(gap: 6, align: .center) {
+        Icon("folder", size: 13, color: .grey)
+        Text(note.folder, style: .small, color: .grey)
+      }
+    }
+  }
+}
+
+component Editor(wide: Bool) {
+  view {
+    Column(background: .page, grow: 1) {
+      Row(gap: 8, align: .center, padding: 12) {
+        if !wide {
+          Tool(icon: "chevron.left", does: "Back to the notes") { app.openId = none }
+        }
+        for i, n in app.notes {
+          if n.id == app.openId {
+            Tool(icon: if n.pinned { "pin.slash" } else { "pin" }, does: if n.pinned { "Unpin" } else { "Pin" }) { app.notes[i].pinned = !n.pinned }
+            Tool(icon: "trash", does: "Delete") { app.remove(n) }
+          }
+        }
+        for n in app.bin {
+          if n.id == app.openId {
+            Tool(icon: "trash", does: "Delete for good") { app.remove(n) }
+          }
+        }
+        Spacer()
+        if wide {
+          TextField("Search", text: $app.search, width: 220)
+        }
+      }
+      Column(height: 1, background: .line) {}
+      if app.openId == none {
+        Column(grow: 1, align: .center, justify: .center) {
+          Text("Pick a note, or write a new one.", style: .row, color: .grey)
+        }
+      }
+      for i, n in app.notes {
+        if n.id == app.openId {
+          Column(padding: 24, gap: 10, grow: 1) {
+            Text(n.changed.format(style: .long), style: .small, color: .grey, place: .top)
+            TextField("Title", text: $app.notes[i].title, border: .page)
+            TextArea("Write something", text: $app.notes[i].text, border: .page, grow: 1)
+          }
+        }
+      }
+      for n in app.bin {
+        if n.id == app.openId {
+          Column(padding: 24, gap: 10) {
+            Text(n.title, style: .heading, color: .ink)
+            Text(n.text, style: .body, color: .ink)
+          }
+        }
+      }
+    }
+  }
+}
+
+test "a new note opens in the folder showing, and shows as it's typed" {
+  let folio = launch(FolioApp())
+  folio.resize(width: 1200, height: 800)
+  folio.tap("Recipes")
+  folio.tap("New note")
+  folio.enter("Kelewele", into: "Title")
+  folio.waitFor(text: "Kelewele")
+  folio.waitFor(text: "3 notes")
+}
+
+test "search looks in titles and text" {
+  let folio = launch(FolioApp())
+  folio.resize(width: 1200, height: 800)
+  folio.enter("charger", into: "Search")
+  folio.waitFor(text: "Packing list")
+  expect(!folio.sees("Groundnut soup"))
+}
+
+test "a deleted note waits in Recently deleted" {
+  let folio = launch(FolioApp())
+  folio.resize(width: 1200, height: 800)
+  folio.tap("Monday meeting")
+  folio.tap("Delete")
+  expect(!folio.sees("Monday meeting"))
+  folio.tap("Recently deleted")
+  folio.tap("Monday meeting")
+  folio.tap("Delete for good")
+  folio.waitFor(text: "No notes here.")
+}
+
+test "a narrow window goes from the list to the note and back" {
+  let folio = launch(FolioApp())
+  folio.tap("Packing list")
+  expect(!folio.sees("Groundnut soup"))
+  folio.tap("Back to the notes")
+  folio.waitFor(text: "Groundnut soup")
+  folio.enter("charger", into: "Search")
+  expect(!folio.sees("Groundnut soup"))
+}

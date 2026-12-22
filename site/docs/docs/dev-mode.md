@@ -32,7 +32,7 @@ Pick one target per session:
 
 ## A window on the Mac
 
-`twila dev --mac` shows the app in a Mac window. It's the iOS app built for the Mac (Mac Catalyst), with the Mac's own controls and dialogs, and it's experimental: for development only, with no `twila build` for it, no menus and no keyboard shortcuts yet. Lay the screen out by [`device.window()`](/docs/views), as for a tablet; `examples/desk.twl` in the repository shows three panes that become one in a narrow window. There's no Windows or Linux version.
+`twila dev --mac` shows the app in a Mac window. It's the iOS app built for the Mac (Mac Catalyst), with the Mac's own controls and dialogs, and it's experimental: for development only, with no `twila build` for it, no menus and no keyboard shortcuts yet. Lay the screen out by [`device.window()`](/docs/views), as for a tablet; `examples/desk.twl` and `examples/folio.twl` in the repository show three panes that become one in a narrow window. There's no Windows or Linux version.
 
 ## Who can reach the dev server
 

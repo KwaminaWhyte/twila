@@ -564,6 +564,8 @@ final class ErrorBox: UIView {
         summary.isUserInteractionEnabled = true
         summary.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(flip)))
         for (b, words) in [(toggle, "Show"), (dismiss, "Dismiss")] {
+            // A Mac's own button would draw its words black on this.
+            b.preferredBehavioralStyle = .pad
             b.setTitle(words, for: .normal)
             b.setTitleColor(.white, for: .normal)
             b.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)

@@ -524,7 +524,8 @@ final class UIKitRenderer {
             guard let n = nodes[id], n.props["bleed"] as? Bool == true else { bleeding.remove(id); continue }
             guard let w = n.view.window, let sup = n.view.superview, let root = nodes[rootId]?.slot else { continue }
             var up: UIView? = sup
-            while let v = up, !(v is ScreenView) { up = v.superview }
+            while let v = up, !(v is ScreenView), v !== root { up = v.superview }
+            // The app's whole area, for a screen with no `Screen(...)` in it.
             guard let screen = up else { continue }
             let at = sup.convert(n.laidOut, to: screen)
             let safe = w.safeAreaInsets
