@@ -1,0 +1,10 @@
+{
+  "name": "Bench chat",
+  "short_name": "chat",
+  "id": "dev.twila.bench.exact.chat",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff",
+  "app": { "id": "dev.twila.bench.exact.chat", "name": "Bench chat" }
+}

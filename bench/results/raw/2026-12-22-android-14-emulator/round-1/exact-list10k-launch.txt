@@ -1,0 +1,90 @@
+run 1
+Starting: Intent { cmp=dev.twila.bench.exact.list10k/exact.android.ExactActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.exact.list10k/exact.android.ExactActivity
+TotalTime: 202
+WaitTime: 205
+Complete
+12-22 18:37:26.862   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.exact.list10k/exact.android.ExactActivity: +205ms
+run 2
+Starting: Intent { cmp=dev.twila.bench.exact.list10k/exact.android.ExactActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.exact.list10k/exact.android.ExactActivity
+TotalTime: 201
+WaitTime: 208
+Complete
+12-22 18:37:29.253   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.exact.list10k/exact.android.ExactActivity: +208ms
+run 3
+Starting: Intent { cmp=dev.twila.bench.exact.list10k/exact.android.ExactActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.exact.list10k/exact.android.ExactActivity
+TotalTime: 210
+WaitTime: 222
+Complete
+12-22 18:37:31.656   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.exact.list10k/exact.android.ExactActivity: +220ms
+run 4
+Starting: Intent { cmp=dev.twila.bench.exact.list10k/exact.android.ExactActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.exact.list10k/exact.android.ExactActivity
+TotalTime: 201
+WaitTime: 212
+Complete
+12-22 18:37:34.055   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.exact.list10k/exact.android.ExactActivity: +226ms
+run 5
+Starting: Intent { cmp=dev.twila.bench.exact.list10k/exact.android.ExactActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.exact.list10k/exact.android.ExactActivity
+TotalTime: 303
+WaitTime: 304
+Complete
+12-22 18:37:36.523   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.exact.list10k/exact.android.ExactActivity: +309ms
+run 6
+Starting: Intent { cmp=dev.twila.bench.exact.list10k/exact.android.ExactActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.exact.list10k/exact.android.ExactActivity
+TotalTime: 294
+WaitTime: 302
+Complete
+12-22 18:37:39.003   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.exact.list10k/exact.android.ExactActivity: +305ms
+run 7
+Starting: Intent { cmp=dev.twila.bench.exact.list10k/exact.android.ExactActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.exact.list10k/exact.android.ExactActivity
+TotalTime: 256
+WaitTime: 259
+Complete
+12-22 18:37:41.444   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.exact.list10k/exact.android.ExactActivity: +257ms
+run 8
+Starting: Intent { cmp=dev.twila.bench.exact.list10k/exact.android.ExactActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.exact.list10k/exact.android.ExactActivity
+TotalTime: 238
+WaitTime: 243
+Complete
+12-22 18:37:43.869   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.exact.list10k/exact.android.ExactActivity: +242ms
+run 9
+Starting: Intent { cmp=dev.twila.bench.exact.list10k/exact.android.ExactActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.exact.list10k/exact.android.ExactActivity
+TotalTime: 347
+WaitTime: 349
+Complete
+12-22 18:37:46.394   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.exact.list10k/exact.android.ExactActivity: +347ms
+run 10
+Starting: Intent { cmp=dev.twila.bench.exact.list10k/exact.android.ExactActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.exact.list10k/exact.android.ExactActivity
+TotalTime: 363
+WaitTime: 365
+Complete
+12-22 18:37:48.945   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.exact.list10k/exact.android.ExactActivity: +368ms

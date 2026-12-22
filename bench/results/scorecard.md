@@ -8,10 +8,9 @@ number stands in for the reference devices in docs/06 §1 (a low-end
 Android phone, a Pixel 8a, an iPhone). Read the rest as a like-for-like
 comparison on one machine.
 
-Compose Multiplatform was measured on 22 December, against Twila only, and
-did better than Twila on size, memory and flinging: see
-[Compose Multiplatform](#compose-multiplatform-22-december). The summary
-below is against React Native and Flutter.
+Compose Multiplatform, Nitro UI and Exact were measured on 22 December, on
+Android: see [their section](#compose-multiplatform-nitro-ui-and-exact-22-december).
+The summary below is against React Native and Flutter.
 
 ## Summary
 
@@ -34,8 +33,7 @@ did until a host fix on 11 December); see the perf tasks below. React Native sho
 is an empty view; it shows content 20-38 ms after Twila does.
 
 The Phase 8 exit check ("Twila wins at least 6 of the 8 categories on both
-platforms") can't be judged from this: only three of the five competitors (Nitro UI
-and Expo Exact are not built yet), no phones, and no agent-cost run.
+platforms") can't be judged from this: the three newer competitors ran on Android only, no phones, and no agent-cost run.
 
 ## The apps
 
@@ -194,37 +192,43 @@ process (dyld and the simulator's frameworks) before any app code runs, so
 the gaps between frameworks are what to read, not the totals. On an iPhone
 17 the chat took 140 ms (bench/results/2026-12-04-iphone-17.md).
 
-## Compose Multiplatform, 22 December
+## Compose Multiplatform, Nitro UI and Exact, 22 December
 
-The same three apps in Compose Multiplatform 1.13.0 (Kotlin 2.4.20, R8 and
-resource shrinking on, arm64 only: [competitors/kmp](../competitors/kmp)),
-on Android only. Emulator `Pixel_9_Pro`, Android 16, 1280 x 2856: another
-device than the 8 December run, so compare these two columns with each
-other, not with the tables above. Medians of 3 rounds.
+The same three apps, Android only, release builds, arm64: Compose
+Multiplatform 1.13.0 ([kmp](../competitors/kmp)), Nitro UI 0.7.0
+([nitro-ui](../competitors/nitro-ui)) and Expo's Exact 0.1.0, built from its
+repository that day ([exact](../competitors/exact)). A new, empty emulator:
+Android 14, 1080 x 2400, 60 Hz. Compare these columns with each other, not
+with the 8 December tables. Medians of 3 rounds, the range in brackets
+where it matters. Raw data: `raw/2026-12-22-android-14-emulator`.
 
-| | Twila | Compose Multiplatform |
-|---|---|---|
-| APK, arm64 (MiB): counter, list10k, chat | 4.00, 3.98, 4.02 | **0.75, 0.89, 1.13** |
-| Cold start, content (ms): counter | 202 (114-226) | 173 (101-223) |
-| Cold start, content (ms): list10k | 209 (142-210) | 211 (135-222) |
-| Cold start, content (ms): chat | 212 (202-1570) | 208 (205-222) |
-| Memory, PSS (MiB): counter, list10k, chat | 17.9, 25.1, 22.9 | **16.1, 21.5, 21.1** |
-| CPU, chat, % of one core | 0.90 (0.63-1.93) | 0.68 (0.58-1.62) |
-| Flinging: janky frames, gfxinfo (%): list10k | 11.7 (10.8-12.7) | **0.56** (0.56-0.57) |
-| Flinging: janky frames, gfxinfo (%): chat | 12.1 (10.8-12.8) | **1.1** (0.3-5.3) |
+| | Twila | Compose | Nitro UI | Exact |
+|---|---|---|---|---|
+| APK (MiB): counter, list10k, chat | 4.0, 4.0, 4.0 | **0.8, 0.9, 1.1** | 21.8, 21.9, 21.9 | 7.1, 7.8, 7.8 |
+| Cold start, content (ms): counter | 296 (267-313) | 295 (272-327) | 301 (268-311) | **239** (237-278) |
+| Cold start, content (ms): list10k | 291 (284-306) | 313 (288-346) | 313 (293-387) | **250** (237-250) |
+| Cold start, content (ms): chat | 316 (311-317) | 321 (307-396) | 312 (308-355) | **272** (245-273) |
+| Memory, PSS (MiB): counter, list10k, chat | 23.6, 30.0, 29.3 | 23.3, 28.6, 30.3 | 41.4, 52.9, 55.0 | 24.6, 31.9, 30.4 |
+| CPU, chat, % of one core | **1.15** (1.08-1.17) | 2.47 (2.10-2.58) | 3.32 (3.28-3.35) | 1.32 (1.23-1.33) |
+| Late frames flinging (%): list10k | 9.1 (7.7-10.9) | **3.2** (2.1-6.7) | 8.0 (3.9-8.1) | 7.7 (3.9-9.7) |
+| Late frames flinging (%): chat | 10.5 (5.5-11.4) | 2.6 (2.1-3.6) | **0.9** (0.9-2.9) | 8.8 (8.7-9.0) |
 
-- **Size:** Compose is Kotlin that R8 shrinks to what's used, on Android's
-  own runtime. Twila brings a native library of about 3.5 MiB.
-- **Launch and CPU are too close to call.** The rounds overlap, and they are
-  noisy: another build was using the Mac for part of the run, and one chat
-  round's launches took 1.5 s.
-- **Flinging** is clearly worse for Twila here. On 8 December the emulator
-  showed late frames too, and a phone didn't. This needs the same check on a
-  phone before it's called either way.
-- SurfaceFlinger's frame times came back empty on Android 16, so only
-  gfxinfo's numbers are here.
-- On iOS, Compose Multiplatform draws with its own engine. It isn't built or
-  measured there.
+- **Twila wins** CPU in the chat. Memory is level with Compose and Exact,
+  and a little over half of Nitro UI's.
+- **Twila loses** size to Compose, which runs on what Android already has
+  while Twila brings a native library of about 3.5 MiB; launch to Exact, by
+  40 to 60 ms; and flinging, where it's last on both lists.
+- **Flinging needs a phone.** The 8 December emulator run had Twila last too,
+  and on a Galaxy S24 it was level with React Native.
+- **Not quite the same views.** Nitro UI has no button or checkbox, and
+  Exact's Android host doesn't draw its own yet, so those are made of plain
+  views, which is less work a row than the platform's checkbox that Twila
+  and Compose use. Exact's chat times count from launch, not the clock.
+- Nitro UI and Exact are weeks old. Exact calls itself an early preview, with
+  Android "ready to try".
+- An earlier run the same day, Twila against Compose on another emulator
+  (`raw/2026-12-22-android-sdk_gphone64_arm64`), was noisy: that emulator was
+  nearly full and another build was running. This run replaces it.
 
 ## Where Twila loses: perf tasks
 
@@ -302,7 +306,8 @@ Found and fixed during this run (in this branch):
   one for Twila).
 - iOS: no frame or CPU numbers. The simulator renders with the Mac's GPU,
   so frame times there say nothing about an iPhone.
-- Nitro UI and Expo Exact from the roadmap's list are still to build.
+- Compose Multiplatform, Nitro UI and Exact haven't been built or measured on
+  iOS.
 - The comparison video's numbers (docs/06 §2) used a different app and
   method; don't set these next to them.
 

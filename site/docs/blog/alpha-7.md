@@ -1,6 +1,6 @@
 ---
 title: Twila 0.1.0-alpha.7
-description: The seventh alpha of Twila. A debugger, a Zed extension, apps in a Mac window, and a benchmark against Compose Multiplatform.
+description: The seventh alpha of Twila. A debugger, a Zed extension, apps in a Mac window, and three new rivals in the benchmark.
 prev: { text: Development notes, link: /blog }
 next: { text: Twila 0.1.0-alpha.2, link: /blog/alpha-2 }
 ---
@@ -25,11 +25,13 @@ The VS Code extension has the debugger, a Testing view that runs or debugs one t
 
 `twila dev --mac` opens an app in a Mac window, with the Mac's own controls. We built two apps to try it: a planner and a notes app, each with three panes that become one in a narrow window. It's an [experiment](/docs/dev-mode#a-window-on-the-mac): there's no way to build a Mac app to ship yet, and there are no menus or shortcuts.
 
-## Compose Multiplatform beat us
+## Three new rivals in the benchmark
 
-We wrote the three benchmark apps in Compose Multiplatform and ran them against Twila on an Android emulator. Compose's apps are 0.8 to 1.1 MiB against Twila's 4.0. They use a little less memory and drop far fewer frames in a fast scroll. Launch is too close to call.
+We wrote the three benchmark apps in Compose Multiplatform, Nitro UI and Expo's Exact, and ran them against Twila on an Android emulator.
 
-The size is a real gap: Twila brings its own native library to every app. The scrolling we still have to check on a phone, where an earlier gap like it went away. The [performance page](/docs/performance#against-compose-multiplatform) has the numbers.
+Twila uses the least CPU in the chat, less than half of Compose's, and its memory is level with Compose and Exact. It loses on the rest: Compose's apps are 0.8 to 1.1 MiB against Twila's 4.0, Exact opens 40 to 60 ms sooner, and Twila drops the most frames in a fast scroll.
+
+The size is a real gap: Twila brings its own native library to every app. The scrolling we still have to check on a phone, where an earlier gap like it went away. The [performance page](/docs/performance#against-compose-multiplatform-nitro-ui-and-exact) has the numbers.
 
 ## What can break
 

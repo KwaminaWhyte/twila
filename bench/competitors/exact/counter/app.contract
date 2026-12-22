@@ -1,0 +1,15 @@
+// The same screen as examples/counter.twl: a title and a button.
+component Counter
+  state count = 0
+  action tap
+    count = count + 1
+  action reset
+    count = 0
+  view
+    column width="100%" height="100%" align-items="center" justify-content="center" gap=16
+      text `Tapped ${count} times` font-size=28 testId="count"
+      button press=tap testId="tap" padding="10px 24px" border-radius=20 background-color="#6750A4"
+        text "Tap me" color="#FFFFFF"
+      if count > 0
+        button press=reset testId="reset"
+          text "Reset"

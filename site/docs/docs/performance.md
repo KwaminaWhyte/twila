@@ -1,6 +1,6 @@
 ---
 title: "Performance and benchmarks"
-description: "twila bench on your phone, the scorecard against React Native and Flutter, and the first results from a real phone."
+description: "twila bench on your phone, the scorecard against React Native, Flutter, Compose Multiplatform, Nitro UI and Exact, and the first results from a real phone."
 lastUpdated: 1796947200000
 prev: {"text":"Crash reports and logs","link":"/docs/crashes"}
 next: {"text":"App configuration","link":"/docs/app-configuration"}
@@ -59,18 +59,19 @@ Measured on 8 December 2026 on an Android emulator (Android 14, arm64) and the i
 
 Against these two on the emulator, Twila is smallest, shows content first and uses the least memory. It was behind on smooth flinging on Android, and Flutter's chat used a little less CPU. Both were rechecked on a phone.
 
-### Against Compose Multiplatform
+### Against Compose Multiplatform, Nitro UI and Exact
 
-Measured on 22 December 2026 on an Android 16 emulator, Twila and Compose Multiplatform only. **Compose did better.** It's a different emulator from the tables above, so compare only these two columns.
+Measured on 22 December 2026 on a clean Android 14 emulator, medians of 3 rounds. It's another emulator than the tables above, so compare only these columns.
 
-| Android emulator | Twila | Compose Multiplatform |
-| --- | --- | --- |
-| APK size, arm64 | 4.0 MiB | **0.8-1.1 MiB** |
-| Cold start to content: counter, list10k, chat | 202, 209, 212 ms | 173, 211, 208 ms |
-| Memory after load (PSS): counter, list10k, chat | 18, 25, 23 MiB | **16, 22, 21 MiB** |
-| Janky frames while flinging: list10k, chat | 11.7 %, 12.1 % | **0.6 %, 1.1 %** |
+| Android emulator | Twila | Compose Multiplatform | Nitro UI | Exact |
+| --- | --- | --- | --- | --- |
+| APK size, arm64 | 4.0 MiB | **0.8-1.1 MiB** | 21.8-21.9 MiB | 7.1-7.8 MiB |
+| Cold start to content: counter, list10k, chat | 296, 291, 316 ms | 295, 313, 321 ms | 301, 313, 312 ms | **239, 250, 272 ms** |
+| Memory after load (PSS): counter, list10k, chat | 24, 30, 29 MiB | 23, 29, 30 MiB | 41, 53, 55 MiB | 25, 32, 30 MiB |
+| Chat CPU, a message a second | **1.15 %** | 2.47 % | 3.32 % | 1.32 % |
+| Late frames while flinging: list10k, chat | 9.1 %, 10.5 % | **3.2 %**, 2.6 % | 8.0 %, **0.9 %** | 7.7 %, 8.8 % |
 
-Launch times are too close and too noisy to call. The flinging gap hasn't been checked on a phone yet. Compose Multiplatform hasn't been measured on iOS.
+Twila uses the least CPU in the chat, and its memory is level with Compose and Exact. Compose's apps are far smaller, Exact opens faster, and Twila is last at flinging. The flinging hasn't been checked against these three on a phone yet. None of them has been measured on iOS.
 
 ### On a phone
 

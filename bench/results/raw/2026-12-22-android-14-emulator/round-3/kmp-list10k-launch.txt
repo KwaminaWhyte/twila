@@ -1,0 +1,90 @@
+run 1
+Starting: Intent { cmp=dev.twila.bench.kmp.list10k/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.kmp.list10k/.MainActivity
+TotalTime: 462
+WaitTime: 464
+Complete
+12-22 18:55:54.459   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.kmp.list10k/.MainActivity: +462ms
+run 2
+Starting: Intent { cmp=dev.twila.bench.kmp.list10k/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.kmp.list10k/.MainActivity
+TotalTime: 367
+WaitTime: 368
+Complete
+12-22 18:55:57.027   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.kmp.list10k/.MainActivity: +367ms
+run 3
+Starting: Intent { cmp=dev.twila.bench.kmp.list10k/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.kmp.list10k/.MainActivity
+TotalTime: 286
+WaitTime: 290
+Complete
+12-22 18:55:59.494   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.kmp.list10k/.MainActivity: +286ms
+run 4
+Starting: Intent { cmp=dev.twila.bench.kmp.list10k/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.kmp.list10k/.MainActivity
+TotalTime: 303
+WaitTime: 310
+Complete
+12-22 18:56:01.984   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.kmp.list10k/.MainActivity: +303ms
+run 5
+Starting: Intent { cmp=dev.twila.bench.kmp.list10k/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.kmp.list10k/.MainActivity
+TotalTime: 335
+WaitTime: 335
+Complete
+12-22 18:56:04.498   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.kmp.list10k/.MainActivity: +335ms
+run 6
+Starting: Intent { cmp=dev.twila.bench.kmp.list10k/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.kmp.list10k/.MainActivity
+TotalTime: 356
+WaitTime: 358
+Complete
+12-22 18:56:07.041   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.kmp.list10k/.MainActivity: +356ms
+run 7
+Starting: Intent { cmp=dev.twila.bench.kmp.list10k/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.kmp.list10k/.MainActivity
+TotalTime: 455
+WaitTime: 456
+Complete
+12-22 18:56:09.680   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.kmp.list10k/.MainActivity: +455ms
+run 8
+Starting: Intent { cmp=dev.twila.bench.kmp.list10k/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.kmp.list10k/.MainActivity
+TotalTime: 244
+WaitTime: 247
+Complete
+12-22 18:56:12.107   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.kmp.list10k/.MainActivity: +244ms
+run 9
+Starting: Intent { cmp=dev.twila.bench.kmp.list10k/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.kmp.list10k/.MainActivity
+TotalTime: 308
+WaitTime: 311
+Complete
+12-22 18:56:14.582   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.kmp.list10k/.MainActivity: +308ms
+run 10
+Starting: Intent { cmp=dev.twila.bench.kmp.list10k/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.kmp.list10k/.MainActivity
+TotalTime: 433
+WaitTime: 435
+Complete
+12-22 18:56:17.183   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.kmp.list10k/.MainActivity: +433ms

@@ -112,7 +112,7 @@ Measured on the Android emulator against the same apps in React Native (Expo) an
 | Memory | 22 to 28 MiB | 46 to 78 MiB |
 | Late frames while flinging a list | 2.7 to 4.8 % | 0 % |
 
-Compose Multiplatform, measured on 22 December on another emulator, did better than Twila: 0.8 to 1.1 MiB against 4.0, a little less memory and far fewer janky frames, with launch about level ([numbers](bench/results/scorecard.md#compose-multiplatform-22-december)).
+Against three newer rivals on 22 December (Android emulator, [numbers](bench/results/scorecard.md#compose-multiplatform-nitro-ui-and-exact-22-december)): Twila used the least CPU in the chat, with memory level with Compose Multiplatform and Exact. Compose's apps are far smaller (0.8 to 1.1 MiB against 4.0), Exact opens 40 to 60 ms sooner, and Twila was last at flinging.
 
 On a real phone (a Galaxy S24, 11 Dec 2026), the flinging gap is gone: 0.11 to 0.22 % late frames, level with React Native, and the chat app uses about 11 % less CPU than Flutter ([phone run](bench/results/2026-12-11-galaxy-scg25-android.md)). The emulator's late frames were mostly a measuring artefact. Rerun them with `bench/compare.sh`.
 

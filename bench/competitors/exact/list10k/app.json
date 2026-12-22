@@ -1,0 +1,10 @@
+{
+  "name": "Bench list10k",
+  "short_name": "list10k",
+  "id": "dev.twila.bench.exact.list10k",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff",
+  "app": { "id": "dev.twila.bench.exact.list10k", "name": "Bench list10k" }
+}

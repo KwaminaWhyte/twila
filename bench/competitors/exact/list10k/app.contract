@@ -1,0 +1,18 @@
+// The same screen as bench/list10k.twl: 10,000 rows, each a checkbox and a
+// title, in a virtualized list, with a count of the ticked rows on top. Exact's
+// Android host draws no checkbox yet, so this is one made of two boxes.
+component BigList
+  state ticked = []
+  action tick(id: number, on: bool)
+    ticked = on ? ticked.concat([id]) : ticked.filter(t => t != id)
+  view
+    column width="100%" height="100%"
+      column padding="8px 16px"
+        text "10,000 rows" font-size=22
+        text `${ticked.length} done` font-size=12 testId="done"
+      list id="rows" listStyle="none" virtualized=true flex=1 min-height=0 estimated-item-height=56
+        for i in range(10000) key=i
+          row gap=12 padding=12 align-items="center" min-height=48
+            button role="checkbox" aria-checked=ticked.includes(i) press=tick(i, !ticked.includes(i)) aria-label=`Row ${i}` width=24 height=24 padding=2 border-radius=3 background-color="#49454F"
+              box width=20 height=20 border-radius=2 background-color=(ticked.includes(i) ? "#6750A4" : "#FFFFFF")
+            text `Row ${i}: order #${i * 7 + 1000}`

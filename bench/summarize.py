@@ -11,8 +11,9 @@ import statistics
 import sys
 from collections import defaultdict
 
-FRAMEWORKS = ["twila", "react-native", "flutter", "kmp"]
-NAMES = {"twila": "Twila", "react-native": "React Native", "flutter": "Flutter", "kmp": "Compose Multiplatform"}
+FRAMEWORKS = ["twila", "react-native", "flutter", "kmp", "nitro-ui", "exact"]
+NAMES = {"twila": "Twila", "react-native": "React Native", "flutter": "Flutter", "kmp": "Compose Multiplatform",
+         "nitro-ui": "Nitro UI", "exact": "Exact"}
 METRICS = [
     ("apk_arm64_mb", "APK, arm64 (MiB)"),
     ("app_iphone_mb", "iPhone .app (MiB)"),

@@ -11,7 +11,7 @@ News from Twila's development, newest first. Follow along on [GitHub](%GITHUB%).
 
 ## [Twila 0.1.0-alpha.7](/blog/alpha-7)
 
-A debugger, a Zed extension, apps in a Mac window, and a benchmark against Compose Multiplatform that Twila lost. [Read it](/blog/alpha-7).
+A debugger, a Zed extension, apps in a Mac window, and three new rivals in the benchmark. [Read it](/blog/alpha-7).
 
 ## [Twila 0.1.0-alpha.2](/blog/alpha-2)
 

@@ -15,7 +15,7 @@ Upgrade with `brew upgrade twila`, or run the install script again.
 - **A debugger**, `twila dap` (ADR-066): breakpoints, stepping, the call stack, a screen's `state` and log lines, in tests and the browser preview. It pauses on a crash or a failed `expect`.
 - **A Zed extension** (`editors/zed`): highlighting, everything `twila lsp` does, run buttons beside tests, and the debugger.
 - **The VS Code extension** has the debugger, the Testing view and snippets, and its Run button finds `app/app.twl`.
-- **Compose Multiplatform in the benchmark** (Android). It beats Twila on size, memory and flinging on the emulator; the scorecard says by how much.
+- **Compose Multiplatform, Nitro UI and Exact in the benchmark** (Android). Twila uses the least CPU; Compose is smaller, Exact opens faster, and Twila is last at flinging on the emulator.
 - **`twila dev --mac`** opens the app in a window on a Mac (ADR-067), experimental and only for development. `examples/desk.twl` (a planner) and `examples/folio.twl` (notes, folders and an editor) are laid out for it.
 - **`screen`, `component` and `game` can be names** inside braces and parentheses (ADR-065): `let game = launch(Dodge())`.
 - **`catch { none }`** works where an optional goes: `let n: Int? = Int.parse(text) catch { none }`.

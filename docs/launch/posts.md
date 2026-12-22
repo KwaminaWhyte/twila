@@ -43,7 +43,7 @@ Some things I cared about:
 
 The compiler and runtime are Rust. There's a bytecode VM for dev and hot reload, and a Rust codegen backend for release builds; a test suite runs every example on both and checks they agree.
 
-Numbers so far, against the same apps written in React Native (Expo) and Flutter: on the Android emulator the APK is 3.9 MiB against 14 to 19.5, memory 22 to 28 MiB against 46 to 78. Compose Multiplatform is smaller still, at about 1 MiB. On a Galaxy S24, a chat app uses about 11 % less CPU than the Flutter version, and list flinging is level with React Native. Method and raw data are in the repo.
+Numbers so far, against the same apps written in React Native (Expo) and Flutter: on the Android emulator the APK is 3.9 MiB against 14 to 19.5, memory 22 to 28 MiB against 46 to 78. Compose Multiplatform is smaller still, at about 1 MiB, but used twice the CPU in the chat. On a Galaxy S24, a chat app uses about 11 % less CPU than the Flutter version, and list flinging is level with React Native. Method and raw data are in the repo.
 
 What isn't there yet: it's an alpha, macOS and Linux only for the tools, the debugger doesn't reach phones yet, the low-end phone benchmark is still to run, and 2D games work but use more memory than I want (128 MB in play against a 60 MB goal).
 

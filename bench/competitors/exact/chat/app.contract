@@ -1,0 +1,48 @@
+// The same screen as bench/chat.twl: 2,000 messages in a list that opens
+// at the newest one, a reply arriving every second, and a field to send
+// your own.
+type Message = {
+  id: number,
+  body: string,
+  mine: bool,
+  at: number,
+}
+
+fn line(i: number) -> string =
+  ["Are you coming to the meeting?", "I'm on my way, traffic on the Spintex road", "Okay, no wahala. We start at 10", "Did you see the new designs? The colours are much better now", "Send me the link when you get a minute", "Chale, the rain this morning!", "Lunch at the usual place?", "Yes please, I'm starving"].at(i % 8) ?? ""
+
+// A minute apart, ending at launch.
+fn past(i: number) -> Message = Message(id=i, body=`${line(i)} (${i + 1})`, mine=i % 3 == 0, at=(i - 2000) * 60000)
+
+component Chat
+  state messages = range(2000).map(i => past(i))
+  state draft = ""
+  state arrived = 0
+  // One message a second, as the benchmark asks.
+  task replies mount
+    every(1000, reply)
+  action reply
+    let next = arrived + 1
+    arrived = next
+    messages = messages.concat([Message(id=messages.length, body=line(next), mine=false, at=performanceNow())])
+  action edit(v: string)
+    draft = v
+  action send
+    if draft.trim() != ""
+      messages = messages.concat([Message(id=messages.length, body=draft.trim(), mine=true, at=performanceNow())])
+      draft = ""
+  view
+    column width="100%" height="100%" background-color="#ECE5DD"
+      column padding="8px 16px" background-color="#FFFFFF"
+        text "Ama Mensah" font-size=22
+        text `${messages.length} messages` font-size=12 testId="count"
+      list id="thread" listStyle="none" virtualized=true scroll-start="end" scrollFollowEnd=true flex=1 min-height=0
+        for m in messages key=m.id
+          row justify-content=(m.mine ? "flex-end" : "flex-start") padding=4
+            column padding=8 gap=2 border-radius=10 background-color=(m.mine ? "#DCF8C6" : "#FFFFFF")
+              text m.body
+              text formatTime(m.at, 0, "short") font-size=12
+      row gap=8 padding=8 align-items="center"
+        input value=draft input=edit placeholder="Message" aria-label="Message" flex=1 min-width=0 padding=12 testId="draft"
+        button press=send disabled=(draft.trim() == "") testId="send"
+          text "Send"

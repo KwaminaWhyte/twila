@@ -1,0 +1,90 @@
+run 1
+Starting: Intent { cmp=dev.twila.bench.nitro.list10k/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.nitro.list10k/dev.twila.bench.nitro.MainActivity
+TotalTime: 308
+WaitTime: 310
+Complete
+12-22 18:34:22.247   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.nitro.list10k/.MainActivity: +316ms
+run 2
+Starting: Intent { cmp=dev.twila.bench.nitro.list10k/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.nitro.list10k/dev.twila.bench.nitro.MainActivity
+TotalTime: 395
+WaitTime: 396
+Complete
+12-22 18:34:24.847   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.nitro.list10k/.MainActivity: +400ms
+run 3
+Starting: Intent { cmp=dev.twila.bench.nitro.list10k/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.nitro.list10k/dev.twila.bench.nitro.MainActivity
+TotalTime: 414
+WaitTime: 417
+Complete
+12-22 18:34:27.438   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.nitro.list10k/.MainActivity: +415ms
+run 4
+Starting: Intent { cmp=dev.twila.bench.nitro.list10k/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.nitro.list10k/dev.twila.bench.nitro.MainActivity
+TotalTime: 263
+WaitTime: 263
+Complete
+12-22 18:34:29.890   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.nitro.list10k/.MainActivity: +273ms
+run 5
+Starting: Intent { cmp=dev.twila.bench.nitro.list10k/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.nitro.list10k/dev.twila.bench.nitro.MainActivity
+TotalTime: 387
+WaitTime: 389
+Complete
+12-22 18:34:32.459   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.nitro.list10k/.MainActivity: +394ms
+run 6
+Starting: Intent { cmp=dev.twila.bench.nitro.list10k/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.nitro.list10k/dev.twila.bench.nitro.MainActivity
+TotalTime: 384
+WaitTime: 389
+Complete
+12-22 18:34:35.047   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.nitro.list10k/.MainActivity: +402ms
+run 7
+Starting: Intent { cmp=dev.twila.bench.nitro.list10k/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.nitro.list10k/dev.twila.bench.nitro.MainActivity
+TotalTime: 244
+WaitTime: 246
+Complete
+12-22 18:34:37.490   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.nitro.list10k/.MainActivity: +255ms
+run 8
+Starting: Intent { cmp=dev.twila.bench.nitro.list10k/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.nitro.list10k/dev.twila.bench.nitro.MainActivity
+TotalTime: 415
+WaitTime: 417
+Complete
+12-22 18:34:40.088   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.nitro.list10k/.MainActivity: +427ms
+run 9
+Starting: Intent { cmp=dev.twila.bench.nitro.list10k/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.nitro.list10k/dev.twila.bench.nitro.MainActivity
+TotalTime: 375
+WaitTime: 379
+Complete
+12-22 18:34:42.635   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.nitro.list10k/.MainActivity: +379ms
+run 10
+Starting: Intent { cmp=dev.twila.bench.nitro.list10k/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.twila.bench.nitro.list10k/dev.twila.bench.nitro.MainActivity
+TotalTime: 240
+WaitTime: 249
+Complete
+12-22 18:34:45.055   518   534 I ActivityTaskManager: Fully drawn dev.twila.bench.nitro.list10k/.MainActivity: +249ms

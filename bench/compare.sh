@@ -1,6 +1,6 @@
 #!/bin/bash
 # The benchmark comparison: Twila, React Native, Flutter and (Android only)
-# Compose Multiplatform, the same three
+# Compose Multiplatform, Nitro UI and Exact, the same three
 # apps each (counter, list10k, chat), measured the same way on an Android
 # device and an iOS simulator or iPhone. Method: bench/results/scorecard.md.
 #
@@ -14,7 +14,7 @@
 #   RUNS=10          cold launches per app
 #   ROUNDS=1         rounds of everything; the tables take the median
 #   FIRST_ROUND=1    number of the first round (to add rounds to a day's runs)
-#   FRAMEWORKS="twila react-native flutter kmp"   APPS="counter list10k chat"
+#   FRAMEWORKS="twila react-native flutter kmp nitro-ui exact"   APPS="counter list10k chat"
 #   OUT_ANDROID, OUT_IOS  where raw output goes (default
 #                    bench/results/raw/<date>-<platform>-<device>/round-<n>)
 #
@@ -27,7 +27,7 @@ ROOT=$PWD
 C=$ROOT/bench/competitors
 RUNS=${RUNS:-10}
 ROUNDS=${ROUNDS:-1}
-FRAMEWORKS=${FRAMEWORKS:-"twila react-native flutter kmp"}
+FRAMEWORKS=${FRAMEWORKS:-"twila react-native flutter kmp nitro-ui exact"}
 APPS=${APPS:-"counter list10k chat"}
 TWILA=${TWILA:-$ROOT/target/release/twila}
 STEPS=${*:-"build android ios"}
@@ -49,8 +49,12 @@ package() { # framework app -> Android package / iOS bundle id
     react-native) echo dev.twila.bench.rn.$2;;
     flutter) echo dev.twila.bench.flutter.bench_$2;;
     kmp) echo dev.twila.bench.kmp.$2;;
+    nitro-ui) echo dev.twila.bench.nitro.$2;;
+    exact) echo dev.twila.bench.exact.$2;;
   esac
 }
+
+activity() { case $1 in exact) echo exact.android.ExactActivity;; *) echo .MainActivity;; esac; }
 
 apk() {
   case $1 in
@@ -58,6 +62,8 @@ apk() {
     react-native) echo "$C/react-native/$2/android/app/build/outputs/apk/release/app-release.apk";;
     flutter) echo "$C/flutter/$2/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk";;
     kmp) echo "$C/kmp/app/build/outputs/apk/$2/release/app-$2-release.apk";;
+    nitro-ui) echo "$C/nitro-ui/build/$2.apk";;
+    exact) echo "$C/exact/$2/.exact/build/android/app.apk";;
   esac
 }
 
@@ -66,7 +72,7 @@ sim_app() { # a release build for the simulator ("" if there's none)
     twila) echo "$ROOT/build/ios/$2/dd/Build/Products/Release-iphonesimulator/App.app";;
     react-native) echo "$C/react-native/$2/ios/build/sim/Build/Products/Release-iphonesimulator/$(rn_name $2).app";;
     flutter) echo "";; # Flutter has no release mode on the simulator
-    kmp) echo "";; # Android only so far
+    *) echo "";; # Android only so far
   esac
 }
 
@@ -103,6 +109,9 @@ build() {
     flutter)
       (cd "$C/flutter/$a" && flutter build apk --release --split-per-abi --target-platform android-arm64 &&
         flutter build ios --release --no-codesign) || return 1;;
+    nitro-ui) "$C/nitro-ui/build.sh" "$a" || return 1;;
+    exact) # `exact` from github.com/expo/exact, and KOTLINC set
+      (cd "$C/exact/$a" && exact build android --profile app-drop) || return 1;;
     kmp)
       (cd "$C/kmp" && ./gradlew -q "assemble$(echo "$a" | python3 -c 'print(input().capitalize())')Release") || return 1;;
   esac
@@ -173,11 +182,11 @@ android() {
     # TotalTime is the first frame; `Fully drawn` is the first frame with
     # content (every app reports it the same way: reportFullyDrawn).
     : > "$raw-launch.txt"
-    adb shell am force-stop $p; adb shell am start -W -n $p/.MainActivity > /dev/null; sleep 3 # warm-up
+    adb shell am force-stop $p; adb shell am start -W -n $p/$(activity $f) > /dev/null; sleep 3 # warm-up
     for i in $(seq 1 "$RUNS"); do
       adb shell am force-stop $p; sleep 1; adb logcat -c
       local am drawn
-      am=$(adb shell am start -W -n $p/.MainActivity | tr -d '\r')
+      am=$(adb shell am start -W -n $p/$(activity $f) | tr -d '\r')
       drawn=""
       for _ in $(seq 1 50); do
         drawn=$(adb logcat -d -s ActivityTaskManager:I | grep "Fully drawn $p" | tail -1)
@@ -196,7 +205,7 @@ android() {
 
     # Memory after load (the chat: after 60 s, a message a second) and CPU
     # over that time.
-    adb shell am force-stop $p; adb shell am start -W -n $p/.MainActivity > /dev/null
+    adb shell am force-stop $p; adb shell am start -W -n $p/$(activity $f) > /dev/null
     local wait=10; [ $a = chat ] && wait=60
     local pid t0 t1
     pid=$(adb shell pidof $p | tr -d '\r')
