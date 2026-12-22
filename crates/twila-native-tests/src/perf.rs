@@ -60,6 +60,10 @@ fn first_of(ops: &[Op], kind: &str) -> Option<u32> {
     })
 }
 
+fn under(label: &str, what: &str, us: f64, limit: f64) {
+    assert!(us <= limit, "{label} {what}: {us:.0} us, over {limit} us");
+}
+
 fn run(p: &Program, native: bool) {
     let label = format!("{:8} {:6}", p.name, if native { "native" } else { "vm" });
 
@@ -73,7 +77,10 @@ fn run(p: &Program, native: bool) {
         launches.push(start.elapsed());
         assert!(bytes.len() > 2);
     }
-    println!("{label} launch  {}", Stats(launches).line());
+    println!("{label} launch  {}", Stats(launches.clone()).line());
+    // Far above what a desktop takes (docs/06 has the numbers), so a slow
+    // CI machine passes and a change that makes it many times slower fails.
+    under(&label, "launch", Stats(launches).at(0.5), 60_000.0);
 
     // Fling: bind every row in turn into recycled cells.
     let mut a = app(p, native);
@@ -109,6 +116,7 @@ fn run(p: &Program, native: bool) {
         Stats(binds.clone()).line(),
         bytes_total / binds.len()
     );
+    under(&label, "bind", Stats(binds).at(0.5), 100.0);
     println!("{label} copy    {}", Stats(copies).line());
 
     // Updates.
@@ -124,6 +132,8 @@ fn run(p: &Program, native: bool) {
         assert!(a.rt.crash.is_none(), "{:?}", a.rt.crash);
         std::hint::black_box(bytes);
     }
+    // The phone's budget (docs/06 §2), which a desktop has no excuse to miss.
+    under(&label, "update", Stats(updates.clone()).at(0.95), 2_000.0);
     println!(
         "{label} update  {}  ({})",
         Stats(updates).line(),

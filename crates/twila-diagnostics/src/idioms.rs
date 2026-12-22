@@ -387,12 +387,32 @@ pub enum On {
     Text,
     Number,
     Map,
+    /// What `launch` gives in a test.
+    App,
 }
 
 /// A method or field from another language: `items.length`, `s.toInt()`.
 pub fn member(on: On, name: &str) -> Option<Idiom> {
     use On::*;
     Some(match (on, name) {
+        (App, "type" | "typeText" | "fill" | "enterText" | "input" | "setText" | "write") => say(
+            "enter",
+            "`shop.enter(\"Bread\", into: \"New item\")` types into the field with that placeholder",
+        ),
+        (App, "click" | "press" | "tapButton" | "tapOn") => {
+            to("tap", "`shop.tap(\"Buy\")` taps what shows that text")
+        }
+        (App, "shows" | "contains" | "hasText" | "has" | "exists" | "find" | "text") => to(
+            "sees",
+            "`expect(shop.sees(\"Paid\"))` checks that the screen shows it",
+        ),
+        (App, "back" | "pop" | "pressBack") => {
+            to("goBack", "`shop.goBack()` goes back as the person would")
+        }
+        (App, "waitUntil" | "waitForText" | "expectText") => say(
+            "waitFor",
+            "`shop.waitFor(text: \"Paid\")` waits until the screen shows it",
+        ),
         (List | Text | Map, "length" | "size" | "len" | "Count") => {
             to("count", "`.count` is how many there are")
         }

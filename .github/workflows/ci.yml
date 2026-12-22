@@ -41,3 +41,43 @@ jobs:
         run: cargo run --locked -q -p twila-cli -- check examples/
       - name: Examples are formatted
         run: cargo run --locked -q -p twila-cli -- fmt --check examples/
+
+  budgets:
+    name: Performance budgets (docs/06)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked -p twila-cli
+      - name: Checking 10,000 lines, and errors as you type
+        run: scripts/budgets.py
+      - name: Launch, list rows and state updates, on both backends
+        run: cargo test --release --locked -p twila-native-tests -- --ignored --nocapture perf
+
+  # A minute each, from the samples and past finds: enough to catch a crash a
+  # change just added. nightly.yml goes on for an hour.
+  fuzz:
+    name: Fuzz ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    env:
+      RUSTFLAGS: ""
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [lexer, parser, check, fmt, ui_proto]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-fuzz
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: fuzz
+      - run: scripts/fuzz.sh ${{ matrix.target }} 60
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: fuzz-${{ matrix.target }}
+          path: fuzz/artifacts

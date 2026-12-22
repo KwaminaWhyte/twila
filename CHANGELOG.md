@@ -24,12 +24,14 @@ These gave a wrong answer without saying so (ADR-064).
 - **A `Float` too big for an `Int` traps** in `round()`, `floor()` and `ceil()`. It gave the largest `Int`.
 - **A whole number too long for an `Int` is an error** (E0135).
 - **`Date.parse("2026-12-04")`, and a day with no time in JSON, is that day where the phone is.** It was midnight UTC, which is the day before in the Americas. A day that doesn't exist, like 30 February, fails to parse.
+- **`sees`, `tap` and `spoken` in tests pass over a view at `opacity: 0`**, as a person does.
 - **`Float.parse` turns down "nan" and "infinity".**
 - **`5.clamp(1..<5)` is 4.**
 - **A function can call itself 450 deep**, the same in `twila dev` and a release build.
 
 ### Fixed
 
+- **A release app is 150 KB smaller** on each phone: the layout code was in it twice.
 - **Runaway recursion shows the crash screen on phones.** It could close the app with no report.
 - **Two sets, or two maps, with the same things in them are equal** whatever order they went in. `[1, 1]` given as a `Set` holds one item.
 - **`json.encode` keeps every digit of a `Float`.** It kept six after the point. "Not a number" is `null`, and an entity that holds itself says so; it hung the app.

@@ -822,25 +822,14 @@ impl Layout {
     pub fn compute(&mut self, m: &mut dyn Measure) {
         self.fill_components();
         let (w, h) = self.size;
-        let cache = &mut self.cache;
-        let measured = &mut self.measured;
-        let scale = self.text_scale;
-        let _ = self.taffy.compute_layout_with_measure(
-            self.viewport,
+        let root = self.viewport;
+        self.measure_tree(
+            root,
             Size {
                 width: AvailableSpace::Definite(w),
                 height: AvailableSpace::Definite(h),
             },
-            |inputs, _, ctx, style| {
-                taffy::compute_leaf_layout(
-                    inputs,
-                    style,
-                    |_, _| 0.0,
-                    |known, avail| {
-                        measure_leaf(ctx.as_deref(), known, avail, scale, cache, measured, m)
-                    },
-                )
-            },
+            m,
         );
         let sheets: Vec<NodeId> = self
             .detached
@@ -870,16 +859,30 @@ impl Layout {
         if self.taffy.dirty(t) == Ok(false) {
             return;
         }
-        let cache = &mut self.cache;
-        let measured = &mut self.measured;
-        let scale = self.text_scale;
-        let _ = self.taffy.compute_layout_with_measure(
+        self.measure_tree(
             t,
             Size {
                 width: AvailableSpace::Definite(width),
                 height: AvailableSpace::MaxContent,
             },
-            |inputs, _, ctx, style| {
+            m,
+        );
+    }
+
+    /// The one call into taffy: each call with a closure of its own compiles
+    /// all of taffy again, 130 KB of a phone app.
+    fn measure_tree(
+        &mut self,
+        root: taffy::NodeId,
+        room: Size<AvailableSpace>,
+        m: &mut dyn Measure,
+    ) {
+        let cache = &mut self.cache;
+        let measured = &mut self.measured;
+        let scale = self.text_scale;
+        let _ = self
+            .taffy
+            .compute_layout_with_measure(root, room, |inputs, _, ctx, style| {
                 taffy::compute_leaf_layout(
                     inputs,
                     style,
@@ -888,8 +891,7 @@ impl Layout {
                         measure_leaf(ctx.as_deref(), known, avail, scale, cache, measured, m)
                     },
                 )
-            },
-        );
+            });
     }
 
     /// `Frame` ops (relative to the parent) for every node that moved or

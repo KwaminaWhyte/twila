@@ -38,3 +38,21 @@ test "none after catch" {
   expect(bad == none)
   expect(good == 4)
 }
+
+screen Answer {
+  state open = false
+
+  view {
+    Column {
+      Button("Show") { open = !open }
+      Text("Within 3 days", opacity: if open { 1 } else { 0 })
+    }
+  }
+}
+
+test "nobody sees what's clear through" {
+  let faq = launch(Answer())
+  expect(!faq.sees("Within 3 days"))
+  faq.tap("Show")
+  expect(faq.sees("Within 3 days"))
+}

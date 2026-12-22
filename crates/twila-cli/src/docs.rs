@@ -36,13 +36,12 @@ const SHORTENED: &[&str] = &["### Built-in views", "### Languages"];
 const HEADER: &str = "\
 # Twila reference for AI agents
 
-> Twila is one language for native iOS and Android apps: `.twl` files compile to native views
-> (UIKit, Android Views), with a browser preview and a headless host for tests and agents.
+> Twila is one language for native iOS and Android apps, with a browser preview and a headless host for tests and agents.
 
 ## How to work
 
 - After every edit run `twila check --json` (or the MCP `check` tool) and fix every error.
-  Each diagnostic has a code, a place and often a fix; `twila fix` applies the safe ones; `twila explain <code>` says more.
+  `twila fix` applies the safe fixes; `twila explain <code>` says more.
 - Run the app with `twila run --headless app.twl` and use it with `twila drive` (`tree`, `tap`, `type`, `wait`).
 - Write tests as `test \"...\" { }` blocks next to the screen they test; run them with `twila test`. `twila fmt` formats.
 - Only use syntax shown here: if something isn't here, it doesn't exist yet.
@@ -61,11 +60,12 @@ const HEADER: &str = "\
   needs a `use` for the screens it launches (E0102).
 - Controls that change state take a binding with `$`: `TextField(\"Name\", text: $name)`, `Toggle(\"On\", on: $on)` (E0401).
 - `let` can't change; `var` can. State that views show is `state` on a screen, a component or the app.
-- A call that can fail needs `try` or `catch` (E0302); one that takes time needs `await` inside an `async` function (E0301, E0304).
+- A call that can fail needs `try` or `catch` (E0302); one that takes time needs `await`,
+  in an `async` function or a button's block: `Button(\"Send\") { await send() }` (E0301, E0304).
 - `match` must handle every case (E0209). There are no tuples (E0128): declare a `type`.
 - Views can't change state while they draw (E0411): change it in `on tap`, a button's block or a function.
 - Screens read the app's state as `app.name`. Another file's declarations need `pub` and `use \"./file\" { Name }` (E0603).
-  Standard modules need a `use` in each file: `use http`, `use time`, `use device` (E0102). Built-in types (`Float`, `Color`) need none (E0601).
+  Standard modules need a `use` in each file: `use http`, `use time`, `use device` (E0102). Built-ins (`Float`, `Color`, `Phone`, `Link`) need none (E0601).
 - An app and its screens can't share a name: `app QuizApp { start Quiz() }` (E0104).
 - Changing a type? Change or delete every file that uses it, the starter's samples too (E0603).
 - `go Rates()` opens any screen; the screen says how it comes up: `Screen(title: \"Rates\", presentation: .sheet)`.

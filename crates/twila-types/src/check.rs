@@ -2593,6 +2593,9 @@ impl<'p> Checker<'p> {
             Ty::Named(d, _) if *d == self.std.string => Some(On::Text),
             Ty::Named(d, _) if *d == self.std.int || *d == self.std.float => Some(On::Number),
             Ty::Named(d, _) if *d == self.std.map => Some(On::Map),
+            Ty::Named(d, _) if d.file == self.std.file && self.def_name(*d) == "TestApp" => {
+                Some(On::App)
+            }
             _ => None,
         };
         if let Some(i) = on.and_then(|on| idioms::member(on, &name.text)) {

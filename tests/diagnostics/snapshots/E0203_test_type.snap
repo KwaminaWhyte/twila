@@ -1,0 +1,12 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0203]: a `TestApp` has no `type`
+
+    ┌─ E0203_test_type.twl:11:8
+    │
+ 11 │   page.type("Name", "Ama")
+    │        ^^^^ not a field or method of it
+    │
+    = `shop.enter("Bread", into: "New item")` types into the field with that placeholder
+    = more: twila explain E0203

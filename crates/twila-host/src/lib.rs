@@ -66,7 +66,8 @@ pub struct App {
     /// Dev builds: the language a test's `launch(..., locale:)` asked for.
     #[cfg(feature = "dev")]
     relaunch_locale: Option<String>,
-    /// `launch(..., offline: true)`: the app starts with no connection.
+    /// Dev builds: `launch(..., offline: true)` starts with no connection.
+    #[cfg(feature = "dev")]
     relaunch_offline: bool,
     /// Dev builds: the list and row count a `scrollToEnd` scrolled to, so
     /// the host's second run of it loads more instead of scrolling again.
@@ -136,6 +137,7 @@ impl App {
             scrolled_to_end: None,
             #[cfg(feature = "dev")]
             relaunch_locale: None,
+            #[cfg(feature = "dev")]
             relaunch_offline: false,
             phone_locale: "en".into(),
         }

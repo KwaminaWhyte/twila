@@ -1430,8 +1430,8 @@ impl Screen<'_> {
         }
     }
 
-    /// Inside a `Sheet` that isn't showing, a tab that isn't, or a screen
-    /// under the top of the navigation stack.
+    /// Inside a `Sheet` that isn't showing, a tab that isn't, a screen
+    /// under the top of the navigation stack, or a view at `opacity: 0`.
     pub fn hidden(&self, id: NodeId) -> bool {
         let mut at = Some(id);
         while let Some(a) = at {
@@ -1444,6 +1444,11 @@ impl Screen<'_> {
             // A `menu:` shows only when pressed and held; a view drawn to
             // share as a picture (`Share.image`) never shows.
             if n.kind == "ContextMenu" || n.kind == "Snapshot" {
+                return true;
+            }
+            // Nobody sees or taps what's clear through, and screen readers
+            // pass over it.
+            if matches!(n.props.get("opacity"), Some(Prop::Num(o)) if *o < 0.01) {
                 return true;
             }
             if self.tree.under_top(a) {

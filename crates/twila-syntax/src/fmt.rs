@@ -262,7 +262,9 @@ fn spacing<'a>(prev: &Piece, cur: &Piece, written: &'a str) -> &'a str {
         let call = matches!(
             p,
             IDENT | R_PAREN | R_BRACK | FAIL_KW | FN_KW | SELF_KW | IT_KW
-        ) || p == GT && is_generic(prev);
+        ) || p == GT && is_generic(prev)
+            // `page.type(...)`: a keyword after a dot is a name.
+            || p.is_keyword() && matches!(prev.parent, FIELD_EXPR | NAME_REF);
         return if call { NONE } else { ONE };
     }
     if c == L_BRACK && matches!(p, IDENT | R_PAREN | R_BRACK | SELF_KW | IT_KW) {
