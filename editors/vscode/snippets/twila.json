@@ -1,0 +1,42 @@
+{
+  "App": {
+    "prefix": "app",
+    "body": ["app ${1:MyApp} {", "  start ${2:Home}()", "}", "", "screen ${2:Home} {", "  view {", "    Screen(title: \"${3:Home}\") {", "      $0", "    }", "  }", "}"],
+    "description": "An app and its first screen"
+  },
+  "Screen": {
+    "prefix": "screen",
+    "body": ["screen ${1:Name} {", "  view {", "    Screen(title: \"${2:Title}\") {", "      $0", "    }", "  }", "}"],
+    "description": "A screen"
+  },
+  "Component": {
+    "prefix": "component",
+    "body": ["component ${1:Name}(${2:label: String}) {", "  view {", "    ${0:Text(label)}", "  }", "}"],
+    "description": "A piece of view with a name"
+  },
+  "State": {
+    "prefix": "state",
+    "body": ["state ${1:count} = ${0:0}"],
+    "description": "A value the view shows and follows"
+  },
+  "Function": {
+    "prefix": "fn",
+    "body": ["fn ${1:name}(${2:n: Int}) -> ${3:Int} {", "  $0", "}"],
+    "description": "A function"
+  },
+  "Type": {
+    "prefix": "type",
+    "body": ["type ${1:Name} {", "  id: Id = Id.new()", "  ${2:title}: String$0", "}"],
+    "description": "A type with fields"
+  },
+  "Match": {
+    "prefix": "match",
+    "body": ["match ${1:value} {", "  .${2:case} => $0", "}"],
+    "description": "One answer for each case"
+  },
+  "Test": {
+    "prefix": "test",
+    "body": ["test \"${1:what it shows}\" {", "  let app = launch(${2:MyApp}())", "  app.tap(\"${3:Button}\")", "  app.waitFor(text: \"${0:Done}\")", "}"],
+    "description": "A test that uses the app like a person"
+  }
+}

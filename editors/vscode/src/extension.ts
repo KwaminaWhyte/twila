@@ -1,9 +1,8 @@
 // The Twila extension: starts `twila lsp` for errors, quick fixes,
 // completion, hover, go to definition, rename and formatting, and adds
 // Run, Test and Check buttons that run the `twila` command in a terminal.
+// tests.ts is the Testing view, debug.ts the debugger.
 
-import * as fs from "fs";
-import * as os from "os";
 import * as path from "path";
 import * as vscode from "vscode";
 import {
@@ -12,67 +11,11 @@ import {
   ServerOptions,
   TransportKind,
 } from "vscode-languageclient/node";
+import { debugging } from "./debug";
+import { testing } from "./tests";
+import { appFolder, entryFile, findTwila, twila } from "./twila";
 
 let client: LanguageClient | undefined;
-
-// The `twila` command. VS Code opened from the Dock or Finder doesn't see
-// the shell's PATH, so after the "twila.path" setting this also looks where
-// twila is usually installed, and in the open folder's own build of Twila.
-function twila(): string {
-  return findTwila() ?? setting();
-}
-
-function setting(): string {
-  return vscode.workspace.getConfiguration("twila").get<string>("path") || "twila";
-}
-
-function runnable(file: string): boolean {
-  try {
-    fs.accessSync(file, fs.constants.X_OK);
-    return fs.statSync(file).isFile();
-  } catch {
-    return false;
-  }
-}
-
-function findTwila(): string | undefined {
-  const exe = process.platform === "win32" ? "twila.exe" : "twila";
-  const set = setting();
-  if (set.includes("/") || set.includes("\\")) {
-    return runnable(set) ? set : undefined;
-  }
-  const home = os.homedir();
-  const dirs = [
-    ...(process.env.PATH ?? "").split(path.delimiter),
-    path.join(home, ".cargo", "bin"),
-    path.join(home, ".twila", "bin"),
-    "/opt/homebrew/bin",
-    "/usr/local/bin",
-  ];
-  for (const d of dirs) {
-    if (d && runnable(path.join(d, set === "twila" ? exe : set))) {
-      return path.join(d, set === "twila" ? exe : set);
-    }
-  }
-  // A checkout of Twila itself: its release build, then its debug build.
-  for (const folder of vscode.workspace.workspaceFolders ?? []) {
-    let dir = folder.uri.fsPath;
-    for (;;) {
-      for (const build of ["release", "debug"]) {
-        const f = path.join(dir, "target", build, exe);
-        if (runnable(f)) {
-          return f;
-        }
-      }
-      const up = path.dirname(dir);
-      if (up === dir) {
-        break;
-      }
-      dir = up;
-    }
-  }
-  return undefined;
-}
 
 async function notFound(): Promise<void> {
   const pick = await vscode.window.showErrorMessage(
@@ -125,24 +68,6 @@ async function activeFile(): Promise<vscode.Uri | undefined> {
   return editor.document.uri;
 }
 
-// The folder of the app a file belongs to: the nearest with a twila.toml,
-// else the file's own folder.
-async function appFolder(file: vscode.Uri): Promise<string> {
-  let dir = path.dirname(file.fsPath);
-  for (;;) {
-    try {
-      await vscode.workspace.fs.stat(vscode.Uri.file(path.join(dir, "twila.toml")));
-      return dir;
-    } catch {
-      const up = path.dirname(dir);
-      if (up === dir) {
-        return path.dirname(file.fsPath);
-      }
-      dir = up;
-    }
-  }
-}
-
 function quote(s: string): string {
   return /^[A-Za-z0-9_./:-]+$/.test(s) ? s : `'${s.replace(/'/g, "'\\''")}'`;
 }
@@ -155,26 +80,14 @@ function terminal(name: string, cwd: string): vscode.Terminal {
   return vscode.window.createTerminal({ name, cwd });
 }
 
-// `twila dev --web app.twl`: the app with edits showing on save. The entry
-// is the app's `.twl` file beside its twila.toml if there's one, else the
-// open file.
+// `twila dev --web app.twl`: the app with edits showing on save.
 async function run(): Promise<void> {
   const file = await activeFile();
   if (!file) {
     return;
   }
   const dir = await appFolder(file);
-  let entry = file.fsPath;
-  const entries = await vscode.workspace.findFiles(
-    new vscode.RelativePattern(dir, "*.twl")
-  );
-  for (const e of entries) {
-    const text = (await vscode.workspace.fs.readFile(e)).toString();
-    if (/^\s*app\s+[A-Za-z_]/m.test(text)) {
-      entry = e.fsPath;
-      break;
-    }
-  }
+  const entry = await entryFile(file);
   const target = vscode.workspace.getConfiguration("twila").get<string>("run.target") || "web";
   const t = terminal("Twila: Run", dir);
   t.show();
@@ -212,6 +125,8 @@ async function restart(context: vscode.ExtensionContext): Promise<void> {
 
 export function activate(context: vscode.ExtensionContext): void {
   client = startClient(context);
+  testing(context);
+  debugging(context);
   context.subscriptions.push(
     vscode.commands.registerCommand("twila.run", run),
     vscode.commands.registerCommand("twila.test", test),

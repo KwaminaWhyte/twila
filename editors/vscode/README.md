@@ -1,8 +1,8 @@
 # Twila for VS Code
 
 Errors as you type, quick fixes, completion, hover, go to definition,
-rename and formatting for Twila (`.twl` files), from the `twila lsp`
-language server, plus buttons to run, test and check an app.
+rename and formatting for Twila (`.twl` files), a debugger, the Testing
+view, and buttons to run, test and check an app.
 
 ## What you get
 
@@ -19,9 +19,15 @@ language server, plus buttons to run, test and check an app.
   imports and packages.
 - **Rename** a name in every file of the app.
 - **Format** with `twila fmt` (on save by default) and an outline of each file.
+- **Debugger**: breakpoints, stepping, the call stack, a screen's `state`,
+  watches and log lines, in tests and the browser preview. F5 needs no
+  launch.json. It pauses on a crash or a failed `expect` too.
+- **Testing view**: every `test`, with buttons to run or debug one, and
+  failures shown at their line.
+- **Snippets**: `app`, `screen`, `component`, `test` and more.
 - **Run, Test, Check**: the play button runs the app with `twila dev`
-  (the web preview by default; set `twila.run.target` to `ios` or
-  `android`), the beaker runs `twila test`, the check mark `twila check`.
+  (the web preview by default; set `twila.run.target` to `ios`,
+  `android` or `mac`), the beaker runs `twila test`, the check mark `twila check`.
   They're in the editor's title bar and the command palette ("Twila: Run").
 
 ## Setup
@@ -46,7 +52,7 @@ set the path.
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `twila.path` | `twila` | The `twila` command |
-| `twila.run.target` | `web` | Where Twila: Run shows the app: `web`, `ios` or `android` |
+| `twila.run.target` | `web` | Where Twila: Run shows the app: `web`, `ios`, `android` or `mac` |
 | `twila.formatOnSave` | `true` | Format `.twl` files on save |
 
 ## Building the extension
@@ -54,9 +60,10 @@ set the path.
 ```
 npm install
 npm run compile
-npm test                      # loads the grammar and tokenizes examples/*.twl
+npm test                      # the grammar on examples/, and reading test results
+npm run test:editor           # the extension in a separate VS Code (TWILA=path)
 npx @vscode/vsce package --skip-license
-code --install-extension twila-0.1.0.vsix
+code --install-extension twila-0.2.0.vsix
 ```
 
 To try it without installing, open this folder in VS Code and press F5.

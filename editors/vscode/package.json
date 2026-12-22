@@ -1,8 +1,8 @@
 {
   "name": "twila",
   "displayName": "Twila",
-  "description": "Twila: errors as you type, quick fixes, completion, hover, go to definition, rename, formatting, and buttons to run, test and check.",
-  "version": "0.1.0",
+  "description": "Twila: errors as you type, quick fixes, completion, hover, rename, formatting, a debugger, the Testing view, and buttons to run, test and check.",
+  "version": "0.2.0",
   "publisher": "twila",
   "license": "MIT OR Apache-2.0",
   "repository": {
@@ -14,12 +14,17 @@
   },
   "categories": [
     "Programming Languages",
+    "Debuggers",
+    "Testing",
+    "Snippets",
     "Formatters",
     "Linters"
   ],
   "main": "./out/extension.js",
   "activationEvents": [
-    "workspaceContains:**/*.twl"
+    "workspaceContains:**/*.twl",
+    "onDebugResolve:twila",
+    "onDebugDynamicConfigurations:twila"
   ],
   "contributes": {
     "languages": [
@@ -50,6 +55,12 @@
         "icon": "$(play)"
       },
       {
+        "command": "twila.debug",
+        "title": "Debug",
+        "category": "Twila",
+        "icon": "$(debug-alt)"
+      },
+      {
         "command": "twila.test",
         "title": "Test",
         "category": "Twila",
@@ -75,9 +86,14 @@
           "group": "navigation@1"
         },
         {
-          "command": "twila.test",
+          "command": "twila.debug",
           "when": "resourceLangId == twila",
           "group": "navigation@2"
+        },
+        {
+          "command": "twila.test",
+          "when": "resourceLangId == twila",
+          "group": "navigation@3"
         }
       ],
       "editor/title": [
@@ -95,6 +111,10 @@
         {
           "command": "twila.test",
           "when": "editorLangId == twila"
+        },
+        {
+          "command": "twila.debug",
+          "when": "editorLangId == twila"
         }
       ]
     },
@@ -111,10 +131,11 @@
           "enum": [
             "web",
             "ios",
-            "android"
+            "android",
+            "mac"
           ],
           "default": "web",
-          "description": "Where Twila: Run shows the app (`twila dev --web`, `--ios` or `--android`)."
+          "description": "Where Twila: Run shows the app (`twila dev --web`, `--ios`, `--android` or `--mac`)."
         },
         "twila.formatOnSave": {
           "type": "boolean",
@@ -128,13 +149,109 @@
         "editor.tabSize": 2,
         "editor.insertSpaces": true
       }
-    }
+    },
+    "snippets": [
+      {
+        "language": "twila",
+        "path": "./snippets/twila.json"
+      }
+    ],
+    "breakpoints": [
+      {
+        "language": "twila"
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "twila",
+        "label": "Twila",
+        "languages": [
+          "twila"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "required": [
+              "program"
+            ],
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "The .twl file: the app, or a file of tests.",
+                "default": "${file}"
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "test",
+                  "web"
+                ],
+                "enumDescriptions": [
+                  "Run tests, paused at breakpoints",
+                  "The app in the browser preview, paused at breakpoints"
+                ],
+                "default": "test",
+                "description": "What to run."
+              },
+              "filter": {
+                "type": "string",
+                "description": "With mode \"test\": only tests whose name contains this."
+              },
+              "cwd": {
+                "type": "string",
+                "description": "The project folder. Default: the nearest with a twila.toml."
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "twila",
+            "request": "launch",
+            "name": "Debug the tests in this file",
+            "program": "${file}",
+            "mode": "test"
+          },
+          {
+            "type": "twila",
+            "request": "launch",
+            "name": "Debug the app in the browser",
+            "program": "${file}",
+            "mode": "web"
+          }
+        ],
+        "configurationSnippets": [
+          {
+            "label": "Twila: tests in this file",
+            "description": "Run a file's tests and pause at breakpoints",
+            "body": {
+              "type": "twila",
+              "request": "launch",
+              "name": "Debug the tests in this file",
+              "program": "^\"\\${file}\"",
+              "mode": "test"
+            }
+          },
+          {
+            "label": "Twila: app in the browser",
+            "description": "The browser preview, pausing at breakpoints",
+            "body": {
+              "type": "twila",
+              "request": "launch",
+              "name": "Debug the app in the browser",
+              "program": "^\"\\${file}\"",
+              "mode": "web"
+            }
+          }
+        ]
+      }
+    ]
   },
   "scripts": {
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "test": "node test/grammar.js",
-    "package": "vsce package --skip-license"
+    "test": "node test/grammar.js && node test/results.js",
+    "package": "vsce package --skip-license",
+    "test:editor": "node test/editor.js"
   },
   "dependencies": {
     "vscode-languageclient": "^9.0.1"
