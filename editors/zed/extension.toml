@@ -10,7 +10,7 @@ repository = "https://github.com/KwaminaWhyte/twila"
 # be pushed: set it again after changing the grammar (README).
 [grammars.twila]
 repository = "https://github.com/KwaminaWhyte/twila"
-rev = "0000000000000000000000000000000000000000"
+rev = "be82584d2f2c071f9c4b0a5e54ca37d024f1caa8"
 path = "editors/tree-sitter-twila"
 
 [language_servers.twila]

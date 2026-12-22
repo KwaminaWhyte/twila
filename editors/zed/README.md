@@ -78,9 +78,8 @@ editors/tree-sitter-twila/test.sh
 
 ## Publishing
 
-1. Push the grammar, then set `rev` under `[grammars.twila]` in
-   `extension.toml` to that commit. It's all zeros until then, and Zed can't
-   install this folder directly while it is.
+1. After changing the grammar, push it, then set `rev` under
+   `[grammars.twila]` in `extension.toml` to that commit.
 2. The repository has to be public.
 3. Open a pull request on `zed-industries/extensions` that adds this
    repository as a submodule, with `path = "editors/zed"` and the same
