@@ -1154,7 +1154,11 @@ fn member(p: &mut Parser) {
                 span,
             )
             .with_label("found this instead");
-            if starts_expr(p.current()) {
+            if p.at(TEST_KW) {
+                d = Diagnostic::error("E0126", "a `test` goes outside, not in here", span)
+                    .with_label("this is still inside the `{ }`")
+                    .with_note("put tests at the bottom of the file, after the last `}`");
+            } else if starts_expr(p.current()) {
                 d = d.with_note(
                     "code that runs goes inside `on appear { }`, a `fn`, or a button's `{ }`",
                 );

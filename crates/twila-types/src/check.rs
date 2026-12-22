@@ -143,6 +143,8 @@ pub(crate) struct Checker<'p> {
     unchangeable: HashSet<(FileId, u32)>,
     /// The error type of the last call a `catch` applied to.
     caught: Option<Ty>,
+    /// The last line of the `catch` block being checked.
+    catch_end: Option<ExprId>,
     /// The keys of twila.toml's `[env]` tables and their types (`env.x`);
     /// `None` when there's no twila.toml beside the entry file.
     pub env: Option<std::collections::BTreeMap<String, crate::env::EnvKind>>,
@@ -211,6 +213,7 @@ impl<'p> Checker<'p> {
             pending: Pending::default(),
             unchangeable: HashSet::new(),
             caught: None,
+            catch_end: None,
             env: None,
             auth: Vec::new(),
             quiet: 0,
@@ -1828,7 +1831,13 @@ impl<'p> Checker<'p> {
                 {
                     want = x;
                 }
+                let last = match m.expr(*handler) {
+                    Expr::Block(stmts) => stmts.last().copied(),
+                    _ => None,
+                };
+                let outer = std::mem::replace(&mut self.catch_end, last);
                 self.check(*handler, &want);
+                self.catch_end = outer;
                 want
             }
             Expr::Closure { params, body, .. } => self.closure(e, params, *body, exp),
@@ -2917,11 +2926,55 @@ impl<'p> Checker<'p> {
         } else {
             (self.describe(exp), self.describe(found))
         };
+        // Two types of one name, from different files.
+        let twins = match (exp, found) {
+            (Ty::Named(a, _), Ty::Named(b, _))
+                if a != b && self.def_name(*a) == self.def_name(*b) =>
+            {
+                Some((*a, *b))
+            }
+            _ => None,
+        };
         let message = match why {
             Some(w) => format!("{w} {want}, but this is {got}"),
             None => format!("this should be {want}, but it's {got}"),
         };
         let mut d = Diagnostic::error("E0201", message, span).with_label(format!("this is {got}"));
+        // `await save() catch e { toast(e.message) }`.
+        if self.catch_end == Some(e) && *found == Ty::Unit {
+            d = d.with_note(
+                "a `catch` block ends with a value to use instead, or leaves with `return`",
+            );
+            if self.ctx.body.ret == Ty::Unit {
+                let text = &self.p.files[self.ctx.file.index()].text;
+                let line = text[..span.start as usize].rfind('\n').map_or(0, |i| i + 1);
+                let before = &text[line..span.start as usize];
+                if before.trim().is_empty() {
+                    d = d.with_fix(
+                        Fix::insert("then `return`", span.end, format!("\n{before}return"))
+                            .medium(),
+                    );
+                }
+            }
+        }
+        if let Some((a, b)) = twins {
+            let place = |d: Def| {
+                if d.file == self.std.file {
+                    "Twila's own".to_string()
+                } else {
+                    format!(
+                        "the one in `{}`",
+                        self.p.files[d.file.index()].path.display()
+                    )
+                }
+            };
+            d = d.with_note(format!(
+                "two types are called `{}`: this needs {}, and the value is {}. Rename yours, or `use` the same one in both places",
+                self.def_name(a),
+                place(a),
+                place(b),
+            ));
+        }
         // `fn show(n: Named)`: an interface isn't what a value is, it's what
         // a type parameter must have.
         if let Ty::Named(i, _) = exp

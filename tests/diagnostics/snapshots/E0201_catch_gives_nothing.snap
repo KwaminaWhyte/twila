@@ -1,0 +1,17 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0201]: this should be a `Response`, but it's nothing
+
+    ┌─ E0201_catch_gives_nothing.twl:10:7
+    │
+ 10 │       toast(e.message)
+    │       ^^^^^^^^^^^^^^^^ this is nothing
+    │
+help: then `return`
+    │
+ 10 │       toast(e.message)
+ 11 │       return
+    │
+    = a `catch` block ends with a value to use instead, or leaves with `return`
+    = more: twila explain E0201

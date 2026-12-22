@@ -1,0 +1,16 @@
+type Product {
+  name: String
+}
+
+fn size(p: Product) -> Int {
+  p.name.count
+}
+
+fn all(shop: List<Product>) -> Int {
+  shop.sum { size(it) }
+}
+
+fn sale() async -> Int {
+  let found = await Store.products(["gold"])
+  size(found[0])
+}

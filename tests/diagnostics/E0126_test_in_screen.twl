@@ -1,0 +1,10 @@
+screen Home {
+  view {
+    Text("Hello")
+  }
+
+  test "it says hello" {
+    let home = launch(Home())
+    home.waitFor(text: "Hello")
+  }
+}

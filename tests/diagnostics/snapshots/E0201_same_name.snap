@@ -1,0 +1,12 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0201]: `size` needs a `Product`, but this is a `Product`
+
+    ┌─ E0201_same_name.twl:15:8
+    │
+ 15 │   size(found[0])
+    │        ^^^^^^^^ this is a `Product`
+    │
+    = two types are called `Product`: this needs the one in `E0201_same_name.twl`, and the value is Twila's own. Rename yours, or `use` the same one in both places
+    = more: twila explain E0201

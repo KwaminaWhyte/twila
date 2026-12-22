@@ -43,7 +43,7 @@ const HEADER: &str = "\
 - After every edit run `twila check --json` (or the MCP `check` tool) and fix every error.
   `twila fix` applies the safe fixes; `twila explain <code>` says more.
 - Run the app with `twila run --headless app.twl` and use it with `twila drive` (`tree`, `tap`, `type`, `wait`).
-- Write tests as `test \"...\" { }` blocks next to the screen they test; run them with `twila test`. `twila fmt` formats.
+- Write tests as `test \"...\" { }` blocks at the end of the file, outside the screen; run with `twila test`. `twila fmt` formats.
 - Only use syntax shown here: if something isn't here, it doesn't exist yet.
 
 ## Common mistakes

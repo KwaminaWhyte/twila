@@ -2038,6 +2038,15 @@ impl Runtime {
         self.advance(seconds);
     }
 
+    /// Finish what's due by now, as the next tick would: a driven tap's
+    /// `await` that a test's stand-in answered at once. The clock stays with
+    /// the ticks, which count this time themselves.
+    pub fn finish_due(&mut self) {
+        let (now, late) = (self.now, std::mem::take(&mut self.late));
+        self.advance(late);
+        (self.now, self.late) = (now, late);
+    }
+
     /// A host call other than a tick begins (a tap, an answer from the
     /// phone), perhaps long after the last tick.
     pub fn call_began(&mut self) {

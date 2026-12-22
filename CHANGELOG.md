@@ -35,6 +35,8 @@ These gave a wrong answer without saying so (ADR-064).
 - **What a `for` draws goes with its item.** A component in a loop kept its `state` by place, so adding, removing or sorting items gave it to another one. Items with an `id` are told apart by it, as in a `List`, and a map's by its keys.
 - **A `for` over thousands of items in a view no longer closes the app.**
 - **A release app is 150 KB smaller** on each phone: the layout code was in it twice.
+- **A test on a phone waits for what its tap started.** `tap` could answer before an `await` in the button's block was done, so the next step sometimes saw the app too early.
+- Clearer errors for a `test` inside a screen, a `catch` block that gives nothing, and two types of one name.
 - **Runaway recursion shows the crash screen on phones.** It could close the app with no report.
 - **Two sets, or two maps, with the same things in them are equal** whatever order they went in. `[1, 1]` given as a `Set` holds one item.
 - **`json.encode` keeps every digit of a `Float`.** It kept six after the point. "Not a number" is `null`, and an entity that holds itself says so; it hung the app.

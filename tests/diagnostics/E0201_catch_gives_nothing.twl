@@ -1,0 +1,13 @@
+use http
+
+screen Reports {
+  view {
+    Button("Send") { await send() }
+  }
+
+  fn send() async {
+    await http.post("https://api.example.com/reports", json: ["a": "b"]) catch e {
+      toast(e.message)
+    }
+  }
+}

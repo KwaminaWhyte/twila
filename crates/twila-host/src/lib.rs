@@ -292,7 +292,7 @@ impl App {
     /// phone's next frame, after the test's next step.
     pub fn drive(&mut self, args: &[String]) -> Drive {
         let reply = self.drive_one(args);
-        self.rt.advance(0.0);
+        self.rt.finish_due();
         reply
     }
 
@@ -912,6 +912,25 @@ app Rows {
     use super::*;
     use twila_runtime::testing::launch_target;
     use twila_ui_proto::{Op, Tree, decode};
+
+    /// What a tap's `await` got at once is done when the drive answers, not
+    /// on the phone's next frame, however long ago the last one was.
+    #[test]
+    fn a_driven_tap_finishes_what_is_due() {
+        let src = "screen Home {\n  view {\n    Button(\"Turn on\") { await allow() }\n  }\n\n  fn allow() async {\n    if !(await Permissions.ask(.notifications)) {\n      Permissions.openSettings()\n    }\n  }\n}\n\napp Demo {\n  start Home()\n}\n";
+        let mut app = App::new(crate::compile(src).unwrap(), 360.0, 640.0);
+        app.launch();
+        app.rt.stand_in = Some(Default::default());
+        app.rt.set_permission("notifications", "denied").unwrap();
+        app.flush(&mut twila_layout::Approx);
+        app.rt.host_tick(0.0);
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        app.rt.call_began();
+        let tap = ["tap".to_string(), "Turn on".to_string()];
+        assert!(matches!(app.drive(&tap), Drive::Done(_)));
+        app.rt.call_ended();
+        assert_eq!(app.rt.handed_off(), ["opened settings"]);
+    }
 
     #[test]
     fn drive_finds_and_taps_what_the_phone_shows() {

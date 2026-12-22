@@ -1,0 +1,12 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0126]: a `test` goes outside, not in here
+
+   ┌─ E0126_test_in_screen.twl:6:3
+   │
+ 6 │   test "it says hello" {
+   │   ^^^^ this is still inside the `{ }`
+   │
+   = put tests at the bottom of the file, after the last `}`
+   = more: twila explain E0126
