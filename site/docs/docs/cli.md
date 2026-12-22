@@ -57,6 +57,7 @@ Given a folder, `check` checks each app in it with the files it imports. Given o
 | `twila dev --web [app] [--port 7700]` | Browser preview with hot reload |
 | `twila dev --android [app]` | Phone or emulator with hot reload |
 | `twila dev --ios [app] [--simulator]` | iPhone over Wi-Fi, or the simulator, with hot reload |
+| `twila dev --mac [app]` | A window on this Mac, with hot reload (experimental: build its host first, `bash hosts/ios/devhost/build.sh --mac` in Twila's source) |
 | `twila run --headless [app] [--mocks m.json] [--env E]` | Runs without a screen and prints its first screen as a tree of views |
 | `twila drive <command>` | Uses a running app like a person: taps, typing, gestures (`drag`, `pinch`, `swipe`, `longPress`, `doubleTap`) and context menus (`menu`), with `offline`, `pass`, `receive`, `locale`, `permission`, `handedOff`, `tracked`, `flags`, `location`, `pick`, `scan`, `willSignIn`, `products`, `willBuy`, `completePurchase`, `willPickContact`, `willPay`, `willCheckout`, `willInstallESim`, `visit`, `push`, `backgroundRefresh`, `widget` and `liveActivities`, and `scrollToEnd` for a list's `more:`; see [Driving an app](/docs/drive#commands) |
 

@@ -11,6 +11,7 @@ Every release of Twila, newest first. During the alpha a release may change the 
 - **`Slider(color:)`** colors it.
 - **`"{value}"` shows what's in it**: `log("{item}")` writes `Item(title: "Bread", done: false)`, and an enum case its name. It wrote "a type".
 
+- **`twila dev --mac`** opens the app in a window on a Mac (ADR-067), experimental and only for development. `examples/desk.twl` is laid out for it.
 - **`screen`, `component` and `game` can be names** inside braces and parentheses (ADR-065): `let game = launch(Dodge())`.
 - **`catch { none }`** works where an optional goes: `let n: Int? = Int.parse(text) catch { none }`.
 - **Clearer errors** for a list with a missing comma, `use float`, `sheet Rates()`, `#E4572E` and `0xFF` in code, `n %= 3`, a type written `(Int) -> Bool`, `type Dog implements Named`, `1..9 =>` in a `match`, and `page.type(...)` in a test. Most come with a fix.
@@ -32,6 +33,8 @@ These gave a wrong answer without saying so (ADR-064).
 
 ### Fixed
 
+- **`device.window()` keeps the real size after a hot reload.** A tablet's or a turned phone's layout fell back to a small phone's until the window changed size.
+- **A `Picker` over an enum shows each case's name.** Every option said "an enum case".
 - **What a `for` draws goes with its item.** A component in a loop kept its `state` by place, so adding, removing or sorting items gave it to another one. Items with an `id` are told apart by it, as in a `List`, and a map's by its keys.
 - **A `for` over thousands of items in a view no longer closes the app.**
 - **A release app is 150 KB smaller** on each phone: the layout code was in it twice.

@@ -30,6 +30,12 @@ enum TwilaWidgets {
             WidgetCenter.shared.reloadAllTimelines()
             return .now(nil)
         }
+        #if targetEnvironment(macCatalyst)
+        // A Mac has no Live Activities before macOS 27.
+        TwilaBridge.register("liveactivity", "start") { _, _ in .now(false) }
+        TwilaBridge.register("liveactivity", "update") { _, _ in .now(nil) }
+        TwilaBridge.register("liveactivity", "end") { _, _ in .now(nil) }
+        #else
         TwilaBridge.register("liveactivity", "start") { args, _ in
             guard #available(iOS 16.2, *) else { return .now(false) }
             guard ActivityAuthorizationInfo().areActivitiesEnabled else { return .now(false) }
@@ -65,12 +71,15 @@ enum TwilaWidgets {
             Task { await a.end(last, dismissalPolicy: last == nil ? .immediate : .default) }
             return .now(nil)
         }
+        #endif
     }
 
+    #if !targetEnvironment(macCatalyst)
     @available(iOS 16.2, *)
     private static func activity(_ id: String) -> Activity<TwilaActivityAttributes>? {
         Activity<TwilaActivityAttributes>.activities.first { $0.attributes.id == id }
     }
+    #endif
 
     /// Save each web picture the drawing shows where the extension finds
     /// it, then `done`. One that can't be fetched draws as nothing.

@@ -174,7 +174,8 @@ const HOST_SILENT: Duration = Duration::from_secs(10);
 /// (`hosts/build_stamp.rs`, stamped by `build.rs`).
 pub fn host_stamp(platform: &str) -> &'static str {
     match platform {
-        "ios" => env!("TWILA_HOST_IOS"),
+        // The Mac's is the iOS host, built for it.
+        "ios" | "mac" => env!("TWILA_HOST_IOS"),
         _ => env!("TWILA_HOST_ANDROID"),
     }
 }
@@ -213,6 +214,10 @@ fn rebuild_hint(
 ) -> (&'static str, String) {
     let script = |p: &str| root.join(p).display().to_string();
     match (platform, iphone, prebuilt) {
+        ("mac", ..) => (
+            "for the Mac",
+            format!("bash {} --mac", script("hosts/ios/devhost/build.sh")),
+        ),
         ("ios", true, _) => (
             "on the iPhone",
             format!(
@@ -1100,6 +1105,9 @@ impl Session {
                 }
                 (true, Some("ios"), None) => {
                     "the simulator isn't connected: open Twila Dev in it (`twila dev --ios` starts it)"
+                }
+                (true, Some("mac"), _) => {
+                    "the window isn't connected: is Twila Dev still open? (`twila dev --mac` opens it)"
                 }
                 (true, ..) => {
                     "the phone isn't connected: open the Twila dev host on it (`twila dev --android` starts it) and keep USB plugged in"

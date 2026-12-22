@@ -208,19 +208,23 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
 pub fn dev(args: &[&str]) -> ExitCode {
     let android = args.contains(&"--android");
     let ios = args.contains(&"--ios");
-    if !args.contains(&"--web") && !android && !ios {
-        if let Some(e) = typo_of(args, "dev", &["--web", "--android", "--ios"]) {
+    let mac = args.contains(&"--mac");
+    if !args.contains(&"--web") && !android && !ios && !mac {
+        if let Some(e) = typo_of(args, "dev", &["--web", "--android", "--ios", "--mac"]) {
             return fail(&e);
         }
         return fail(
-            "`twila dev` needs a target: `--web` (the browser), `--android` (a phone or emulator) or `--ios` (an iPhone, or `--ios --simulator`), like `twila dev --web`",
+            "`twila dev` needs a target: `--web` (the browser), `--android` (a phone or emulator), `--ios` (an iPhone, or `--ios --simulator`) or `--mac` (a window on this Mac), like `twila dev --web`",
         );
     }
-    let (file, ms, ms_json) =
-        match app_args_json("dev", args, &["--web", "--android", "--ios", "--simulator"]) {
-            Ok(v) => v,
-            Err(e) => return fail(&e),
-        };
+    let (file, ms, ms_json) = match app_args_json(
+        "dev",
+        args,
+        &["--web", "--android", "--ios", "--simulator", "--mac"],
+    ) {
+        Ok(v) => v,
+        Err(e) => return fail(&e),
+    };
     let port = match port_arg(args) {
         Ok(p) => p.unwrap_or(7700),
         Err(e) => return fail(&e),
@@ -235,6 +239,8 @@ pub fn dev(args: &[&str]) -> ExitCode {
         Target::Ios {
             simulator: args.contains(&"--simulator"),
         }
+    } else if mac {
+        Target::Mac
     } else {
         Target::Web
     };
@@ -257,7 +263,7 @@ pub fn dev(args: &[&str]) -> ExitCode {
     }
     if env != "dev" {
         println!("Using twila.toml's `{env}` settings and the real servers (no mocks).");
-        if !android && !ios {
+        if target == Target::Web {
             println!(
                 "note: the browser preview reaches only http:// servers; for https ones run it on a phone: `twila dev --ios --simulator --env {env}`"
             );
@@ -277,6 +283,10 @@ pub fn dev(args: &[&str]) -> ExitCode {
     }
     match target {
         Target::Web => {}
+        Target::Mac => println!(
+            "Running {} in a window: edits show on save, state kept.",
+            file.display()
+        ),
         Target::Android => println!(
             "Running {} on the device: edits show on save, state kept.",
             file.display()
@@ -300,6 +310,8 @@ pub fn dev(args: &[&str]) -> ExitCode {
     println!("Previewing {} at http://localhost:{port}", file.display());
     let driven = if android || ios {
         "the phone"
+    } else if mac {
+        "the window"
     } else {
         "it too"
     };
@@ -318,6 +330,8 @@ pub enum Target {
     Ios {
         simulator: bool,
     },
+    /// A window on this Mac: the iOS host built for it (Mac Catalyst).
+    Mac,
 }
 
 /// A session for `file` on a port from `port` up, with the dev host on
@@ -357,6 +371,12 @@ pub fn open(
     let port = listener.local_addr().map(|a| a.port()).unwrap_or(port);
     match target {
         Target::Web => {}
+        Target::Mac => {
+            let host_id = format!("{:x}", s.first_version);
+            mac_dev(port, &host_id).map_err(err)?;
+            s.device = Some("mac");
+            s.host_id = Some(host_id);
+        }
         Target::Android => {
             android_dev(port, &rewrites).map_err(err)?;
             s.device = Some("android");
@@ -557,6 +577,39 @@ fn iphone_launch(id: &str, server: &str, host_id: &str) -> Result<(), LaunchErro
 
 /// Start the dev host in the booted iOS simulator, pointed at this session
 /// (the simulator shares the Mac's network: no port forwarding).
+/// Open the Mac dev host's window on this session's app. It closes with the
+/// session.
+fn mac_dev(port: u16, host_id: &str) -> Result<(), String> {
+    if !cfg!(target_os = "macos") {
+        return Err("`--mac` needs a Mac: `twila dev --web` shows the app in a browser".into());
+    }
+    let home = crate::home::home();
+    let Some(app) = home.as_ref().and_then(|h| h.dev_host("mac")) else {
+        return Err(format!(
+            "the Twila dev host for the Mac isn't built yet: run `bash {} --mac` in Twila's source (it needs Xcode)",
+            home.map(|h| h.root)
+                .unwrap_or_default()
+                .join("hosts/ios/devhost/build.sh")
+                .display()
+        ));
+    };
+    let out = std::process::Command::new("open")
+        .args(["-n", "--env"])
+        .arg(format!("TWILA_DEV_SERVER=http://127.0.0.1:{port}"))
+        .arg("--env")
+        .arg(format!("TWILA_DEV_ID={host_id}"))
+        .arg(&app)
+        .output()
+        .map_err(|e| format!("can't run `open`: {e}"))?;
+    if !out.status.success() {
+        return Err(format!(
+            "the window didn't open: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        ));
+    }
+    Ok(())
+}
+
 fn ios_dev(port: u16, host_id: &str) -> Result<(), String> {
     let simctl = |args: &[&str]| {
         std::process::Command::new("xcrun")

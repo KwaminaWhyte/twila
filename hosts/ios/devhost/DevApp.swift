@@ -17,6 +17,11 @@ final class DevViewController: TwilaViewController {
     /// What this host was built from: `twila dev` says when it doesn't
     /// match its own sources (an old build, another branch).
     private let build = TwilaNative.build()
+    #if targetEnvironment(macCatalyst)
+    private static let platform = "mac"
+    #else
+    private static let platform = "ios"
+    #endif
 
     override func viewDidLoad() {
         TwilaCanvasView.stats = true
@@ -58,7 +63,7 @@ final class DevViewController: TwilaViewController {
         Thread { [self] in
             // Just launched, the phone's network may not be up yet: retry.
             repeat {
-                got = (get("/version"), get("/source?host=ios&build=\(build)"), get("/mocks"), get("/rewrites"))
+                got = (get("/version"), get("/source?host=\(Self.platform)&build=\(build)"), get("/mocks"), get("/rewrites"))
                 if got.1 != nil && got.2 != nil { syncAssets(); break }
                 Thread.sleep(forTimeInterval: 0.2)
             } while given != nil && Date() < deadline
@@ -103,13 +108,18 @@ final class DevViewController: TwilaViewController {
 
     /// `twila drive` commands: the server holds `/drive-next` until one comes.
     private func driveLoop() {
+        var missed = 0
         while running {
             // The id and version say which session started this and which
             // code it runs: a session ignores other hosts and old code.
-            guard let cmd = get("/drive-next?host=ios&id=\(hostId)&v=\(version ?? "0")&build=\(build)", timeout: 35) else {
+            guard let cmd = get("/drive-next?host=\(Self.platform)&id=\(hostId)&v=\(version ?? "0")&build=\(build)", timeout: 35) else {
                 Thread.sleep(forTimeInterval: 0.5)
+                missed += 1
+                // On a Mac the window closes with its `twila dev`.
+                if Self.platform == "mac", given != nil, missed > 5 { exit(0) }
                 continue
             }
+            missed = 0
             if cmd.isEmpty { continue }
             post("/drive-result", runDrive(cmd))
         }
@@ -222,6 +232,12 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo _: UISceneSession, options _: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
+        #if targetEnvironment(macCatalyst)
+        // The app draws up to the window's top; the traffic lights stay.
+        scene.titlebar?.titleVisibility = .hidden
+        scene.titlebar?.toolbar = nil
+        scene.sizeRestrictions?.minimumSize = CGSize(width: 480, height: 400)
+        #endif
         let w = UIWindow(windowScene: scene)
         w.rootViewController = DevViewController()
         w.makeKeyAndVisible()

@@ -248,6 +248,51 @@ fn hot_reload_keeps_state() {
     assert!(h.sees("Count: 0.5"), "{}", h.dump());
 }
 
+/// A desktop window or a tablet kept its size in the host, but after a reload
+/// the app thought it was on a small phone.
+#[test]
+fn reload_and_restart_keep_the_windows_size() {
+    let src = "use device\n\napp A {\n  start Home()\n}\n\nscreen Home {\n  view {\n    Text(if device.window().wide { \"wide\" } else { \"narrow\" })\n  }\n}\n";
+    let build = |text: &str| {
+        let c = twila_types::check_single(text);
+        twila_vm::bytecode::compile(twila_mir::lower(&c))
+    };
+    let take = |h: &mut Headless| {
+        std::mem::replace(
+            &mut h.rt,
+            crate::Runtime::new(build(""), Box::new(MemoryStorage::default())),
+        )
+    };
+    let mut h = Headless::new(build(src), Box::new(MemoryStorage::default()), Vec::new());
+    h.launch();
+    h.rt.set_window(1024.0, 768.0);
+    h.sync();
+    assert!(h.sees("wide"), "{}", h.dump());
+    h.rt = take(&mut h).reload(build(&src.replace("\"wide\"", "\"very wide\"")));
+    h.sync();
+    assert!(h.sees("very wide"), "{}", h.dump());
+
+    let rt = take(&mut h);
+    let mut h = Headless::new(build(src), Box::new(MemoryStorage::default()), Vec::new());
+    h.rt = rt.restart(Box::new(MemoryStorage::default()), None, "en");
+    h.sync();
+    assert!(h.sees("wide"), "{}", h.dump());
+}
+
+/// An enum's cases as options show by name, as `"{level}"` does.
+#[test]
+fn a_picker_shows_enum_cases_by_name() {
+    let src = "enum Level {\n  low\n  high\n}\n\napp A {\n  start Home()\n}\n\nscreen Home {\n  state level: Level = .low\n\n  view {\n    Column {\n      Picker(\"Level\", selection: $level, options: [Level.low, .high], style: .segmented)\n      Text(\"now {level}\")\n    }\n  }\n}\n";
+    let c = twila_types::check_single(src);
+    let module = twila_vm::bytecode::compile(twila_mir::lower(&c));
+    let mut h = Headless::new(module, Box::new(MemoryStorage::default()), Vec::new());
+    h.launch();
+    h.tap("high").unwrap();
+    assert!(h.sees("now high"), "{}", h.dump());
+    h.set("Level", Prop::Str("low".into())).unwrap();
+    assert!(h.sees("now low"), "{}", h.dump());
+}
+
 #[test]
 fn examples_ui_tests_pass() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples");

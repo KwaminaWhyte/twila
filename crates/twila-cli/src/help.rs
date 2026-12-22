@@ -46,7 +46,7 @@ const LINES: &[Line] = &[
     Line {
         name: "run",
         args: "--headless [app.twl] [--mocks m.json] [--env E]",
-        about: "Run the app without a screen and print what it shows",
+        about: "Run it without a screen and print what it shows",
     },
     Line {
         name: "dev",
@@ -56,12 +56,17 @@ const LINES: &[Line] = &[
     Line {
         name: "dev",
         args: "--android [app.twl]",
-        about: "Run on an Android phone or emulator; edits show on save",
+        about: "Run on an Android phone or emulator",
     },
     Line {
         name: "dev",
         args: "--ios [app.twl] [--simulator]",
-        about: "Run on a connected iPhone (over Wi-Fi) or the iOS simulator",
+        about: "Run on an iPhone (over Wi-Fi) or the simulator",
+    },
+    Line {
+        name: "dev",
+        args: "--mac [app.twl]",
+        about: "A window on this Mac (experimental)",
     },
     Line {
         name: "drive",
@@ -71,7 +76,7 @@ const LINES: &[Line] = &[
     Line {
         name: "build",
         args: "android [app.twl] [--aab | --release]",
-        about: "Release build: an APK per ABI (or an AAB), with a size report",
+        about: "Release build: an APK per ABI, or an AAB",
     },
     Line {
         name: "build",

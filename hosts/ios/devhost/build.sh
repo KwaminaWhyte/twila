@@ -3,6 +3,7 @@
 #
 #   build.sh            the booted iOS simulator (no signing needed);
 #                       TWILA_NO_INSTALL=1 only builds
+#   build.sh --mac      this Mac (Mac Catalyst): `twila dev --mac` opens it
 #   build.sh --device   the connected iPhone; TWILA_TEAM=<your team ID> signs it
 #                       (Xcode registers the app and the phone the first time)
 set -eu
@@ -21,6 +22,45 @@ if [ "${1:-}" = "--device" ]; then
   app="$here/build/dd/Build/Products/Debug-iphoneos/TwilaDev.app"
   xcrun devicectl device install app --device "$phone" "$app" >/dev/null
   echo "Installed on the iPhone. The first time, trust it: Settings > General > VPN & Device Management."
+  exit 0
+fi
+
+if [ "${1:-}" = "--mac" ]; then
+  arch=$(uname -m)
+  case "$arch" in
+    x86_64) target=x86_64-apple-ios-macabi swift_arch=x86_64 ;;
+    *) target=aarch64-apple-ios-macabi swift_arch=arm64 ;;
+  esac
+  rustup target list --installed | grep -q "^$target\$" || rustup target add "$target"
+  IPHONEOS_DEPLOYMENT_TARGET=17.0 cargo build --manifest-path "$repo/Cargo.toml" -p twila-ios --target "$target" --release
+  app="$here/build/mac/Twila Dev.app"
+  rm -rf "$app"
+  mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+  sdk=$(xcrun --sdk macosx --show-sdk-path)
+  # UIKit for the Mac is in the macOS SDK's iOSSupport.
+  xcrun --sdk macosx swiftc \
+    -sdk "$sdk" -target "$swift_arch-apple-ios17.0-macabi" -swift-version 5 -O \
+    -I "$here/../ffi/include" \
+    -I "$sdk/System/iOSSupport/usr/lib/swift" -L "$sdk/System/iOSSupport/usr/lib/swift" \
+    -Fsystem "$sdk/System/iOSSupport/System/Library/Frameworks" \
+    -F "$lottie/ios-arm64_x86_64-maccatalyst" \
+    -L "$repo/target/$target/release" -ltwila_ios \
+    "$here/../Sources/Twila/"*.swift "$here/DevApp.swift" \
+    -o "$app/Contents/MacOS/TwilaDev"
+  plist="$app/Contents/Info.plist"
+  cp "$here/Info.plist" "$plist"
+  cp "$here/app.twl" "$app/Contents/Resources/"
+  edit() { /usr/libexec/PlistBuddy -c "$1" "$plist"; }
+  edit "Set :CFBundleIdentifier dev.twila.devhost.mac"
+  edit "Delete :MinimumOSVersion"
+  edit "Delete :UIRequiresFullScreen"
+  edit "Add :LSMinimumSystemVersion string 14.0"
+  # 6: the Mac's own look and size, not an iPad app scaled down.
+  edit "Delete :UIDeviceFamily"
+  edit "Add :UIDeviceFamily array"
+  edit "Add :UIDeviceFamily:0 integer 6"
+  codesign --force --sign - "$app" >/dev/null 2>&1 || true
+  echo "Built $app"
   exit 0
 fi
 

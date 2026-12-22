@@ -43,6 +43,13 @@ private final class PaySheet: NSObject, PKPaymentAuthorizationControllerDelegate
 
     init(_ reply: @escaping (Any?) -> Void) { self.reply = reply }
 
+    #if targetEnvironment(macCatalyst)
+    /// On a Mac the sheet hangs from the app's window.
+    func presentationWindow(for controller: PKPaymentAuthorizationController) -> UIWindow? {
+        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+    }
+    #endif
+
     static func networks(_ names: Any?) -> [PKPaymentNetwork] {
         ((names as? [String]) ?? []).compactMap {
             switch $0 {

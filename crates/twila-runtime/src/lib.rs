@@ -773,6 +773,7 @@ impl Runtime {
         // A launch starts online: a test's `goOffline()` ends with its app.
         // The phone's own connection is as it was.
         new.connected = self.connected;
+        new.window = self.window;
         new.dark = self.dark;
         new.phone_dark = self.phone_dark;
         if self.pool.is_some() {
@@ -1421,6 +1422,7 @@ impl Runtime {
         new.skipped = self.skipped;
         new.clock = self.clock;
         new.files_dir = self.files_dir;
+        new.window = self.window;
         new.dark = self.dark;
         new.phone_dark = self.phone_dark;
         new.mem_files = self.mem_files;
@@ -1721,7 +1723,7 @@ impl Runtime {
             let i = options
                 .iter()
                 .position(|o| {
-                    let t = o.to_string();
+                    let t = self.vm.show(o);
                     t == **s || locale.translate(&t) == Some(&**s)
                 })
                 .ok_or_else(|| format!("there's no option \"{s}\""))?;
@@ -3164,7 +3166,7 @@ impl Runtime {
         let text: Vec<String> = options
             .iter()
             .map(|o| {
-                let t = o.to_string();
+                let t = vm.show(o);
                 locale.translate(&t).unwrap_or(&t).replace('\n', " ")
             })
             .collect();

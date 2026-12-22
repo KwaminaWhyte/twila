@@ -1,4 +1,6 @@
+#if !targetEnvironment(macCatalyst)
 import ActivityKit
+#endif
 import Foundation
 
 /// What the app and its widget extension share (ADR-045). `twila build ios`
@@ -34,6 +36,7 @@ public enum TwilaWidgetStore {
     }
 }
 
+#if !targetEnvironment(macCatalyst)
 /// A Live Activity the app started with a `widget` (ADR-045). Its state is
 /// the widget as the runtime drew it at the lock screen and Dynamic Island
 /// sizes: JSON, kept small for ActivityKit's 4 KB.
@@ -54,3 +57,4 @@ public struct TwilaActivityAttributes: ActivityAttributes {
         self.id = id
     }
 }
+#endif

@@ -35,6 +35,8 @@ pub struct Home {
 
 /// The prebuilt simulator dev host, in a release's `share/twila`.
 pub const IOS_DEV_HOST: &str = "devhost/TwilaDev.app";
+/// The dev host `build.sh --mac` makes, in a checkout.
+const MAC_DEV_HOST: &str = "hosts/ios/devhost/build/mac/Twila Dev.app";
 /// The prebuilt Android dev host.
 pub const ANDROID_DEV_HOST: &str = "devhost/twila-devhost.apk";
 
@@ -42,10 +44,11 @@ impl Home {
     /// The prebuilt dev host for `platform` ("ios" or "android"), if this
     /// home has one (releases do; a checkout builds its own).
     pub fn dev_host(&self, platform: &str) -> Option<PathBuf> {
-        let rel = if platform == "ios" {
-            IOS_DEV_HOST
-        } else {
-            ANDROID_DEV_HOST
+        let rel = match platform {
+            "ios" => IOS_DEV_HOST,
+            // Built here, not shipped yet.
+            "mac" => MAC_DEV_HOST,
+            _ => ANDROID_DEV_HOST,
         };
         let p = self.root.join(rel);
         p.exists().then_some(p)

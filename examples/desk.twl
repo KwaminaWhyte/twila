@@ -1,0 +1,304 @@
+// A planner laid out for a computer's window: projects on the left, tasks in
+// the middle, the open task on the right. In a narrow window, or on a phone,
+// it's one pane at a time. `twila dev --mac examples/desk.twl` opens it.
+
+use device
+
+theme {
+  color side = #ECEAF4 / #1B1A22
+  color pane = #FFFFFF / #242330
+  color canvas = #F7F6FB / #1F1E28
+  color line = #E0DDEB / #363445
+  color picked = #DCD5F7 / #3D3566
+  color ink = #221F33 / #F1EFFA
+  color soft = #6C6880 / #A6A1BC
+  color accent = #5B45C9 / #A08FF5
+  color primary = #5B45C9 / #6450CF
+  color onPrimary = #FFFFFF / #FFFFFF
+  color background = #ECEAF4 / #1B1A22
+  color urgent = #B4380F / #F39A75
+
+  text name = 22 bold
+  text heading = 24 bold
+  text label = 12 semibold
+  text row = 14 regular
+  text rowPicked = 14 semibold
+  text small = 13 regular
+  text task = 15 regular
+}
+
+type Task {
+  id: Id = Id.new()
+  title: String
+  project: String
+  notes: String = ""
+  priority: String = "Normal"
+  done: Bool = false
+}
+
+let projects = ["Website", "Mobile app", "Home"]
+let priorities = ["Low", "Normal", "High"]
+
+fn samples() -> List<Task> {
+  [
+    Task(title: "Write the pricing page", project: "Website", notes: "Three plans. Lead with what each one is for, then the price.", priority: "High"),
+    Task(title: "Check the site on a slow connection", project: "Website"),
+    Task(title: "Replace the old logo", project: "Website", done: true),
+    Task(title: "Fix the sign-in button on small phones", project: "Mobile app", notes: "It sits under the keyboard on a 5 inch screen.", priority: "High"),
+    Task(title: "Add a dark theme", project: "Mobile app"),
+    Task(title: "Ask three people to try the new flow", project: "Mobile app", priority: "Low"),
+    Task(title: "Renew the internet plan", project: "Home"),
+    Task(title: "Book the electrician", project: "Home", done: true),
+  ]
+}
+
+app DeskApp {
+  stored state tasks: List<Task> = samples()
+  // None: every project.
+  state project: String? = none
+  state openId: Id? = none
+
+  start Desk()
+
+  fn left(name: String) -> Int {
+    tasks.count { it.project == name && !it.done }
+  }
+}
+
+screen Desk {
+  derived wide = device.window().width >= 760
+
+  view {
+    Stack(background: .canvas, bleed: true) {
+      if wide {
+        Row(height: device.window().height) {
+          Sidebar(height: device.window().height)
+          Column(width: 1, height: device.window().height, background: .line) {}
+          TaskList(grow: 1, height: device.window().height)
+          Column(width: 1, height: device.window().height, background: .line) {}
+          Detail(width: 340, height: device.window().height)
+        }
+      } else if app.openId == none {
+        TaskList(height: device.window().height)
+      } else {
+        Detail(narrow: true, height: device.window().height)
+      }
+    }
+  }
+}
+
+component Sidebar {
+  derived done = app.tasks.count { it.done }
+
+  view {
+    Column(width: 220, padding: 12, gap: 2, background: .side, grow: 1) {
+      Text("Desk", style: .name, color: .ink, padding: 8)
+      SideRow(name: "All tasks", icon: "tray", count: app.tasks.count - done, active: app.project == none) { app.project = none }
+      Column(height: 12) {}
+      Text("Projects", style: .label, color: .soft, padding: 8)
+      for p in projects {
+        SideRow(name: p, icon: "folder", count: app.left(p), active: app.project == p) { app.project = p }
+      }
+      Spacer()
+      Column(gap: 8, padding: 8) {
+        Text("{done} of {app.tasks.count} done", style: .small, color: .soft)
+        Progress(if app.tasks.isEmpty { 0.0 } else { done.toFloat() / app.tasks.count.toFloat() }, color: .accent)
+      }
+    }
+  }
+}
+
+component SideRow(name: String, icon: String, count: Int, active: Bool, pick: fn()) {
+  on tap {
+    pick()
+  }
+
+  view {
+    Row(gap: 10, align: .center, padding: 8, radius: 8, background: if active { .picked } else { .side }) {
+      Icon(icon, size: 17, color: if active { .accent } else { .soft })
+      Text(name, style: if active { .rowPicked } else { .row }, color: .ink, grow: 1)
+      if count > 0 {
+        Text("{count}", style: .small, color: .soft)
+      }
+    }
+  }
+}
+
+component TaskList {
+  state search = ""
+  state draft = ""
+
+  derived shown = app.tasks.filter { fits(it) }
+  derived todo = shown.filter { !it.done }
+  derived finished = shown.filter { it.done }
+
+  view {
+    Column(gap: 14, padding: 20, background: .canvas, grow: 1) {
+      Row(align: .center, gap: 16) {
+        Text(app.project ?? "All tasks", style: .heading, color: .ink, grow: 1)
+        TextField("Search", text: $search, width: 180)
+      }
+      Row(gap: 8, align: .center) {
+        TextField("Add a task", text: $draft, grow: 1, submit: { add() })
+        Button("Add", style: .primary, enabled: !draft.trim().isEmpty) { add() }
+      }
+      Scroll(grow: 1) {
+        Column(gap: 4) {
+          for t in todo {
+            TaskRow(task: t)
+          }
+          if !finished.isEmpty {
+            Text("Done", style: .label, color: .soft, padding: 8)
+            for t in finished {
+              TaskRow(task: t)
+            }
+          }
+          if shown.isEmpty {
+            Text(if search.trim().isEmpty { "Nothing here yet. Add the first task above." } else { "No task matches \"{search.trim()}\"." }, style: .row, color: .soft, padding: 8)
+          }
+        }
+      }
+    }
+  }
+
+  fn fits(t: Task) -> Bool {
+    let words = search.trim().lowercase()
+    (app.project == none || t.project == app.project) && (words.isEmpty || t.title.lowercase().contains(words))
+  }
+
+  fn add() {
+    let title = draft.trim()
+    if title.isEmpty {
+      return
+    }
+    let task = Task(title: title, project: app.project ?? projects[0])
+    animate(.smooth) { app.tasks.insert(task, at: 0) }
+    app.openId = task.id
+    draft = ""
+  }
+}
+
+component TaskRow(task: Task) {
+  derived picked = app.openId == task.id
+
+  on tap {
+    app.openId = task.id
+  }
+
+  view {
+    Row(gap: 12, align: .center, padding: 10, radius: 8, background: if picked { .picked } else { .canvas }) {
+      Tick(done: task.done) { toggle() }
+      Text(task.title, style: .task, color: if task.done { .soft } else { .ink }, strike: task.done, lines: 1, grow: 1)
+      if task.priority == "High" && !task.done {
+        Text("High", style: .label, color: .urgent)
+      }
+      if app.project == none {
+        Text(task.project, style: .small, color: .soft)
+      }
+    }
+  }
+
+  fn toggle() {
+    for i, t in app.tasks {
+      if t.id == task.id {
+        animate(.smooth) { app.tasks[i].done = !t.done }
+      }
+    }
+  }
+}
+
+component Tick(done: Bool, flip: fn()) {
+  on tap {
+    flip()
+  }
+
+  view {
+    Icon(if done { "checkmark.circle.fill" } else { "circle" }, size: 20, color: if done { .accent } else { .soft }, says: if done { "Done" } else { "Not done" })
+  }
+}
+
+component Detail(narrow: Bool = false) {
+  view {
+    Column(gap: 14, padding: 20, background: .pane, grow: 1) {
+      if narrow {
+        Row {
+          Button("All tasks") { app.openId = none }
+        }
+      }
+      for i, t in app.tasks {
+        if t.id == app.openId {
+          TextArea("Title", text: $app.tasks[i].title)
+          Picker("Project", selection: $app.tasks[i].project, options: projects)
+          Picker("Priority", selection: $app.tasks[i].priority, options: priorities, style: .segmented)
+          Text("Notes", style: .label, color: .soft)
+          TextArea("What else is there to know?", text: $app.tasks[i].notes, height: 180)
+          Toggle("Done", on: $app.tasks[i].done)
+          Row {
+            Button("Delete task", style: .destructive) { await delete(t) }
+          }
+        }
+      }
+      if app.openId == none {
+        Text("Pick a task to read it here.", style: .row, color: .soft)
+      }
+    }
+  }
+
+  fn delete(t: Task) async {
+    if await confirm("Delete \"{t.title}\"?", yes: "Delete", no: "Keep it") {
+      app.openId = none
+      animate(.smooth) { app.tasks.removeWhere { it.id == t.id } }
+    }
+  }
+}
+
+test "a wide window shows the three panes, and a task opens beside the list" {
+  let desk = launch(DeskApp())
+  desk.resize(width: 1200, height: 800)
+  desk.waitFor(text: "Pick a task to read it here.")
+  desk.tap("Write the pricing page")
+  desk.waitFor(text: "Notes")
+  desk.waitFor(text: "Renew the internet plan")
+}
+
+test "a new task goes in the project showing" {
+  let desk = launch(DeskApp())
+  desk.resize(width: 1200, height: 800)
+  desk.tap("Home")
+  desk.enter("Water the plants", into: "Add a task")
+  desk.submit("Add a task")
+  desk.waitFor(text: "Water the plants")
+  desk.waitFor(text: "2 of 9 done")
+}
+
+test "search narrows the list" {
+  let desk = launch(DeskApp())
+  desk.resize(width: 1200, height: 800)
+  desk.enter("logo", into: "Search")
+  desk.waitFor(text: "Replace the old logo")
+  expect(!desk.sees("Book the electrician"))
+  desk.enter("zebra", into: "Search")
+  desk.waitFor(text: "No task matches \"zebra\".")
+}
+
+test "a narrow window shows one pane at a time" {
+  let desk = launch(DeskApp())
+  expect(!desk.sees("Projects"))
+  desk.tap("Add a dark theme")
+  desk.waitFor(text: "Notes")
+  expect(!desk.sees("Renew the internet plan"))
+  desk.tap("All tasks")
+  desk.waitFor(text: "Renew the internet plan")
+}
+
+test "deleting asks first" {
+  let desk = launch(DeskApp())
+  desk.tap("Renew the internet plan")
+  desk.tap("Delete task")
+  desk.tap("Keep it")
+  desk.waitFor(text: "Notes")
+  desk.tap("Delete task")
+  desk.tap("Delete")
+  desk.waitFor(text: "Add a dark theme")
+  expect(!desk.sees("Renew the internet plan"))
+}

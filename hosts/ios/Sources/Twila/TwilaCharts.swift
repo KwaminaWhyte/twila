@@ -249,6 +249,12 @@ final class TwilaProgress: UIView {
     private let arc = CAShapeLayer()
     private let words = UILabel()
     private let grow = GrowIn()
+    /// The Mac's own bar takes no color, so there the layers draw it.
+    #if targetEnvironment(macCatalyst)
+    private let drawn = true
+    #else
+    private let drawn = false
+    #endif
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -280,9 +286,8 @@ final class TwilaProgress: UIView {
     }
 
     private func restyle() {
-        bar.isHidden = ring
-        track.isHidden = !ring
-        arc.isHidden = !ring
+        bar.isHidden = ring || drawn
+        track.isHidden = !ring && !drawn
         words.isHidden = !ring
         if ring, window != nil { grow.run() }
         setNeedsLayout()
@@ -293,10 +298,18 @@ final class TwilaProgress: UIView {
         super.layoutSubviews()
         bar.frame = CGRect(x: 0, y: (bounds.height - 4) / 2, width: bounds.width, height: 4)
         let side = min(bounds.width, bounds.height)
-        let thick = max(4, side * 0.08)
+        let thick = ring ? max(4, side * 0.08) : 4
         let r = (side - thick) / 2
         let c = CGPoint(x: bounds.midX, y: bounds.midY)
-        let path = UIBezierPath(arcCenter: c, radius: r, startAngle: -.pi / 2, endAngle: .pi * 1.5, clockwise: true).cgPath
+        let path: CGPath
+        if ring {
+            path = UIBezierPath(arcCenter: c, radius: r, startAngle: -.pi / 2, endAngle: .pi * 1.5, clockwise: true).cgPath
+        } else {
+            let line = CGMutablePath()
+            line.move(to: CGPoint(x: thick / 2, y: c.y))
+            line.addLine(to: CGPoint(x: max(thick / 2, bounds.width - thick / 2), y: c.y))
+            path = line
+        }
         for l in [track, arc] {
             l.frame = bounds
             l.path = path
@@ -315,7 +328,8 @@ final class TwilaProgress: UIView {
         CATransaction.begin()
         // Its first fill follows the grow; later ones ease there.
         CATransaction.setDisableActions(grow.value < 1)
-        arc.strokeEnd = CGFloat(x) * grow.value
+        arc.strokeEnd = CGFloat(x) * (ring ? grow.value : 1)
+        arc.isHidden = ring ? false : !drawn || x == 0
         CATransaction.commit()
         let pct = "\(Int((x * 100).rounded()))%"
         words.text = label ?? pct

@@ -270,8 +270,9 @@ fn spacing<'a>(prev: &Piece, cur: &Piece, written: &'a str) -> &'a str {
     if c == L_BRACK && matches!(p, IDENT | R_PAREN | R_BRACK | SELF_KW | IT_KW) {
         return NONE;
     }
+    // An empty block is `{}`.
     if p == L_BRACE && c == R_BRACE {
-        return keep;
+        return NONE;
     }
     if matches!(p, COMMA | COLON | L_BRACE) || matches!(c, L_BRACE | R_BRACE | L_BRACK) {
         return ONE;

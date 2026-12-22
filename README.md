@@ -54,6 +54,7 @@ Then on a phone:
 | Android phone or emulator | `twila dev --android` | `adb` (Android SDK platform tools) |
 | iOS simulator | `twila dev --ios --simulator` | a Mac with Xcode |
 | iPhone | `twila dev --ios` | a Mac with Xcode, the phone on the same Wi-Fi |
+| A window on a Mac (experimental) | `twila dev --mac` | a Mac with Xcode, and Twila's source: `bash hosts/ios/devhost/build.sh --mac` first |
 
 The release download includes the dev apps for the simulator and Android, so edits show on the phone as you save. `twila doctor` tells you what's missing.
 
