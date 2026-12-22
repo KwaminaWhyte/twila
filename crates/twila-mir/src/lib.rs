@@ -699,7 +699,10 @@ pub enum Expr {
     While(Box<Expr>, Box<Expr>),
     For(Slot, Box<Expr>, Box<Expr>),
     /// `for` in a view: each item's views, flattened into one fragment.
-    ForViews(Slot, Box<Expr>, Box<Expr>),
+    ///
+    /// The item, what's iterated, what the item is told apart by (its
+    /// `id`, or with `true` the whole value: a map's key), and the body.
+    ForViews(Slot, Box<Expr>, Box<Expr>, bool, Box<Expr>),
     Break,
     Continue,
     Return(Box<Expr>),
@@ -828,10 +831,14 @@ impl Expr {
             | Expr::Range { lo: a, hi: b, .. }
             | Expr::Point(a, b)
             | Expr::While(a, b)
-            | Expr::For(_, a, b)
-            | Expr::ForViews(_, a, b) => {
+            | Expr::For(_, a, b) => {
                 go(a);
                 go(b);
+            }
+            Expr::ForViews(_, over, key, _, body) => {
+                go(over);
+                go(key);
+                go(body);
             }
             Expr::Call {
                 callee,
@@ -914,10 +921,14 @@ impl Expr {
             | Expr::Range { lo: a, hi: b, .. }
             | Expr::Point(a, b)
             | Expr::While(a, b)
-            | Expr::For(_, a, b)
-            | Expr::ForViews(_, a, b) => {
+            | Expr::For(_, a, b) => {
                 go(a);
                 go(b);
+            }
+            Expr::ForViews(_, over, key, _, body) => {
+                go(over);
+                go(key);
+                go(body);
             }
             Expr::Call {
                 callee,

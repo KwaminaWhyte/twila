@@ -247,6 +247,7 @@ impl Runtime {
                     self.scene_items(i, out);
                 }
             }
+            Value::Keyed(_, v) => self.scene_items(v, out),
             Value::View(node) => {
                 // Props a view reads state for are closures (spots): run them.
                 let props: Vec<(String, Value)> = node

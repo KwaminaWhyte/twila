@@ -1,0 +1,13 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0135]: this number is too big for an `Int`
+
+   ┌─ E0135_pattern_too_big.twl:3:5
+   │
+ 3 │     99999999999999999999 => "card"
+   │     ^^^^^^^^^^^^^^^^^^^^ an `Int` goes up to 9,223,372,036,854,775,807
+   │
+   = keep an id or a card number as text: `"99999999999999999999"`
+   = for a size that needn't be exact, use a `Float`: write `.0` after it
+   = more: twila explain E0135

@@ -1780,6 +1780,24 @@ impl<'p> Checker<'p> {
             } => {
                 self.pending.catch = true;
                 self.caught = None;
+                // `try load() catch { ... }`: the `try` would pass the
+                // failure on before the `catch` could see it.
+                let mut call = *expr;
+                if let Expr::Await(inner) = m.expr(call) {
+                    call = *inner;
+                }
+                if let Expr::Try(inner) = m.expr(call) {
+                    let at = Span::new(self.span(call).start, self.span(*inner).start);
+                    self.report(
+                        Diagnostic::error(
+                            "E0306",
+                            "`try` isn't needed: `catch` handles the failure",
+                            at,
+                        )
+                        .with_label("`try` passes a failure on, `catch` deals with it here")
+                        .with_fix(Fix::remove("remove `try`", at)),
+                    );
+                }
                 let t = self.expr(*expr, exp);
                 let pending = std::mem::take(&mut self.pending);
                 let err = self.caught.take();
@@ -4162,7 +4180,17 @@ impl<'p> Checker<'p> {
                                 self.bool_()
                             }
                             Literal::Int(_) if self.is(&st, self.std.float) => self.float(),
-                            Literal::Int(_) => self.int(),
+                            Literal::Int(n) => {
+                                // Patterns keep no place of their own: it's
+                                // the first such number after what's matched.
+                                let after = self.span(scrutinee).end;
+                                let text = &self.p.files[self.ctx.file.index()].text;
+                                let at = text[after as usize..]
+                                    .find(n.as_str())
+                                    .map_or(after, |i| after + i as u32);
+                                self.fits_int(n, Span::new(at, at + n.len() as u32));
+                                self.int()
+                            }
                             Literal::Float(_) => self.float(),
                             Literal::None => Ty::Optional(Box::new(self.t.fresh())),
                             Literal::Color(_) => self.named(self.std.color),

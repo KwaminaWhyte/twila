@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: a function's type starts with `fn`
+
+   ┌─ E0134_arrow_type.twl:1:13
+   │
+ 1 │ fn twice(f: (Int) -> Int, x: Int) -> Int {
+   │             ^ `(...) -> ...` is a function type in Swift and Kotlin
+   │
+help: add `fn`
+   │
+ 1 │ fn twice(f: fn(Int) -> Int, x: Int) -> Int {
+   │
+   = in Twila it's `fn(Int) -> Bool`, or `fn()` for one that gives nothing
+   = more: twila explain E0134

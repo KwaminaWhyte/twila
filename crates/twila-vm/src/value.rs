@@ -59,6 +59,9 @@ pub enum Value {
     /// A screen or component with its arguments.
     Ui(Rc<UiRef>),
     Fragment(Rc<Vec<Value>>),
+    /// What a `for` in a view drew for the item with this key: it stays
+    /// that item's wherever the item moves to.
+    Keyed(Rc<str>, Rc<Value>),
     Iter(Rc<RefCell<Iter>>),
     /// A call that failed with this error (`T ! E`).
     Err(Rc<Value>),
@@ -159,6 +162,7 @@ impl Value {
             (List(a), List(b)) | (Set(a), Set(b)) | (Fragment(a), Fragment(b)) => {
                 Rc::ptr_eq(a, b) || all_same(a, b)
             }
+            (Keyed(j, a), Keyed(k, b)) => j == k && a.same(b),
             (Map(a), Map(b)) => {
                 Rc::ptr_eq(a, b)
                     || (a.len() == b.len()
@@ -210,6 +214,7 @@ impl Value {
         match self {
             Entity(..) | Object(_) | Box(_) | Iter(_) | View(_) | Ui(_) | Pending(_) => false,
             List(a) | Set(a) | Fragment(a) | Record(_, a) | Case(_, _, a) => all(a, budget),
+            Keyed(_, v) => v.frozen_within(budget),
             Map(a) => a
                 .iter()
                 .all(|(k, v)| k.frozen_within(budget) && v.frozen_within(budget)),
@@ -302,7 +307,7 @@ impl Value {
             Value::Instance(_) => "a screen",
             Value::View(_) => "a view",
             Value::Ui(_) => "a screen or component",
-            Value::Fragment(_) => "views",
+            Value::Fragment(_) | Value::Keyed(..) => "views",
             Value::Iter(_) => "an iterator",
             Value::Err(_) => "a failure",
             Value::Pending(_) => "a pending result",

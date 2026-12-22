@@ -13,7 +13,7 @@ Every release of Twila, newest first. During the alpha a release may change the 
 
 - **`screen`, `component` and `game` can be names** inside braces and parentheses (ADR-065): `let game = launch(Dodge())`.
 - **`catch { none }`** works where an optional goes: `let n: Int? = Int.parse(text) catch { none }`.
-- **Clearer errors** for a list with a missing comma, `use float`, `sheet Rates()` and `#E4572E` in code, each with a fix.
+- **Clearer errors** for a list with a missing comma, `use float`, `sheet Rates()`, `#E4572E` and `0xFF` in code, `n %= 3`, a type written `(Int) -> Bool`, and `page.type(...)` in a test. Most come with a fix.
 - **A sample file the app no longer uses** that still asks for a type you removed is a warning in `twila check`, and `twila test` skips it. It stopped both.
 
 ### Breaking
@@ -25,12 +25,15 @@ These gave a wrong answer without saying so (ADR-064).
 - **A whole number too long for an `Int` is an error** (E0135).
 - **`Date.parse("2026-12-04")`, and a day with no time in JSON, is that day where the phone is.** It was midnight UTC, which is the day before in the Americas. A day that doesn't exist, like 30 February, fails to parse.
 - **`sees`, `tap` and `spoken` in tests pass over a view at `opacity: 0`**, as a person does.
+- **`try` with a `catch` after it is an error** (E0306), with a fix. The `try` passed the failure on, so the `catch` never ran and nothing said so.
 - **`Float.parse` turns down "nan" and "infinity".**
 - **`5.clamp(1..<5)` is 4.**
 - **A function can call itself 450 deep**, the same in `twila dev` and a release build.
 
 ### Fixed
 
+- **What a `for` draws goes with its item.** A component in a loop kept its `state` by place, so adding, removing or sorting items gave it to another one. Items with an `id` are told apart by it, as in a `List`, and a map's by its keys.
+- **A `for` over thousands of items in a view no longer closes the app.**
 - **A release app is 150 KB smaller** on each phone: the layout code was in it twice.
 - **Runaway recursion shows the crash screen on phones.** It could close the app with no report.
 - **Two sets, or two maps, with the same things in them are equal** whatever order they went in. `[1, 1]` given as a `Set` holds one item.

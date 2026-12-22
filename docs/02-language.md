@@ -165,7 +165,7 @@ let user = await loadUser(id) catch e {
 }
 ```
 
-- `throw .taken` fails with your own error, in a fn marked `! SignUpError`
+- `throw .taken` fails with your own error, in a fn marked `! SignUpError`; `catch` needs no `try` before the call
 
 - Calling something that can fail without `try` or `catch` is a **compile error** (E0302)
 - `try` and `await` apply to the one call after them

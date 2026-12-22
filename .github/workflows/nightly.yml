@@ -79,7 +79,13 @@ jobs:
           targets: aarch64-apple-ios-sim
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release --locked -p twila-cli
+      - name: The dev host, in a simulator
+        run: |
+          phone=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone[^(]*\(([0-9A-F-]{36})\)' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl bootstatus "$phone" -b
+          bash hosts/ios/devhost/build.sh
       - run: |
+          set -e
           for app in examples/todos.twl examples/quiz.twl examples/bank; do
             target/release/twila test --ios --simulator "$app"
           done

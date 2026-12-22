@@ -911,6 +911,23 @@ impl Vm {
                 let items = s.split_off(s.len() - n as usize);
                 s.push(Value::Fragment(Rc::new(items)));
             }
+            Op::Gather(slot, whole) => {
+                let drawn = pop!();
+                let item = pop!();
+                let item = self.deref(item, host)?;
+                let key = if whole {
+                    Some(item.to_string())
+                } else {
+                    self.row_key(&item)
+                };
+                let drawn = match key {
+                    Some(k) => Value::Keyed(k.into(), Rc::new(drawn)),
+                    None => drawn,
+                };
+                if let Value::Fragment(all) = &mut s[base + slot as usize] {
+                    Rc::make_mut(all).push(drawn);
+                }
+            }
             Op::Closure(f, n) => {
                 let captures = s.split_off(s.len() - n as usize);
                 s.push(Value::Closure(Rc::new(Closure { func: f, captures })));
@@ -1042,6 +1059,21 @@ impl Vm {
     }
 
     /// Read through bindings and boxes.
+    /// What tells an item of a list from the others: its `id`.
+    pub fn row_key(&self, item: &Value) -> Option<String> {
+        match item {
+            Value::Record(t, fields) | Value::Case(t, _, fields) => {
+                let i = self.module.program.ty(*t).field("id")?;
+                Some(fields.get(i)?.to_string())
+            }
+            Value::Entity(t, fields) => {
+                let i = self.module.program.ty(*t).field("id")?;
+                Some(fields.borrow().get(i)?.to_string())
+            }
+            _ => None,
+        }
+    }
+
     pub fn deref(&self, v: Value, host: &mut dyn Host) -> Result<Value> {
         match v {
             Value::Binding(b) => self.get_binding(&b, host),

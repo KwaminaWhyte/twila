@@ -1,0 +1,327 @@
+// Views, state, bindings, waiting and stored records, on both backends.
+
+use time
+
+type Line {
+  id: Id = Id.new()
+  name: String
+  qty: Int = 1
+  tags: List<String> = []
+}
+
+enum Phase {
+  idle
+  loading
+  failed(why: String)
+  done(lines: List<Line>)
+}
+
+stored entity Note {
+  id: Id = Id.new()
+  indexed var title: String
+  var pinned: Bool = false
+}
+
+component Counter(bind n: Int, label: String = "n") {
+  view {
+    Row {
+      Text("{label}={n}")
+      Button("+{label}") { n += 1 }
+    }
+  }
+}
+
+component Local(name: String) {
+  state taps = 0
+
+  view {
+    Button("{name}:{taps}") { taps += 1 }
+  }
+}
+
+screen Lab {
+  state lines: List<Line> = [Line(name: "a"), Line(name: "b"), Line(name: "c")]
+  state phase: Phase = .idle
+  state pick: Line? = none
+  state odd: Set<Int> = [3, 1, 3]
+  state byKey: Map<String, Int> = ["x": 1]
+  state log1: List<String> = []
+  state n = 0
+  derived total = lines.sum(.qty)
+  derived twice = total * 2
+
+  view {
+    Column {
+      Text("total {total} twice {twice}")
+      Counter($n)
+      Counter($n, label: "m")
+      for i, line in lines {
+        Local(name: line.name)
+        Counter($lines[i].qty, label: line.name)
+      }
+      if let p = pick {
+        Text("picked {p.name}")
+      } else {
+        Text("nothing picked")
+      }
+      match phase {
+        .idle => Text("idle")
+        .loading => Text("loading")
+        .failed(why) => Text("failed: {why}")
+        .done(ls) => Text("done {ls.count}")
+      }
+      Text("odd {odd.count} x {byKey["x"] ?? 0} y {byKey["y"] ?? -1}")
+      Text("log {log1.count}")
+      Button("reverse") { lines = lines.reversed() }
+      Button("drop first") { lines.removeWhere { it.name == lines[0].name } }
+      Button("pick last") { pick = lines.last }
+      Button("unpick") { pick = none }
+      Button("load") { await load() }
+      Button("fail") { await boom() }
+      Button("map") {
+        byKey["y"] = 7
+        byKey["x"] = none
+      }
+    }
+  }
+
+  on appear { log1.append("appear") }
+
+  fn load() async {
+    phase = .loading
+    await time.sleep(1)
+    phase = .done(lines: lines)
+  }
+
+  fn boom() async {
+    phase = .loading
+    let got = await risky() catch e { "caught" }
+    phase = .failed(why: got)
+  }
+
+  fn risky() async -> String ! String {
+    await time.sleep(0.5)
+    throw "no"
+  }
+}
+
+screen Loops {
+  state names = ["a", "b"]
+  state many = 0
+  state ages: Map<String, Int> = ["ama": 1, "kofi": 2]
+
+  view {
+    Column {
+      for n in names {
+        Local(name: n)
+      }
+      for who, age in ages {
+        Local(name: "{who} {age}")
+      }
+      for i in 0..<many {
+        Text("row {i}")
+      }
+      Button("append") { names.append("z") }
+      Button("many") { many = 20000 }
+      Button("no ama") { ages["ama"] = none }
+      Button("two alike") {
+        let one = Line(name: "same")
+        go Alike(lines: [one, one])
+      }
+    }
+  }
+}
+
+screen Alike(lines: List<Line>) {
+  view {
+    Column {
+      for line in lines {
+        Local(name: line.name)
+      }
+    }
+  }
+}
+
+app LabApp {
+  start Lab()
+}
+
+test "deriveds follow, and one binding shared by two" {
+  let a = launch(Lab())
+  expect(a.sees("total 3 twice 6"))
+  a.tap("+m")
+  expect(a.sees("n=1"))
+  expect(a.sees("m=1"))
+  a.tap("+b")
+  expect(a.sees("total 4 twice 8"))
+}
+
+test "a component's state goes with its item" {
+  let a = launch(Lab())
+  a.tap("a:0")
+  a.tap("a:1")
+  a.tap("reverse")
+  expect(a.sees("a:2"))
+  expect(a.sees("c:0"))
+  a.tap("drop first")
+  expect(a.sees("a:2"))
+  expect(!a.sees("c:0"))
+}
+
+test "async phases" {
+  let a = launch(Lab())
+  a.tap("load")
+  expect(a.sees("loading"))
+  a.waitFor(text: "done 3")
+  a.tap("fail")
+  a.waitFor(text: "failed: caught")
+}
+
+test "optional and map" {
+  let a = launch(Lab())
+  expect(a.sees("nothing picked"))
+  a.tap("pick last")
+  expect(a.sees("picked c"))
+  a.tap("unpick")
+  expect(a.sees("nothing picked"))
+  expect(a.sees("odd 2 x 1 y -1"))
+  a.tap("map")
+  expect(a.sees("odd 2 x 0 y 7"))
+}
+
+entity Cart {
+  var items: List<Line> = []
+  var owner: String = "me"
+}
+
+screen Notes {
+  derived pinned = Note.filter { it.pinned }
+
+  view {
+    Column {
+      Text("all {Note.count} pinned {pinned.count}")
+      for note in Note.all.sorted(by: { it.title }) {
+        Row {
+          Text(note.title)
+          Button("pin {note.title}") { note.pinned = !note.pinned }
+          Button("del {note.title}") { Note.remove(note) }
+        }
+      }
+      Button("add") {
+        Note.insert(Note(title: "t{Note.count}"))
+      }
+      Button("go slow") { go Slow() }
+    }
+  }
+}
+
+screen Slow {
+  state text = "waiting"
+
+  view {
+    Column {
+      Text(text)
+      Button("leave") { back }
+      Button("twice") { await bump() }
+    }
+  }
+
+  on appear {
+    await time.sleep(2)
+    text = "late"
+    Note.insert(Note(title: "from slow"))
+  }
+
+  fn bump() async {
+    let before = text
+    await time.sleep(0.2)
+    text = before + "!"
+  }
+}
+
+test "stored records drive views" {
+  let a = launch(Notes())
+  a.tap("add")
+  a.tap("add")
+  expect(a.sees("all 2 pinned 0"))
+  a.tap("pin t1")
+  expect(a.sees("all 2 pinned 1"))
+  a.tap("del t1")
+  expect(a.sees("all 1 pinned 0"))
+}
+
+test "leaving a screen stops its work" {
+  let a = launch(Notes())
+  a.tap("go slow")
+  expect(a.sees("waiting"))
+  a.tap("leave")
+  a.wait(3)
+  expect(a.sees("all 0 pinned 0"))
+}
+
+test "values copy, entities are shared" {
+  var xs = [Line(name: "a")]
+  let ys = xs
+  xs[0].name = "b"
+  xs.append(Line(name: "c"))
+  expect(ys[0].name == "a")
+  expect(ys.count == 1)
+  let c = Cart()
+  let d = c
+  d.owner = "you"
+  d.items.append(xs[0])
+  expect(c.owner == "you")
+  expect(c.items.count == 1)
+  expect(c == d)
+  expect(c != Cart())
+}
+
+test "closures see variables, loops copy lists" {
+  var n = 0
+  let up = { n += 1 }
+  up()
+  up()
+  expect(n == 2)
+  var xs = [1, 2, 3]
+  for x in xs {
+    xs.append(x * 10)
+  }
+  expect(xs == [1, 2, 3, 10, 20, 30])
+  var fs: List<fn() -> Int> = []
+  for i in 0..<3 {
+    fs.append({ i * i })
+  }
+  expect(fs.map { it() } == [0, 1, 4])
+  var i = 0
+  while true {
+    i += 1
+    if i % 2 == 0 {
+      continue
+    }
+    if i > 6 {
+      break
+    }
+  }
+  expect(i == 7)
+}
+
+test "a loop's items keep their state" {
+  let a = launch(Loops())
+  a.tap("b:0")
+  a.tap("append")
+  expect(a.sees("b:1"))
+  expect(a.sees("z:0"))
+  a.tap("kofi 2:0")
+  a.tap("no ama")
+  expect(a.sees("kofi 2:1"))
+  a.tap("two alike")
+  a.tap("same:0")
+  expect(a.sees("same:1"))
+  expect(a.sees("same:0"))
+}
+
+test "a very long loop draws" {
+  let a = launch(Loops())
+  a.tap("many")
+  expect(a.sees("row 19999"))
+}

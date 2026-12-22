@@ -1,0 +1,16 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila writes numbers in tens
+
+   ┌─ E0134_hex_number.twl:1:12
+   │
+ 1 │ let mask = 0xFF
+   │            ^^^^ this is 255
+   │
+help: write `255`
+   │
+ 1 │ let mask = 255
+   │
+   = a color is `Color.rgb(red: 255, green: 0, blue: 0)`, or named in `theme { }`
+   = more: twila explain E0134

@@ -149,6 +149,10 @@ pub enum Op {
     BackTo(UiId),
     Draw,
     Trap(Name),
+    /// Pops what a `for` in a view drew for an item, and the item: adds
+    /// them to the views in the slot. The item is told apart by its `id`,
+    /// or with `true` by all of it.
+    Gather(Slot, bool),
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
@@ -539,8 +543,8 @@ impl Compiler<'_> {
                 self.patch(exit);
                 self.end_loop();
             }
-            Expr::ForViews(s, iter, body) => {
-                // acc = []; for each item: acc = [acc, body]; then acc.
+            Expr::ForViews(s, iter, key, whole, body) => {
+                // acc = []; for each item: acc += body; then acc.
                 self.op(Op::Fragment(0));
                 let acc = self.temp();
                 self.op(Op::Store(acc));
@@ -556,10 +560,9 @@ impl Compiler<'_> {
                 });
                 let exit = self.op(Op::IterNext(it, 0));
                 self.declare(*s);
-                self.op(Op::Load(acc));
+                self.expr(key);
                 self.expr(body);
-                self.op(Op::Fragment(2));
-                self.op(Op::Store(acc));
+                self.op(Op::Gather(acc, *whole));
                 self.op(Op::Jump(head));
                 self.patch(exit);
                 self.end_loop();

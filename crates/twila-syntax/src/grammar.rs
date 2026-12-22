@@ -615,6 +615,55 @@ fn param_list(p: &mut Parser) {
 }
 
 /// `async`? (`->` T)? (`!` E)?
+/// `0xFF`, `0b101`: the `0` is read, and the rest is a word against it.
+fn other_base(p: &mut Parser) {
+    let zero = p.span_at_index(p.index().saturating_sub(1));
+    let rest = p.current_span();
+    if !p.at(IDENT) || p.between(zero.start, zero.end) != "0" || rest.start != zero.end {
+        return;
+    }
+    let word = p.nth_text(0);
+    let base = match word.chars().next() {
+        Some('x' | 'X') => 16,
+        Some('b' | 'B') => 2,
+        Some('o' | 'O') => 8,
+        _ => return,
+    };
+    let Ok(n) = i64::from_str_radix(&word[1..].replace('_', ""), base) else {
+        return;
+    };
+    let span = Span::new(zero.start, rest.end);
+    p.report(
+        Diagnostic::error("E0134", "Twila writes numbers in tens", span)
+            .with_label(format!("this is {n}"))
+            .with_note(
+                "a color is `Color.rgb(red: 255, green: 0, blue: 0)`, or named in `theme { }`",
+            )
+            .with_fix(Fix::replace(format!("write `{n}`"), span, n.to_string())),
+    );
+    p.bump();
+}
+
+/// At the `(` of `(Int, String) -> Bool`: an arrow after its `)`.
+fn arrow_type(p: &Parser) -> bool {
+    let mut depth = 0;
+    let mut i = 0;
+    loop {
+        match p.peek(i) {
+            L_PAREN => depth += 1,
+            R_PAREN => {
+                depth -= 1;
+                if depth == 0 {
+                    return p.peek(i + 1) == THIN_ARROW;
+                }
+            }
+            EOF | NEWLINE | L_BRACE | R_BRACE => return false,
+            _ => {}
+        }
+        i += 1;
+    }
+}
+
 fn fn_sig(p: &mut Parser) {
     if !matches!(p.current(), ASYNC_KW | THIN_ARROW | BANG) {
         return;
@@ -1160,6 +1209,29 @@ pub(crate) fn ty(p: &mut Parser) {
                 }
                 close(p, R_PAREN, open);
             }
+            fn_sig(p);
+            m.complete(p, FN_TYPE)
+        }
+        // `(Int) -> Bool`, `() -> Int`: Swift's and Kotlin's function type.
+        L_PAREN if arrow_type(p) => {
+            let m = p.start();
+            let open = p.current_span();
+            p.report(
+                Diagnostic::error("E0134", "a function's type starts with `fn`", open)
+                    .with_label("`(...) -> ...` is a function type in Swift and Kotlin")
+                    .with_note(
+                        "in Twila it's `fn(Int) -> Bool`, or `fn()` for one that gives nothing",
+                    )
+                    .with_fix(Fix::insert("add `fn`", open.start, "fn")),
+            );
+            p.bump();
+            while !p.at(R_PAREN) && starts_type(p.current()) {
+                ty(p);
+                if !p.eat(COMMA) {
+                    break;
+                }
+            }
+            close(p, R_PAREN, open);
             fn_sig(p);
             m.complete(p, FN_TYPE)
         }
@@ -1816,12 +1888,30 @@ pub(crate) fn stmt(p: &mut Parser) {
             ERROR
         }
         _ => {
+            let start = p.current_span().start;
             let Some(_) = expr(p) else {
                 m.abandon(p);
                 p.skip_line();
                 return;
             };
             if matches!(p.current(), EQ | PLUS_EQ | MINUS_EQ | STAR_EQ | SLASH_EQ) {
+                p.bump();
+                expr(p);
+                ASSIGN_STMT
+            } else if p.at(PERCENT) && p.nth_at(1, EQ) {
+                // `n %= 3`.
+                let to = p.between(start, p.prev_end()).to_string();
+                let op = Span::new(p.current_span().start, p.span_at_index(p.index() + 1).end);
+                p.report(
+                    Diagnostic::error("E0134", "Twila has no `%=`", op)
+                        .with_label(format!("write `{to} = {to} % ...`"))
+                        .with_fix(Fix::replace(
+                            format!("use `= {to} %`"),
+                            op,
+                            format!("= {to} %"),
+                        )),
+                );
+                p.bump();
                 p.bump();
                 expr(p);
                 ASSIGN_STMT
@@ -2040,6 +2130,10 @@ fn binary(p: &mut Parser, min: u8, r: Restrictions) -> Option<CompletedMarker> {
             last_op = Some(op);
             continue;
         }
+        // `n %= 3`: the statement says what Twila writes.
+        if op == PERCENT && p.nth_at(1, EQ) {
+            break;
+        }
         // `count++`: Twila adds with `+= 1`.
         if matches!(op, PLUS | MINUS)
             && p.nth_at(1, op)
@@ -2254,6 +2348,7 @@ fn primary(p: &mut Parser) -> Option<CompletedMarker> {
     let kind = match p.current() {
         INT | FLOAT | TRUE_KW | FALSE_KW | NONE_KW => {
             p.bump();
+            other_base(p);
             LITERAL
         }
         STRING_START => {

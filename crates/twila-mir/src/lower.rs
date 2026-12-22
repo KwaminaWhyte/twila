@@ -1945,9 +1945,10 @@ impl<'c> Lower<'c> {
         views: bool,
     ) -> Expr {
         let it = self.with_builder(false, |l| l.expr(iter));
-        let make = |slot, over, body| {
+        // `key` is the item, or a map's key: which one it is, in a view.
+        let make = |slot, over, key: Expr, whole, body| {
             if views {
-                Expr::ForViews(slot, Box::new(over), Box::new(body))
+                Expr::ForViews(slot, Box::new(over), Box::new(key), whole, Box::new(body))
             } else {
                 Expr::For(slot, Box::new(over), Box::new(body))
             }
@@ -1955,7 +1956,7 @@ impl<'c> Lower<'c> {
         let Some(second) = second else {
             let s = self.declare_local(local);
             let b = self.expr(body);
-            return make(s, it, b);
+            return make(s, it, Expr::Local(s), false, b);
         };
         let map = self.is_std_of(iter, "Map");
         let items = self.temp_slot("items");
@@ -1976,10 +1977,11 @@ impl<'c> Lower<'c> {
                 inclusive: false,
             }
         };
+        let key = if map { Expr::Local(first) } else { get.clone() };
         let body = Expr::Block(vec![Expr::Let(other, Box::new(get)), b]);
         Expr::Block(vec![
             Expr::Let(items, Box::new(it)),
-            make(first, over, body),
+            make(first, over, key, map, body),
         ])
     }
 
@@ -2190,7 +2192,9 @@ impl<'c> Lower<'c> {
                             hir::Literal::Int(s) => {
                                 Lit::Int(s.replace('_', "").parse().unwrap_or(0))
                             }
-                            hir::Literal::Float(s) => Lit::Float(s.parse().unwrap_or(0.0)),
+                            hir::Literal::Float(s) => {
+                                Lit::Float(s.replace('_', "").parse().unwrap_or(0.0))
+                            }
                             hir::Literal::Bool(b) => Lit::Bool(*b),
                             hir::Literal::None => Lit::None,
                             hir::Literal::Color(c) => Lit::Color(c.clone()),
@@ -2368,7 +2372,7 @@ fn renumber(e: Expr, new_of: &[Slot]) -> Expr {
         Expr::Closure(f, caps) => Expr::Closure(f, caps.into_iter().map(s).collect()),
         Expr::IfLet(x, v, t, f) => Expr::IfLet(s(x), r(v), r(t), r(f)),
         Expr::For(x, i, b) => Expr::For(s(x), r(i), r(b)),
-        Expr::ForViews(x, i, b) => Expr::ForViews(s(x), r(i), r(b)),
+        Expr::ForViews(x, i, k, w, b) => Expr::ForViews(s(x), r(i), r(k), w, r(b)),
         Expr::Catch {
             expr,
             slot,

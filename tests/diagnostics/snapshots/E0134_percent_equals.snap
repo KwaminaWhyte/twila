@@ -1,0 +1,15 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila has no `%=`
+
+   ┌─ E0134_percent_equals.twl:3:8
+   │
+ 3 │   left %= 10
+   │        ^^ write `left = left % ...`
+   │
+help: use `= left %`
+   │
+ 3 │   left = left % 10
+   │
+   = more: twila explain E0134

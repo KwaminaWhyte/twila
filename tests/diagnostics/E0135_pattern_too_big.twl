@@ -1,0 +1,6 @@
+fn kind(n: Int) -> String {
+  match n {
+    99999999999999999999 => "card"
+    _ => "other"
+  }
+}

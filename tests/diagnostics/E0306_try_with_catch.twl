@@ -1,0 +1,7 @@
+fn load() -> String ! String {
+  throw "offline"
+}
+
+fn title() -> String {
+  try load() catch { "none" }
+}

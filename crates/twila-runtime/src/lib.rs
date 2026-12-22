@@ -2876,6 +2876,7 @@ impl Runtime {
     fn buttons(&self, v: &Value, out: &mut Vec<(String, String, Option<Value>)>) {
         match v {
             Value::Fragment(items) => items.iter().for_each(|i| self.buttons(i, out)),
+            Value::Keyed(_, v) => self.buttons(v, out),
             Value::View(n) if &*n.kind == "Button" => {
                 let label = n.prop("label").map(|l| l.to_string()).unwrap_or_default();
                 let style = match n.prop("style") {
@@ -3313,10 +3314,24 @@ impl Runtime {
     fn expand(&mut self, v: Value, owner: InstanceId, path: &str, out: &mut Vec<RNode>) {
         match v {
             Value::Fragment(items) => {
+                let mut seen = std::collections::HashMap::new();
                 for (i, item) in items.iter().enumerate() {
-                    self.expand(item.clone(), owner, &format!("{path}.{i}"), out);
+                    let at = match item {
+                        Value::Keyed(k, _) => {
+                            // Two items with one id: the second is its own.
+                            let n = seen.entry(k.clone()).or_insert(0);
+                            *n += 1;
+                            match *n {
+                                1 => format!("{path}.={k}"),
+                                n => format!("{path}.={k}#{n}"),
+                            }
+                        }
+                        _ => format!("{path}.{i}"),
+                    };
+                    self.expand(item.clone(), owner, &at, out);
                 }
             }
+            Value::Keyed(_, v) => self.expand((*v).clone(), owner, path, out),
             Value::View(node) if &*node.kind == "Canvas" => {
                 let Some(Value::Ui(r)) = node.prop("game").cloned() else {
                     return;
@@ -3641,7 +3656,7 @@ impl Runtime {
             _ => Rc::new(Vec::new()),
         };
         let mut out = vec![("count", Prop::Num(list.len() as f64))];
-        if let Some(k) = list.first().and_then(|f| row_key(&vm, f)) {
+        if let Some(k) = list.first().and_then(|f| vm.row_key(f)) {
             out.push(("head", Prop::Str(k)));
         }
         if let Some(f) = sections {
@@ -3712,7 +3727,7 @@ impl Runtime {
         path: &str,
     ) -> RNode {
         let vm = self.vm.clone();
-        let key = row_key(&vm, item).unwrap_or_else(|| i.to_string());
+        let key = vm.row_key(item).unwrap_or_else(|| i.to_string());
         let arg = match items {
             Value::Binding(b) => {
                 let mut b = (**b).clone();
@@ -3950,21 +3965,6 @@ pub(crate) fn is_fn(v: &Value) -> bool {
         v,
         Value::Closure(_) | Value::Bound(..) | Value::KeyPath(_) | Value::BuiltinFn(..)
     )
-}
-
-/// A list row's identity: its `id` field, if it has one.
-fn row_key(vm: &Vm, item: &Value) -> Option<String> {
-    match item {
-        Value::Record(t, fields) | Value::Case(t, _, fields) => {
-            let i = vm.module.program.ty(*t).field("id")?;
-            Some(fields.get(i)?.to_string())
-        }
-        Value::Entity(t, fields) => {
-            let i = vm.module.program.ty(*t).field("id")?;
-            Some(fields.borrow().get(i)?.to_string())
-        }
-        _ => None,
-    }
 }
 
 /// The `presentation:` and `transition:` of the first `Screen` in a
