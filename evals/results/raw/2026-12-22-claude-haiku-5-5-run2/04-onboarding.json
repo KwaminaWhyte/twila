@@ -1,0 +1,47 @@
+{
+  "task": "04-onboarding",
+  "title": "Onboarding pages",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 47.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 20,
+    "total_cost_usd": 0.020206710000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 46422,
+    "result": "The onboarding is built, and `twila check`, `twila test` and `twila fmt` all pass. The app opens on `Onboarding`, showing \"Track your spending\" and \"1 of 3\", with Skip and Next buttons. Four tests pass.\n\n**What's in the app**\n- `app/screens/onboarding.twl`: `Onboarding` with the three pages, \"1 of 3\" to \"3 of 3\", Skip on pages 1 and 2, and Next, which becomes \"Get started\" on page 3. Its three tests cover moving through the pages and both Skip buttons.\n- `app/screens/home.twl`: `Home`, which says \"You're all set\". It has one test.\n- `app/app.twl`: `start Onboarding()` is the first screen.\n\n**Choices I made**\n- **App name:** I renamed the app from `Onboarding` to `OnboardingApp`, because it can't share a name with its first screen.\n- **Navigation:** Skip and \"Get started\" use `replace Home()` rather than `go`. That way the back button can't return to the pages. If you want `go`, it's a one-word change in each place.\n- **Screen title:** Both screens hide the navigation bar and use an empty title, so no text beyond your labels appears.\n- **No body text:** You only specified titles, so the pages have none.\n\n**Not done: deleting the sample files.** The shell here can't delete files, so I emptied `app/screens/detail.twl`, `app/components/item-row.twl` and `app/model.twl` instead. They're empty files now. Delete them when you can. `README.md` and `AGENTS.md` still describe the old list app.",
+    "tokens_in": 362995,
+    "tokens_out": 9876,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless"
+  ]
+}

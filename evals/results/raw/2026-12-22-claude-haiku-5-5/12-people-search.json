@@ -1,0 +1,49 @@
+{
+  "task": "12-people-search",
+  "title": "People directory with search",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 80.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 25,
+    "total_cost_usd": 0.02757194,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 79916,
+    "result": "The `People` screen is done. `twila check` passes, `twila test` passes (4 of 4), and `twila fmt` changed nothing. The headless run shows each name with its team underneath.\n\n**What's in place**\n- `app/screens/people.twl`: `People` (no parameters). It has a \"Search people\" field above the list. The list filters by name as you type, ignoring case, and shows \"No one matches\" when nothing fits. It has the four tests.\n- `app/api.twl`: `loadPeople()` calls `GET https://api.example.com/people`. The screen calls this function rather than `http` directly, as AGENTS.md asks.\n- `app/model.twl`: a `Person` type with `id: Int`, `name` and `team`.\n- `app/app.twl`: now starts on `People()`.\n- `mocks/people.json` already held the four sample people, so tests and `twila dev` use it without changes.\n\n**Choices I made**\n- The search matches substrings of the name only. Typing a team name shows \"No one matches\", which a test covers.\n- While loading, a spinner shows. If the request fails, the screen shows the error message from the server.\n- \"No one matches\" also shows if the server returns an empty list.\n\n**Needs your action**\nI can't delete files in this session, since the shell only runs `twila`. To clear the starter, I emptied `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`, and removed the old `Item` type and `items` state. Their tests failed, so I emptied them. Please run `rm` on those three files. `README.md`, `CLAUDE.md` and `AGENTS.md` still describe the old to-do list.\n\nI didn't run the app on a phone or test the failure path, since the tests only cover the successful load.",
+    "tokens_in": 534161,
+    "tokens_out": 16733,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless app/app.twl"
+  ]
+}

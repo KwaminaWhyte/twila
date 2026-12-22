@@ -1,0 +1,45 @@
+{
+  "task": "09-pin-setup",
+  "title": "Create a PIN, kept securely",
+  "category": "form",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 92.8,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 20,
+    "total_cost_usd": 0.014317830000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 92405,
+    "result": "The `CreatePin` screen is built, and `flutter analyze` and `flutter test` both pass (no issues; 5 tests passed).\n\n**What I added**\n\n- **`lib/screens/create_pin.dart`**: the `CreatePin` widget with \"New PIN\" and \"Confirm PIN\" fields (obscured, number keyboard) and a \"Set PIN\" button. Messages appear below the button:\n  - Not exactly 4 digits: \"PIN must be 4 digits\"\n  - Mismatch: \"PINs don't match\"\n  - Saved: \"PIN set\"\n- **`lib/pin_storage.dart`**: a small `PinStorage` wrapper around `flutter_secure_storage`, which uses the Keychain on iOS/macOS and Keystore-backed encryption on Android. The PIN survives restarts.\n- **`test/create_pin_test.dart`**: tests for the hidden fields, each validation message, and that a valid PIN is written to storage. Storage is faked, so the tests don't touch the real Keychain.\n- **`pubspec.yaml`**: added `flutter_secure_storage` (11.2.0).\n\n**Choices I made**\n\n- **Import**: the project already uses `material_ui`, and the analyzer flags `package:flutter/material.dart` as deprecated, so the screen imports `material_ui`.\n- **Validation**: the field accepts any input, and the 4-digit check runs on submit. A length cap would have hidden the \"must be 4 digits\" error.\n- **Storage**: the PIN is stored as typed, not hashed. Secure storage protects it at rest, but hashing is a possible next step.\n- **Navigation**: `CreatePin` is not wired into the app. `main.dart` still shows the counter demo, since replacing it is your call.\n\n**Not verified**\n\n- I haven't run this on a device or simulator. Android may need a higher `minSdkVersion` for `flutter_secure_storage`, so check `android/app/build.gradle.kts` before building for Android.\n- I couldn't read the `flutter_secure_storage` source directly (the sandbox limits reads to the project folder), so the test fake's method signatures were checked by the compiler rather than by reading the package.",
+    "tokens_in": 285713,
+    "tokens_out": 11929,
+    "denied": [
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "Analyzing pinsetup...                                           \n\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/screens/create_pin.dart:1:1 \u2022 deprecated_member_use\n\n1 issue found. (ran in 2.4s)\n",
+  "calls": [
+    "flutter pub add flutter_secure_storage",
+    "flutter analyze",
+    "flutter analyze",
+    "flutter test",
+    "flutter test",
+    "flutter analyze",
+    "flutter analyze --no-pub"
+  ],
+  "regraded": "first try: the analyzer had only hints and warnings, which the runner counted as errors until 22 Dec 2026"
+}

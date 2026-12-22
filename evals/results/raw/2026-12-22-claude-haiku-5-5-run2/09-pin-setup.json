@@ -1,0 +1,59 @@
+{
+  "task": "09-pin-setup",
+  "title": "Create a PIN, kept securely",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 77.2,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 30,
+    "total_cost_usd": 0.031181100000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 76721,
+    "result": "The `CreatePin` screen is in place and the app now starts on it. `twila check` passes, and `twila test` passes all 6 tests.\n\n**What changed**\n\n- **`app/app.twl`**: adds `secure stored state pin: String? = none`, which keeps the PIN in the Keychain on iOS and the Keystore on Android, so it survives restarts. The app now starts on `CreatePin()`.\n- **`app/screens/create-pin.twl`** (new): the `CreatePin` screen, with two secure number fields, \"New PIN\" and \"Confirm PIN\", and a \"Set PIN\" button. It checks in this order:\n  1. Not exactly 4 digits: \"PIN must be 4 digits\". Letters, signs and spaces are rejected too.\n  2. The two entries differ: \"PINs don't match\".\n  3. Otherwise it saves the PIN and shows \"PIN set\".\n  \n  It has four tests, one for each case in the spec, plus a letters case.\n- **`app/screens/home.twl`**: no logic change. I only restored the original line after experimenting with it.\n\n**Choices I made**\n\n- **Starter to-do screens kept.** `Home`, `Detail` and `ItemRow` are no longer the start screen, but I didn't delete them. Their tests still run, and I can remove them if you want the project to be PIN-only.\n- **Message placement.** The messages appear as text below the button, not as errors under the fields.\n- **Fields are not cleared after success.** The spec didn't say, so they keep their values.\n\n**Not verified**\n\n- The PIN is stored in the Keychain or Keystore, but I haven't checked that it survives a real restart. The tests run headless, where secure state lives only in memory.\n- `twila run --headless` shows the layout: two secure fields and the button. It doesn't show the error messages. The tests confirm those texts appear.",
+    "tokens_in": 1075485,
+    "tokens_out": 14360,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the PIN is kept in the phone's secure storage",
+      "ok": true
+    }
+  ],
+  "grader_total": 4,
+  "grader_missing": [],
+  "grader_passed": 4,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 6,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test",
+    "twila run --headless"
+  ]
+}

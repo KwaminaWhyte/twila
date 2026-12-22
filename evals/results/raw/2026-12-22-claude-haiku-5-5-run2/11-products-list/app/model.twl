@@ -1,0 +1,12 @@
+pub type Item {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+}
+
+// A product the server sells, as `GET /products` answers it.
+pub type Product {
+  id: Int
+  name: String
+  price: Float
+}

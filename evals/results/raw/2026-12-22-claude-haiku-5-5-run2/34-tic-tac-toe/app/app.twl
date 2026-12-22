@@ -1,0 +1,8 @@
+// The app: the first screen is the game.
+//   screens/tic-tac-toe.twl  the board, its rules and its tests
+
+use "./screens/tic-tac-toe" { TicTacToe }
+
+app TicTacToeApp {
+  start TicTacToe()
+}

@@ -1,0 +1,48 @@
+{
+  "task": "08-address-form",
+  "title": "Delivery address form",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 49.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 20,
+    "total_cost_usd": 0.022709480000000004,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 49169,
+    "result": "The address form is built. `twila check` and `twila test` both pass (4 of 4 tests), and `twila fmt` left the files unchanged.\n\n**Needs your action:** I have no tool to delete files, so I emptied the four to-do sample files instead. Please delete these:\n- `app/model.twl`\n- `app/components/item-row.twl`\n- `app/screens/home.twl`\n- `app/screens/detail.twl`\n\n**What's in place**\n- `app/screens/address-form.twl` holds `AddressForm`, which takes no parameters. It has the \"Full name\" field, the \"Phone\" field with the phone keyboard, a \"City\" picker (Accra, Kumasi, Tamale, Cape Coast, Accra first), and a \"Save address\" button.\n- On save, a blank name shows \"Enter your full name\" under its field. A phone that isn't exactly 10 digits shows \"Enter a 10-digit phone number\" under its field.\n- When both pass, the messages clear and the line \"Deliver to Ama Mensah, Kumasi, 0244123456\" appears below the button. If either check fails, that line is removed.\n- `app/app.twl` now starts `AddressForm()`. I renamed the app to `AddressApp`, because the old name was one letter-case away from the screen name.\n- Four tests sit at the bottom of the screen file: a complete address shows the summary, an empty name is refused, a 9-digit phone is refused, and a phone with letters is refused.\n\n**Choices I made**\n- The name is trimmed, so spaces alone count as empty. The summary uses the trimmed name.\n- The phone is not trimmed, so \"exactly 10 digits\" is literal: `0244 123 456` is refused.\n- The picker's selected city is not tested, because the test helpers offer no way to pick a city. The city is checked only by the default value (Accra) in the summary test.",
+    "tokens_in": 632295,
+    "tokens_out": 9705,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless"
+  ]
+}

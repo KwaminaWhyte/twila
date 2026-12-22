@@ -1,0 +1,83 @@
+// The booking flow: name, then day, then confirm. One screen, three steps.
+
+pub screen Booking {
+  state step = 1
+  state name = ""
+  state day = ""
+  state booked = false
+
+  view {
+    Screen(title: "Booking") {
+      Column(gap: 16, padding: 16) {
+        if step == 1 {
+          Text("Step 1 of 3")
+          TextField("Your name", text: $name)
+          Row(gap: 8) {
+            Spacer()
+            Button("Next", enabled: !name.trim().isEmpty) { step = 2 }
+          }
+        }
+        if step == 2 {
+          Text("Step 2 of 3")
+          Row(gap: 8) {
+            Button("Mon") { day = "Mon" }
+            Button("Tue") { day = "Tue" }
+            Button("Wed") { day = "Wed" }
+          }
+          Row(gap: 8) {
+            Button("Back") { step = 1 }
+            Spacer()
+            Button("Next", enabled: day != "") { step = 3 }
+          }
+        }
+        if step == 3 {
+          Text("Step 3 of 3")
+          Text("{name} on {day}")
+          Row(gap: 8) {
+            Button("Back") { step = 2 }
+            Spacer()
+            Button(if booked { "Booked!" } else { "Confirm" }, enabled: !booked) {
+              booked = true
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+test "a name and a day take you to the summary" {
+  let flow = launch(Booking())
+  flow.enter("Ama", into: "Your name")
+  flow.tap("Next")
+  expect(flow.sees("Step 2 of 3"))
+  flow.tap("Tue")
+  flow.tap("Next")
+  expect(flow.sees("Step 3 of 3"))
+  expect(flow.sees("Ama on Tue"))
+}
+
+test "back keeps what was entered" {
+  let flow = launch(Booking())
+  flow.enter("Ama", into: "Your name")
+  flow.tap("Next")
+  flow.tap("Wed")
+  flow.tap("Next")
+  flow.tap("Back")
+  expect(flow.sees("Step 2 of 3"))
+  flow.tap("Back")
+  expect(flow.sees("Step 1 of 3"))
+  flow.tap("Next")
+  flow.tap("Next")
+  expect(flow.sees("Ama on Wed"))
+}
+
+test "confirm shows Booked!" {
+  let flow = launch(Booking())
+  flow.enter("Ama", into: "Your name")
+  flow.tap("Next")
+  flow.tap("Mon")
+  flow.tap("Next")
+  flow.tap("Confirm")
+  expect(flow.sees("Booked!"))
+}

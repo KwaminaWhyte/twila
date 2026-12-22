@@ -35,6 +35,7 @@ error[E0106]: there's no screen called `AboutPage`
    │                              ^^^^^^^^^ not declared anywhere
    │
    = the screens are `Menu`
+   = the app doesn't use menu.twl: if it's left over, delete it
    = more: twila explain E0106
 
 ✗ 3 errors in 1 file (checked 8 files)

@@ -1,0 +1,51 @@
+use http
+
+type Quote {
+  text: String
+  author: String
+}
+
+pub screen DailyQuote {
+  state quote: Quote? = none
+  state failed = false
+
+  view {
+    Screen(title: "Quote of the day") {
+      if let q = quote {
+        Text(q.text, style: .headline)
+        Text("by {q.author}")
+      } else if failed {
+        Text("No quote today")
+      } else {
+        Spinner(label: "Loading…")
+      }
+    }
+  }
+
+  on appear {
+    await load()
+  }
+
+  fn load() async {
+    let res = await http.get("https://api.example.com/quote") catch e {
+      failed = true
+      return
+    }
+    quote = res.json<Quote>() catch e {
+      failed = true
+      return
+    }
+  }
+}
+
+test "shows the quote of the day with its author" {
+  let shop = launch(DailyQuote())
+  shop.waitFor(text: "Small steps every day.")
+  expect(shop.sees("by Efua"))
+}
+
+test "says there is no quote when the request fails" {
+  let shop = launch(DailyQuote(), offline: true)
+  shop.waitFor(text: "No quote today")
+  expect(shop.sees("Loading…") == false)
+}

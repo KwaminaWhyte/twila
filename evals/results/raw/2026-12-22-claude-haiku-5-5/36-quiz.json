@@ -1,0 +1,49 @@
+{
+  "task": "36-quiz",
+  "title": "A three-question quiz with a score",
+  "category": "game",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 55.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 22,
+    "total_cost_usd": 0.02385556,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 55271,
+    "result": "The quiz is built. `twila check` passes and `twila test` passes all five tests.\n\n**What's in the app**\n- `app/screens/quiz.twl`: the `Quiz` screen. It takes no parameters, and it has the three questions, the feedback, the \"Next question\" / \"See score\" button and the \"You got N of 3\" score view with \"Play again\". Its five tests sit at the bottom of the file.\n- `app/model.twl`: the `Question` type, replacing the starter's `Item`.\n- `app/app.twl`: now `app QuizApp { start Quiz() }`. I renamed the app because AGENTS.md says the app and its screens can't share a name.\n\n**Choices I made**\n- **Score is on the same screen, not a separate one.** After the last answer, `Quiz` swaps its question view for the score view. Your spec didn't name a separate score screen, so I kept it in one screen. If you want it as its own screen, I can split it out.\n- **Answers lock after a tap.** The choice buttons are disabled once one is picked, and \"Next question\" appears only then.\n\n**Not finished: three starter files are emptied, not deleted**\nI can't delete files from this shell, so `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl` are now empty. They compile to nothing and the checker is happy. Please delete them, along with the empty `app/components/` folder, so the project matches the layout in AGENTS.md.",
+    "tokens_in": 514346,
+    "tokens_out": 11793,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test",
+    "twila run --headless"
+  ]
+}

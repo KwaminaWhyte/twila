@@ -1,0 +1,87 @@
+// The three-step booking: a name, a day, then a summary to confirm.
+
+pub screen Booking {
+  state step = 1
+  state name = ""
+  state day = ""
+  state booked = false
+
+  derived who = name.trim()
+  derived answered: Bool = if step == 1 { !who.isEmpty } else { day != "" }
+
+  view {
+    Screen(title: "Booking") {
+      Column(gap: 16, padding: 16) {
+        if step == 1 {
+          Text("Step 1 of 3", style: .title)
+          TextField("Your name", text: $name)
+        }
+        if step == 2 {
+          Text("Step 2 of 3", style: .title)
+          Row(gap: 8) {
+            Button("Mon") { pick("Mon") }
+            Button("Tue") { pick("Tue") }
+            Button("Wed") { pick("Wed") }
+          }
+        }
+        if step == 3 {
+          Text("Step 3 of 3", style: .title)
+          Text("{who} on {day}")
+        }
+        Row(gap: 8) {
+          if step > 1 {
+            Button("Back") { goBack() }
+          }
+          if step < 3 {
+            Button("Next", enabled: answered) { goNext() }
+          } else {
+            Button(if booked { "Booked!" } else { "Confirm" }, enabled: !booked) { book() }
+          }
+        }
+      }
+    }
+  }
+
+  fn pick(choice: String) {
+    day = choice
+  }
+
+  fn goNext() {
+    step += 1
+  }
+
+  fn goBack() {
+    step -= 1
+  }
+
+  fn book() {
+    booked = true
+  }
+}
+
+test "the booking walks through three steps and books" {
+  let booking = launch(Booking())
+  expect(booking.sees("Step 1 of 3"))
+  booking.enter("Ama", into: "Your name")
+  booking.tap("Next")
+  expect(booking.sees("Step 2 of 3"))
+  booking.tap("Tue")
+  booking.tap("Next")
+  expect(booking.sees("Ama on Tue"))
+  booking.tap("Confirm")
+  expect(booking.sees("Booked!"))
+}
+
+test "going back keeps what was entered" {
+  let booking = launch(Booking())
+  booking.enter("Kofi", into: "Your name")
+  booking.tap("Next")
+  booking.tap("Wed")
+  booking.tap("Next")
+  booking.tap("Back")
+  expect(booking.sees("Step 2 of 3"))
+  booking.tap("Back")
+  booking.tap("Next")
+  booking.tap("Next")
+  expect(booking.sees("Kofi on Wed"))
+}

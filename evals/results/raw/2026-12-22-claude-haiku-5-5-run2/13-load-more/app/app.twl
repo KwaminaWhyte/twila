@@ -1,0 +1,13 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                the types
+//   screens/posts.twl        the blog's posts, a page at a time
+//   screens/home.twl         the starter's to-do list (not the first screen)
+
+use "./model" { Item }
+use "./screens/home" { Home }
+use "./screens/posts" { Posts }
+
+app Loadmore {
+  state items: List<Item> = []
+  start Posts()
+}

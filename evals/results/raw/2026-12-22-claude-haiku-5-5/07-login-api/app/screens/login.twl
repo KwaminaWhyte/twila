@@ -1,0 +1,73 @@
+use "../api" { signIn }
+use "./account" { Account }
+
+pub screen Login {
+  state email = ""
+  state password = ""
+  state error = ""
+  state busy = false
+
+  view {
+    Screen(title: "Sign in") {
+      Column(gap: 12, padding: 16) {
+        TextField("Email", text: $email, keyboard: .email)
+        TextField("Password", text: $password, secure: true)
+        if error != "" {
+          Text(error)
+        }
+        if busy {
+          Text("Signing in…")
+        }
+        Button("Sign in", enabled: !email.isEmpty && !password.isEmpty && !busy) {
+          await send()
+        }
+      }
+    }
+  }
+
+  fn send() async {
+    busy = true
+    error = ""
+    let session = await signIn(email: email, password: password) catch e {
+      busy = false
+      error = if e.status == 401 { "Email or password is wrong" } else { "Couldn't sign in. Try again." }
+      return
+    }
+    busy = false
+    app.session = session
+    replace Account()
+  }
+}
+
+test "right details open Account, which says hi" {
+  let form = launch(Login())
+  form.enter("ama@example.com", into: "Email")
+  form.enter("secret", into: "Password")
+  form.tap("Sign in")
+  form.waitFor(text: "Hi, Ama")
+}
+
+test "wrong details stay on the screen and say so" {
+  let form = launch(Login())
+  form.enter("wrong@example.com", into: "Email")
+  form.enter("nope", into: "Password")
+  form.tap("Sign in")
+  form.waitFor(text: "Email or password is wrong")
+  expect(form.sees("Sign in"))
+}
+
+test "a server error says it couldn't sign in" {
+  let form = launch(Login())
+  form.enter("down@example.com", into: "Email")
+  form.enter("secret", into: "Password")
+  form.tap("Sign in")
+  form.waitFor(text: "Couldn't sign in. Try again.")
+}
+
+test "no connection says it couldn't sign in" {
+  let form = launch(Login(), offline: true)
+  form.enter("ama@example.com", into: "Email")
+  form.enter("secret", into: "Password")
+  form.tap("Sign in")
+  form.waitFor(text: "Couldn't sign in. Try again.")
+}

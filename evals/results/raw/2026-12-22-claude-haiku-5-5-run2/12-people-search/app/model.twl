@@ -1,0 +1,6 @@
+/// A person from the people list.
+pub type Person {
+  id: Int
+  name: String
+  team: String
+}

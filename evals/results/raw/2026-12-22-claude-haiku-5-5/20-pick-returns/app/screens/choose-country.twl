@@ -1,0 +1,21 @@
+// A sheet listing the countries. Tapping one closes it and hands the country back.
+
+pub screen ChooseCountry returns String {
+  view {
+    Screen(title: "Choose country", presentation: .sheet, expands: true) {
+      Column(gap: 12, padding: 16) {
+        for c in ["Ghana", "Nigeria", "Kenya", "South Africa"] {
+          Button(c) { back with c }
+        }
+      }
+    }
+  }
+}
+
+test "the sheet lists the four countries" {
+  let sheet = launch(ChooseCountry())
+  sheet.waitFor(text: "Ghana")
+  expect(sheet.sees("Nigeria"))
+  expect(sheet.sees("Kenya"))
+  expect(sheet.sees("South Africa"))
+}

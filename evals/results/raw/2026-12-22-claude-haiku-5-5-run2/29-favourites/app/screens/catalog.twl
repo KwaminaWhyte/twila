@@ -1,0 +1,52 @@
+use "../model" { ShopItem }
+use "./favourites" { Favourites }
+
+// One product row: a filled heart beside it when it's a favourite; tapping it calls onPick.
+component ProductRow(item: ShopItem, favourite: Bool, onPick: fn()) {
+  view {
+    Row(gap: 12, padding: 16) {
+      Text(item.name, grow: 1)
+      if favourite {
+        Icon("heart.fill", says: "Favourite")
+      }
+    }
+  }
+
+  on tap { onPick() }
+}
+
+pub screen Catalog {
+  view {
+    Screen(title: "Catalog") {
+      Row(gap: 8, padding: 16) {
+        Button("Favourites ({app.favourites.count})") { go Favourites() }
+      }
+      List(app.products) { p in
+        ProductRow(item: p, favourite: app.favourites.contains(p.id), onPick: { toggle(p.id) })
+      }
+    }
+  }
+
+  fn toggle(id: String) {
+    if app.favourites.contains(id) {
+      app.favourites.removeWhere { it == id }
+    } else {
+      app.favourites.append(id)
+    }
+  }
+}
+
+test "tapping a product marks it, and tapping again unmarks it" {
+  let shop = launch(Catalog())
+  shop.tap("Kente scarf")
+  shop.waitFor(text: "Favourites (1)")
+  shop.tap("Kente scarf")
+  shop.waitFor(text: "Favourites (0)")
+}
+
+test "the button counts the favourites" {
+  let shop = launch(Catalog())
+  shop.tap("Shea butter")
+  shop.tap("Moringa tea")
+  shop.waitFor(text: "Favourites (2)")
+}

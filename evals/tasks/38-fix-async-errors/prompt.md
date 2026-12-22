@@ -13,6 +13,7 @@ help: add `use http`
   1 │ use http
   2 │
     │
+    = the app doesn't use daily-quote.twl: if it's left over, delete it
     = more: twila explain E0102
 
 ✗ 1 error in 1 file (checked 6 files)

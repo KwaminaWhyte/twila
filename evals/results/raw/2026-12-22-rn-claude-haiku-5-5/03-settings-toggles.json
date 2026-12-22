@@ -1,0 +1,41 @@
+{
+  "task": "03-settings-toggles",
+  "title": "Settings with switches",
+  "category": "new screen",
+  "framework": "rn",
+  "model": "claude-haiku-5-5",
+  "wall_s": 24.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 9,
+    "total_cost_usd": 0.00464495,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 24470,
+    "result": "The `Settings` screen is in place and `npx tsc --noEmit` passes.\n\n**What I built**\n\n- **`src/screens/Settings.tsx`** exports `Settings` (named and default). It has:\n  - A \"Notifications\" switch, on to start.\n  - A \"Dark mode\" switch, off to start.\n  - A summary line that reads \"Notifications on, dark mode off\" and updates as the switches change.\n  - A \"Reset\" button that returns both switches to their starting values.\n- **`App.tsx`** now just renders `<Settings />`. I removed the old placeholder text and its `StatusBar`, since the screen now sets its own status bar style.\n\n**Choices I made**\n\n- **Dark mode actually themes the screen.** Background, text and button colours switch, and the status bar goes light or dark to match. You didn't ask for this, so say if you only want the switch to store the value.\n- **No Expo Router.** `AGENTS.md` says to use Expo Router for navigation, but this project doesn't have it installed and there is only one screen. I rendered the screen directly from `App.tsx`. Adding the router later would mean moving this file into `src/app/`.\n- **I used only core React Native APIs** (`Switch`, `Pressable`, `Text`, `View`) and `expo-status-bar`, which was already a dependency. I didn't fetch the SDK 58 docs, because I had no way to fetch them from this session's shell.\n\n**Not done**\n\n- I did not run `npx expo lint`. I skipped it because it may prompt for an ESLint setup, and this project has no lint config.\n- I did not run the app on a device or simulator.",
+    "tokens_in": 67371,
+    "tokens_out": 4773,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "lint": true,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "npx tsc --noEmit",
+    "npx tsc --noEmit",
+    "npm install",
+    "npx eslint $TMP/twila-eval-03-settings-toggles-dds4vmob/settingstogg",
+    "npx expo lint"
+  ]
+}

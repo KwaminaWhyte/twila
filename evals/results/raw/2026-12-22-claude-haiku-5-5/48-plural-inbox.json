@@ -1,0 +1,48 @@
+{
+  "task": "48-plural-inbox",
+  "title": "Plurals in English and French",
+  "category": "localization",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 45.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 19,
+    "total_cost_usd": 0.023228640000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 45088,
+    "result": "The `Inbox` screen is in place and both `twila check` and `twila test` pass (6 of 6 tests). `twila fmt` changed nothing.\n\n- **Screen:** `app/screens/inbox.twl` has `pub screen Inbox` with one line of text and the buttons \"New message\" and \"Clear\". The line is one `plural(...)` call with the three English forms from your table.\n- **French:** `locales/fr.json` has the three French forms, \"Nouveau message\" and \"Effacer\". The tests start the screen with `locale: \"fr\"` and check the French text.\n- **Tests:** four blocks in `inbox.twl` cover the empty state, counting to 1 and 3, Clear, and French.\n\nChoices I made that you may want to change:\n\n- **Start screen:** I changed `app/app.twl` to `start Inbox()`, so the Inbox is what the app opens on. The to-do screens (`Home`, `Detail`, `ItemRow`) are still there and still pass their tests, but nothing reaches them now. Delete them if you don't want them.\n- **Inbox title:** You didn't give one, so the screen title is \"Inbox\" in English and \"Bo\u00eete de r\u00e9ception\" in French.\n- **Starter strings:** I filled in the French translations for the starter's strings too, so the to-do screens don't show blanks in French. The app name \"Pluralinbox\" is left as it is in both languages.",
+    "tokens_in": 686793,
+    "tokens_out": 8494,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila i18n extract app/app.twl --locale fr",
+    "twila test",
+    "twila fmt",
+    "twila check"
+  ]
+}

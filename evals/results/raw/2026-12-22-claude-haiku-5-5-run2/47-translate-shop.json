@@ -1,0 +1,50 @@
+{
+  "task": "47-translate-shop",
+  "title": "Translate a screen into French and Spanish",
+  "category": "localization",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 32.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 22,
+    "total_cost_usd": 0.008108250000000001,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 31604,
+    "result": "The `Shop` screen now has French and Spanish translations, and it follows the phone's language, falling back to English. `twila check` passes with no errors, `twila test` passes 5 of 5, and `twila fmt` is clean.\n\n- **Translations:** `locales/fr.json` and `locales/es.json` hold your four phrases for the four Shop strings, word for word. The keys are the English text in the views, so no screen code changed.\n- **Tests:** `app/screens/shop.twl` has three new test blocks, one each for English, French and Spanish. Each launches the screen in that locale, checks the text, and taps Checkout (or its translation) to check \"Thank you!\".\n- **Other strings:** `twila i18n extract` also added Home and Detail strings to both files, with empty values. Those show English until someone translates them.\n- **\"Shop\" title:** the screen title stays English because your table didn't include it. Add `\"Shop\": \"...\"` to each locale file to translate it.\n\nI couldn't run the app on a real phone here, so the phone-language behaviour is confirmed only through the locale tests.",
+    "tokens_in": 225636,
+    "tokens_out": 6259,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila i18n extract app/app.twl --locale fr",
+    "twila i18n extract app/app.twl --locale es",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

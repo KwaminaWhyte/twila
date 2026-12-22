@@ -1,0 +1,39 @@
+use "../model" { ShopItem }
+use "./catalog" { Catalog }
+
+// The marked products only, in catalog order.
+pub screen Favourites {
+  derived saved: List<ShopItem> = app.products.filter { app.favourites.contains(it.id) }
+
+  view {
+    Screen(title: "Favourites") {
+      if saved.isEmpty {
+        Text("No favourites yet", padding: 32)
+      } else {
+        List(saved) { p in
+          Row(gap: 12, padding: 16) {
+            Text(p.name, grow: 1)
+            Icon("heart.fill", says: "Favourite")
+          }
+        }
+      }
+    }
+  }
+}
+
+test "the favourites screen lists only the marked products" {
+  let shop = launch(Catalog())
+  shop.tap("Cocoa powder")
+  shop.tap("Moringa tea")
+  shop.tap("Favourites (2)")
+  shop.waitFor(text: "Cocoa powder")
+  expect(shop.sees("Moringa tea"))
+  expect(!shop.sees("Kente scarf"))
+  expect(!shop.sees("Shea butter"))
+}
+
+test "the favourites screen says so when there are none" {
+  let shop = launch(Catalog())
+  shop.tap("Favourites (0)")
+  shop.waitFor(text: "No favourites yet")
+}

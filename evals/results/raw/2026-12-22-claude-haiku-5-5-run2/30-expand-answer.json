@@ -1,0 +1,61 @@
+{
+  "task": "30-expand-answer",
+  "title": "An answer that expands with an animation",
+  "category": "animation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 69.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 32,
+    "total_cost_usd": 0.031004760000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 68826,
+    "result": "The `Faq` screen is in place, and `twila check` and `twila test` both pass (4 tests). I couldn't watch the animation here, so the smooth show/hide transition is untested visually.\n\n**What I built**\n- **`app/screens/faq.twl`**: `pub screen Faq`, with the question \"How do refunds work?\" and a button that reads \"Show answer\" or \"Hide answer\". Tapping it toggles a `state shown` flag inside `animate(.smooth)`. The answer, \"Refunds reach your account within 3 days.\", appears only while `shown` is true, so it fades in and out with the change. It has a test for the show/hide cycle.\n- **`app/screens/home.twl`**: I added an \"FAQ\" button in the top bar that does `go Faq()`, so you can reach the screen from the app's first screen. It has a test.\n\n**Choices I made that you may want to change**\n- **Start screen:** I left `Home` as the start screen. Starting on `Faq` broke the sample tests, because they launch `Home()` directly, outside the app context. The FAQ button is the way in.\n- **Sample screens:** I kept `Home`, `Detail` and `ItemRow`, since you didn't ask me to remove them.\n- **Screen title:** I titled the screen \"FAQ\". You didn't give a title.\n\n**A fix to the sample you didn't ask for**\nThe existing `Home` tests were already failing before my changes. The `derived left` line failed at runtime with `count { !it.done }`. I changed it to `app.items.filter { !it.done }.count`, which gives the same count and makes the tests pass. I also used `twila fmt`, which reported no changes.",
+    "tokens_in": 1210011,
+    "tokens_out": 12336,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the answer opens and closes with an animation",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 7,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila check --json",
+    "twila test --filter adding",
+    "twila run --headless app/app.twl",
+    "twila test",
+    "twila test",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check"
+  ]
+}

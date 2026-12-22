@@ -1,0 +1,9 @@
+[app]
+name = "Deeplinks"
+id = "com.example.deeplinks"
+version = "0.1.0"
+scheme = "shop"
+# icon = "assets/icon.png"    # square PNG, 1024 x 1024
+
+# [ios]
+# team = "ABCDE12345"         # your Apple Developer team, for iPhone builds

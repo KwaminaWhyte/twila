@@ -1,0 +1,55 @@
+{
+  "task": "29-favourites",
+  "title": "Favourites, kept, on their own screen",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 70.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 24,
+    "total_cost_usd": 0.029431370000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 69740,
+    "result": "The Catalog and Favourites screens are built, and `twila check` and `twila test` both pass (3 tests). Three leftover starter files still need deleting by you, because this shell can't delete files.\n\n**What's in the app**\n- **Catalog** (`app/screens/catalog.twl`): the four products with their names exactly as you gave them. Tapping a row adds or removes the favourite, and a filled heart appears beside it. The \"Favourites (n)\" button at the top shows the current count and opens Favourites.\n- **Favourites** (`app/screens/favourites.twl`): lists only the favourited products, or \"No favourites yet\" when there are none.\n- **Persistence**: the favourites are `stored state favourites` on the app, so they're kept on the phone between launches.\n- **Model** (`app/model.twl`): a `Product` type and a `catalog()` function holding the four products.\n\n**Choices I made**\n- I renamed the app from `Favourites` to `FavouritesApp`. The app and a screen can't share a name (E0104).\n- The row component `ProductRow` lives in `catalog.twl`, since only Catalog uses it.\n- The Catalog screen has the title \"Catalog\", since you didn't name one.\n- The product ids are `kente-scarf`, `shea-butter`, `cocoa-powder` and `moringa-tea`.\n- The starter's `Item` list is gone, along with its screens.\n\n**Needs your action**\n- Delete `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`. I couldn't remove them from this shell, so I reduced each to a one-line comment that says to delete it. They don't affect the build.\n\n**Not verified**\n- Persistence across relaunches isn't covered by a test. I checked the tree and the tests, but not a real relaunch.",
+    "tokens_in": 889613,
+    "tokens_out": 14280,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "favourites are kept on the phone",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test",
+    "twila run --headless"
+  ]
+}

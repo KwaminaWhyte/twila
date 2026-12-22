@@ -1,0 +1,55 @@
+{
+  "task": "27-cached-prices",
+  "title": "Prices that still show offline",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 84.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 31,
+    "total_cost_usd": 0.02904478,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 83999,
+    "result": "The `Prices` screen is in place. `twila check` and `twila test` pass (3 tests), and `twila fmt` is clean.\n\n**What the app does**\n- `Prices` (`app/screens/prices.twl`) is the start screen. It has no parameters.\n- It fetches `GET https://api.example.com/prices` on appear and shows each row as `Rice 5kg: 95.00`, using `format(decimals: 2)`.\n- The list is `stored state`, so the last prices are kept on the phone and show at once on the next launch.\n- While `device.online()` is false, the line `Offline: showing saved prices` sits above the list. It disappears when the connection returns.\n- Pull to refresh re-fetches. A failed fetch keeps the saved list and shows nothing extra.\n- `Price` (`app/model.twl`) holds `item` and `price`. `app/app.twl` now starts `Prices()`.\n\n**Choices I made**\n- The screen title is \"Market prices\". You didn't give one.\n- I removed the to-do starter (`Item`, `Home`, `Detail`, `ItemRow`), as AGENTS.md advises for samples you don't keep.\n- The `Prices` screen has no empty-state text, so a first launch with no signal shows just the offline line.\n\n**Needs your action**\n- I couldn't delete files from this shell, so I emptied `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`. Please delete these three files.\n- The README still describes the to-do starter. I left it alone.\n\n**Not verified**\n- The tests use the mock and offline switch. They don't check that the saved list survives a real relaunch. That depends on `stored state` on a screen, which the reference describes but I didn't test end to end.",
+    "tokens_in": 965339,
+    "tokens_out": 15781,
+    "denied": [
+      "Write"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the last prices are kept on the phone",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

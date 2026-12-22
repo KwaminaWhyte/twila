@@ -1,0 +1,50 @@
+{
+  "task": "46-headline-states",
+  "title": "Add loading, error and empty states to a news list",
+  "category": "add a feature",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 64.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 24,
+    "total_cost_usd": 0.01749824,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 64083,
+    "result": "The `Headlines` screen now has loading, failed and empty states. `twila check` and `twila test` both pass (5 tests), and `twila fmt` made no changes.\n\nAll changes are in `app/screens/headlines.twl`:\n\n- **Loading:** shows \"Loading headlines\u2026\" until the request finishes.\n- **Failed:** shows \"Couldn't load headlines\" and a \"Retry\" button. Retry runs the request again. This covers both server errors and no connection, since both come back as a failed request.\n- **Empty:** shows \"No headlines right now\" when the server returns an empty list.\n- **Happy path:** the list and its row styling are unchanged.\n\nThe three states come from a new `LoadState` enum on the screen, so only one can show at a time. The fetch moved into a `load()` function that both `on appear` and Retry call.\n\nTests added in the same file:\n- the loading message shows while the request is pending;\n- the titles load and show;\n- an offline start shows the failure message, and Retry loads the headlines once back online.\n\nNot verified:\n- **Empty state:** no test covers it, and I didn't run it. Every test loads the `mocks/` file, which returns headlines. The sandbox doesn't let me create a temporary mock outside the project, and I didn't want to leave a scratch file in it. The branch is a plain `headlines.isEmpty` check and passes `check`. A test for it needs a separate mock setup, which I can add if you want.\n- **Real server errors:** the failure test uses the offline mode. I didn't check how a real 500 or 404 response is reported. I assumed it takes the same failure path.",
+    "tokens_in": 428166,
+    "tokens_out": 12351,
+    "denied": [
+      "Write"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

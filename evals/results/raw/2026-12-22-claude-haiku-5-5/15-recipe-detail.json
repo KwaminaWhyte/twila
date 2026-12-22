@@ -1,0 +1,48 @@
+{
+  "task": "15-recipe-detail",
+  "title": "Recipe list that opens a detail screen",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 80.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 26,
+    "total_cost_usd": 0.029152919999999995,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 80049,
+    "result": "The recipe app is built. `twila check` and `twila test` pass (4 tests), and `twila fmt` reports no changes. Three old starter files are still on disk, empty, and you need to delete them.\n\n**Delete these** (my shell can only run `twila`, so I couldn't remove them):\n```\nrm app/screens/home.twl app/screens/detail.twl app/components/item-row.twl\n```\n\n**What's in the project**\n- `app/screens/recipes.twl`: `Recipes` loads the list and shows a spinner while it waits. Each row shows the title and \"45 min\", and tapping a row opens that recipe. The row is a `RecipeRow` component in the same file, since only this screen uses it.\n- `app/screens/recipe-detail.twl`: `RecipeDetail(recipeId: Int)` shows \"Loading recipe\u2026\" until the data arrives. Then it shows the title, an \"Ingredients\" heading with each ingredient, and a \"Steps\" heading with \"1. Wash the rice\"-style numbering.\n- `app/api.twl`: `loadRecipes()` and `loadRecipe(id)`, which the screens call. The URLs are the ones you gave.\n- `app/model.twl`: `RecipeSummary` (id, title, minutes) and `Recipe` (title, ingredients, steps).\n- `app/app.twl`: now starts on `Recipes()`.\n- `mocks/recipes.json`: unchanged. It already has the list, plus recipes 1 and 2 with a 0.3 s delay, so the loading text is visible.\n\n**Choices I made where you left it open**\n- **`RecipeDetail` takes a `recipeId`.** You said it opens \"for that recipe\", and the request depends on the id, so I read that as a parameter. Say if you wanted it hard-coded.\n- **Type names:** `RecipeSummary` and `Recipe`. You didn't name types, so I picked these.\n- **Messages I wrote, not yours:** \"Couldn't load the recipes. Try again in a moment.\" and \"Couldn't load this recipe. Try again in a moment.\" These show when a request fails.\n- **Tests:** four blocks, in the screens' own files. They cover the list and its minutes, tapping into a recipe, the ingredients and numbered steps, and the loading text. The loading test relies on the mock's 0.3 s delay, so it could become flaky if that delay changes.",
+    "tokens_in": 677904,
+    "tokens_out": 17141,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

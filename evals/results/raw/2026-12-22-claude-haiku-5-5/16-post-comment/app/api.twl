@@ -1,0 +1,14 @@
+use http
+use "./model" { Comment }
+
+// The server's calls for post 7's comments.
+
+pub fn loadComments() async -> List<Comment> ! HttpError {
+  let res = try await http.get("https://api.example.com/posts/7/comments")
+  try res.json<List<Comment>>()
+}
+
+pub fn postComment(text: String) async -> Comment ! HttpError {
+  let res = try await http.post("https://api.example.com/posts/7/comments", json: ["text": text])
+  try res.json<Comment>()
+}

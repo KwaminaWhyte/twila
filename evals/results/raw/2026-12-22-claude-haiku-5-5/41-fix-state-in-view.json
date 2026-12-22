@@ -1,0 +1,46 @@
+{
+  "task": "41-fix-state-in-view",
+  "title": "Fix a view that changes state while it draws",
+  "category": "fix from compiler error",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 24.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 17,
+    "total_cost_usd": 0.00817584,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 23924,
+    "result": "`twila check` now passes with no diagnostics, and `twila test` passes (3 of 3, including the new one). `twila fmt` changed nothing.\n\nThe three errors came from one screen, `app/screens/name-tag.twl`:\n\n- **E0401:** `TextField` got `text: name`. Controls that edit state need a binding, so it's now `text: $name`. Typing updates `name` as you type.\n- **E0411 (twice):** the `if` block assigned `greeting` while the view was drawing. I removed that block and declared `derived greeting = if name.isEmpty { \"Hello, stranger\" } else { \"Hello, {name}\" }`. It's recomputed from `name`, so the big line shows \"Hello, Ama\" as you type and \"Hello, stranger\" when the field is empty.\n\nI kept the screen name `NameTag`, the title \"Name tag\", the \"Your name\" label, the layout and the `Text(greeting, style: .title)` line as they were. I also added one test at the bottom of the same file that checks \"Hello, stranger\", types \"Ama\", and checks \"Hello, Ama\". Nothing else in the project changed.",
+    "tokens_in": 195777,
+    "tokens_out": 4611,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt"
+  ]
+}

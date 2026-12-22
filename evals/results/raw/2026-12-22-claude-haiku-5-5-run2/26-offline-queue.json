@@ -1,0 +1,56 @@
+{
+  "task": "26-offline-queue",
+  "title": "Reports that send when the phone is back online",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 92.1,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 30,
+    "total_cost_usd": 0.031839410000000005,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 91286,
+    "result": "The Reports screen is in place, and `twila check`, `twila test` (5 passing) and `twila fmt` all pass.\n\n**What changed**\n- **`app/screens/reports.twl`** (new): the `Reports` screen. It has a \"What happened?\" text area and a \"Send\" button, which is disabled while the field is empty. Below them it shows \"All sent\" when nothing is waiting, or \"1 waiting to send\" / \"2 waiting to send\" and so on. Send clears the field, then posts.\n- **`app/api.twl`** (new): `sendReport`, which calls `http.post(\"https://api.example.com/reports\", json: [\"text\": text], queue: true)`. Screens call this rather than `http` directly, as AGENTS.md asks. `queue: true` keeps a report on the phone when there's no connection or no answer, and Twila sends it in order once the phone is back online, even after a restart.\n- **`app/app.twl`**: the app now starts on `Reports()`.\n- **`app/screens/home.twl`**: unchanged. I tried a change, but reverted it once I found the real cause (below).\n- **Tests**: three in `reports.twl`. One checks an online send shows \"All sent\". One checks an offline send shows \"1 waiting to send\", then \"All sent\" after `goOnline()`. One checks two offline reports show \"2 waiting to send\". They use the canned answer in `mocks/reports.json`.\n\n**Things you should know**\n- **Timed-out sends can be lost.** Twila keeps a write only when there's no connection or the server can't be reached. A send that times out fails with an error instead, and the text is already cleared, as you asked. I show the error with `toast`, but the report isn't kept. If that matters, the screen should keep the text on error. That goes against \"clear either way\", so I didn't do it without your say-so.\n- **Starter files are still there.** This session can't delete files, so `model.twl`, `screens/detail.twl`, `components/item-row.twl` and the list screen `home.twl` remain. AGENTS.md says to delete samples you don't keep. Once you can, delete those four files, plus the `use \"./screens/home\" { Home }` line and the `Item` state in `app.twl`. I kept them because `twila test` still runs their tests.\n- **Not run on a device.** Everything was checked with the headless test host, which fakes the network and the connection. I haven't tried a real phone going offline and back, or the app being closed and reopened with reports still waiting.\n- **No commit made.** This folder isn't a git repository, so I didn't create one.",
+    "tokens_in": 919225,
+    "tokens_out": 18041,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 6,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0201"
+  ],
+  "first_errors": "error[E0201]: this should be a `Response`, but it's nothing\n\n    \u250c\u2500 app/screens/reports.twl:25:7\n    \u2502\n 25 \u2502       toast(e.message)\n    \u2502       ^^^^^^^^^^^^^^^^ this is nothing\n    \u2502\n    = more: twila explain E0201\n\n\u2717 1 error in 1 file (checked 7 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila run --headless",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

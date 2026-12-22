@@ -1,0 +1,13 @@
+// The calls to the recipes server. Screens call these, not http directly.
+use http
+use "./model" { Recipe, RecipeInfo }
+
+pub fn loadRecipes() async -> List<Recipe> ! HttpError {
+  let res = try await http.get("https://api.example.com/recipes")
+  try res.json<List<Recipe>>()
+}
+
+pub fn loadRecipe(id: Int) async -> RecipeInfo ! HttpError {
+  let res = try await http.get("https://api.example.com/recipes/{id}")
+  try res.json<RecipeInfo>()
+}

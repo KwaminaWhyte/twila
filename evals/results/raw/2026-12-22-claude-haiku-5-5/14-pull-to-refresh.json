@@ -1,0 +1,53 @@
+{
+  "task": "14-pull-to-refresh",
+  "title": "Exchange rates with pull to refresh",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 72.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 31,
+    "total_cost_usd": 0.01928371,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 72447,
+    "result": "The Rates screen is in place. `twila check` passes with no diagnostics, and `twila test` passes all four tests, including the new ones. `twila fmt` changed nothing.\n\n**What changed**\n\n- **`app/screens/rates.twl`** (new): the `Rates` screen. It loads `https://api.example.com/rates` when it opens. It shows \"Updated 09:00\" above the list, with one row per currency such as \"USD 11.40\". Pulling the list down fetches the rates again. If the request or the decoding fails, it shows a short message in place of the list header.\n- **`app/model.twl`**: added `Rate` (`code`, `rate`) and `RatesResponse` (`updated`, `rates`).\n- **`app/screens/home.twl`**: added a \"Rates\" button in the title bar that opens `Rates`, plus a test for it. Without this the screen couldn't be reached.\n\n**Choices I made**\n\n- The screen title is \"Rates\", and the two error messages are my wording, since you didn't give any.\n- I left `start Home()` as it was, so the app still opens on the sample list.\n- The rate test checks \"USD 11.40\", \"EUR 12.90\" and, after the pull, \"USD 11.45\" and \"Updated 09:30\", using the two answers in `mocks/rates.json`.\n\n**Needs your attention**\n\n- I wrote a copy of the Twila reference to `.docs-scratch/` inside the project so I could search it, because my file tools can't read the folder where `twila docs` saves it. I have no way to delete files here, so please delete `.docs-scratch/` yourself.",
+    "tokens_in": 505234,
+    "tokens_out": 14310,
+    "denied": [
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs",
+    "twila docs --llm --out $TMP/twila-eval-14-pull-to-refresh-s85757vr/p",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "task": "25-expenses-db",
+  "title": "Expenses in the local database",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 61.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 24,
+    "total_cost_usd": 0.02656332,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 61154,
+    "result": "The Expenses screen is built on a stored `Expense` entity, one record per expense. `twila check` and `twila test` both pass (4 tests), and `twila fmt` is applied.\n\n**Needs your action:** I couldn't delete files from this session, so `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl` are now one-line comment files. Delete them. They used the removed `Item` type, so I blanked them to keep `check` passing.\n\n**What's in place**\n- `app/model.twl`: `stored entity Expense` with `amount: Float`, `category: String` and `added: Date`. The `Item` type is gone.\n- `app/screens/expenses.twl`: `pub screen Expenses`, with the \"Total: \u2026\" line at the top, an \"Amount\" field (decimal keyboard), a \"Category\" picker (Food, Transport, Bills; Food to start), \"Add\" and \"Clear all\" buttons, then one row per expense showing like \"Food 12.50\".\n- `app/app.twl`: `start Expenses()`. The shared `items` state is removed.\n\n**Choices I made**\n- Amounts that aren't a positive number are ignored, and the field keeps its text.\n- Rows are ordered by when they were added.\n- Amounts display with two decimals and thousands separators, so 1000 shows as \"1,000.00\".\n- Category is stored as text, not an enum, so the picker labels match your wording exactly.\n\n**Not covered**\n- No test selects \"Transport\" in the picker, because the test API has no picker method. The picker itself is untested beyond the rendered tree.",
+    "tokens_in": 722095,
+    "tokens_out": 12457,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "each expense is a record in the local database",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila fmt",
+    "twila check --json",
+    "twila test",
+    "twila run --headless app/app.twl"
+  ]
+}

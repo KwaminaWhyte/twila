@@ -1,0 +1,7 @@
+// The app: the first screen. The expenses live in the phone's database (see model.twl).
+
+use "./screens/expenses" { Expenses }
+
+app Expensesdb {
+  start Expenses()
+}

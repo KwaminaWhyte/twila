@@ -1,0 +1,3 @@
+[
+  { "method": "GET", "url": "https://api.example.com/quote", "status": 200, "body": { "text": "Small steps every day.", "author": "Efua" } }
+]

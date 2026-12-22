@@ -1,0 +1,49 @@
+{
+  "task": "17-weather-cities",
+  "title": "Weather for a picked city, with an error",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 50.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 23,
+    "total_cost_usd": 0.021392269999999994,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 50291,
+    "result": "The Weather screen is built, and `twila check` and `twila test` both pass (3 of 3 tests).\n\n**What's there**\n- `app/screens/weather.twl`: the `Weather` screen. Three buttons (Accra, Kumasi, Tamale), Accra first. Picking a city calls `GET https://api.example.com/weather?city=\u2026`. The screen shows \"Weather in {city}\", \"{temp}\u00b0\" and the summary. If the request or decoding fails, it shows \"Couldn't get the weather for {city}\".\n- `app/model.twl`: a `Forecast` type (`city`, `temp`, `summary`). You didn't name a type, so I chose this name.\n- `app/app.twl`: now starts `Weather()`.\n- The screen loads on appear and reloads on each pick. An older request still in flight is cancelled, so a stale answer can't overwrite the newer city.\n- Tests cover the start state, picking Kumasi, and Tamale's failure, using the canned answers in `mocks/weather.json`.\n- `twila fmt` reports no changes, and `twila run --headless` shows the expected Accra view.\n\n**Needs your action**\n- I couldn't delete files, because this session's shell only runs `twila`. I emptied the three sample files that are no longer used: `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`. Please delete them with `rm`. They're empty, so they don't affect the check or the tests.\n\n**Choices I made**\n- The request uses `query:` with `city`, so the address is the one you gave (`?city=Accra`).\n- A 404 is treated as a failure. `Tamale` gets no retries, because 404 isn't a retry status.\n- The `README.md` in the project may still describe the old list sample. I didn't change it.\n\nI didn't commit anything, since this isn't a git repository.",
+    "tokens_in": 436367,
+    "tokens_out": 10489,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless",
+    "twila check --json",
+    "twila test"
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "task": "01-tip-calculator",
+  "title": "Tip calculator",
+  "category": "new screen",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 60.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 21,
+    "total_cost_usd": 0.023777250000000007,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 59984,
+    "result": "The tip calculator is built and is now the app's first screen. `twila check` and `twila test` both pass (4 tests), and `twila fmt` made no changes.\n\n**One thing you need to do:** I can't delete files in this session, so I emptied the four starter files: `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl` and `app/model.twl`. Please delete them. Nothing uses them now.\n\n**What's in it**\n- `app/screens/tip-calculator.twl` has `pub screen TipCalculator` with no parameters.\n- The bill field has the placeholder \"Bill amount\" and the decimal keyboard.\n- The buttons \"10%\", \"15%\" and \"20%\" set the tip. 15% is selected when the screen opens.\n- With a valid bill, it shows \"Tip: 15.00\" and \"Total: 115.00\" for a bill of 100. Otherwise it shows \"Enter the bill amount\". Empty or non-numeric input both count as invalid.\n- `app/app.twl` now starts with `TipCalculator()`.\n\n**Choices I made**\n- **App name:** I renamed the app to `TipCalculatorApp`, so it doesn't clash with the screen name. `twila.toml` is unchanged.\n- **Selected button:** the picked tip's button gets the theme's `primary` background and the others get `surface`. The reference didn't document a button style, so this is the simplest way I found to show the selection.\n- **Thousands separators:** amounts are formatted with `format(decimals: 2)`, so a bill of 1000 shows \"Tip: 150.00\" and a larger one gets commas, like \"1,150.00\". Two decimals are always shown.\n- **Negative bills:** a negative number is accepted and gets a negative tip. The spec didn't cover this, so I left it alone.\n- **Title:** the screen's title is \"Tip calculator\".\n\n**Tests** (in the screen's file)\n- 15% is selected at launch, and the tip and total show.\n- The 10% and 20% buttons change the tip and total.\n- Two decimals are always shown (bill 8 at 10% gives \"0.80\" and \"8.80\").\n- An empty or non-number bill shows \"Enter the bill amount\".\n\nI haven't checked the look on a phone. I only ran the headless view tree and the tests.",
+    "tokens_in": 446040,
+    "tokens_out": 12795,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless",
+    "twila check"
+  ]
+}

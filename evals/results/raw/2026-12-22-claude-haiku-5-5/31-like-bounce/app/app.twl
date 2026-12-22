@@ -1,0 +1,8 @@
+// The app: the first screen is the photo post.
+//   screens/photo-post.twl  the photo, its like count and the like button
+
+use "./screens/photo-post" { PhotoPost }
+
+app Likebounce {
+  start PhotoPost()
+}

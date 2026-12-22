@@ -1,0 +1,72 @@
+// Sets the app's 4-digit PIN. The PIN lives in `app.pin`, a secure stored
+// state: the phone keeps it in the Keychain (iOS) or the Keystore (Android),
+// so it survives restarts.
+
+pub screen CreatePin {
+  state newPin = ""
+  state confirmPin = ""
+  state message = ""
+
+  view {
+    Screen(title: "Create PIN") {
+      Column(gap: 12, padding: 16) {
+        TextField("New PIN", text: $newPin, keyboard: .number, secure: true)
+        TextField("Confirm PIN", text: $confirmPin, keyboard: .number, secure: true)
+        Button("Set PIN") { setPin() }
+        if message != "" {
+          Text(message)
+        }
+      }
+    }
+  }
+
+  fn setPin() {
+    if !isFourDigits(newPin) {
+      message = "PIN must be 4 digits"
+    } else if newPin != confirmPin {
+      message = "PINs don't match"
+    } else {
+      app.pin = newPin
+      newPin = ""
+      confirmPin = ""
+      message = "PIN set"
+    }
+  }
+
+  fn isFourDigits(text: String) -> Bool {
+    if text.count != 4 { return false }
+    text.split("").all { "0123456789".contains(it) }
+  }
+}
+
+test "a matching 4-digit PIN is set" {
+  let pins = launch(CreatePin())
+  pins.enter("1234", into: "New PIN")
+  pins.enter("1234", into: "Confirm PIN")
+  pins.tap("Set PIN")
+  pins.waitFor(text: "PIN set")
+}
+
+test "a PIN that isn't 4 digits is refused" {
+  let pins = launch(CreatePin())
+  pins.enter("123", into: "New PIN")
+  pins.enter("123", into: "Confirm PIN")
+  pins.tap("Set PIN")
+  pins.waitFor(text: "PIN must be 4 digits")
+}
+
+test "a PIN with letters in it is refused" {
+  let pins = launch(CreatePin())
+  pins.enter("12a4", into: "New PIN")
+  pins.enter("12a4", into: "Confirm PIN")
+  pins.tap("Set PIN")
+  pins.waitFor(text: "PIN must be 4 digits")
+}
+
+test "PINs that don't match are refused" {
+  let pins = launch(CreatePin())
+  pins.enter("1234", into: "New PIN")
+  pins.enter("1243", into: "Confirm PIN")
+  pins.tap("Set PIN")
+  pins.waitFor(text: "PINs don't match")
+}

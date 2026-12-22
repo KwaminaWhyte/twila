@@ -1,0 +1,23 @@
+use "../model" { Product, catalog }
+
+// The favourites, in catalog order. Only the ones the person has favourited.
+pub screen Favourites {
+  derived saved = catalog().filter { app.favourites.contains(it.id) }
+
+  view {
+    Screen(title: "Favourites") {
+      if saved.isEmpty {
+        Text("No favourites yet", padding: 32)
+      } else {
+        List(saved) { p in
+          Text(p.name, padding: 16)
+        }
+      }
+    }
+  }
+}
+
+test "with no favourites, the screen says so" {
+  let shop = launch(Favourites())
+  shop.waitFor(text: "No favourites yet")
+}

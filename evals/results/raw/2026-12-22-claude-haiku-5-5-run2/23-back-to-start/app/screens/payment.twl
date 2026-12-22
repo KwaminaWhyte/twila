@@ -1,0 +1,17 @@
+use "./done" { Done }
+
+// Payment: Pay now opens the order placed screen.
+pub screen Payment {
+  view {
+    Screen(title: "Pay GHS 50") {
+      Button("Pay now") { go Done() }
+    }
+  }
+}
+
+test "payment shows the amount, and pay now places the order" {
+  let shop = launch(Payment())
+  expect(shop.sees("Pay GHS 50"))
+  shop.tap("Pay now")
+  shop.waitFor(text: "Order placed")
+}

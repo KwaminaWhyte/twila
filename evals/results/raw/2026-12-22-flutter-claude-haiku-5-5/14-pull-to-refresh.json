@@ -1,0 +1,41 @@
+{
+  "task": "14-pull-to-refresh",
+  "title": "Exchange rates with pull to refresh",
+  "category": "list from API",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 50.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 17,
+    "total_cost_usd": 0.010302259999999999,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 49856,
+    "result": "The `Rates` screen is in place. `flutter analyze` reports no issues and `flutter test` passes both tests.\n\n- **Screen:** `lib/screens/rates.dart` defines `class Rates`. It shows \"Updated 09:00\" above one row per currency, formatted like \"USD 11.40\". Pulling the list down fetches again. The title is \"Rates\", which you didn't specify.\n- **API:** `lib/api.dart` holds the `GET https://api.example.com/rates` call and parsing. It throws on a non-200 response.\n- **Errors:** the screen shows \"Could not load rates.\" when the first load fails. You didn't give a message for this, so I wrote one.\n\nChoices I made:\n- **`mocks/` is missing.** The project has no `mocks/` folder, so I used inline stubs in the tests. If the canned answers are somewhere else, point me to them.\n- **`http` added.** The project had no HTTP package, so I ran `flutter pub add http`.\n- **Home screen replaced.** `lib/main.dart` now opens `Rates` instead of the counter demo.\n- **Test replaced.** `test/widget_test.dart` tested the counter, so I replaced it with two tests: the rendered content, and a pull-to-refresh that triggers a second fetch.\n\nI did not call the live endpoint, since `api.example.com` is a placeholder. The project is not a git repository, so I did not commit anything.",
+    "tokens_in": 233072,
+    "tokens_out": 8482,
+    "denied": [
+      "Glob"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "flutter pub add http",
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze --no-pub"
+  ]
+}

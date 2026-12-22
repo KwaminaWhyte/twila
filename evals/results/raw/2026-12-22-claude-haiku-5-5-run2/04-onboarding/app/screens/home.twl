@@ -1,0 +1,15 @@
+// The screen after onboarding.
+pub screen Home {
+  view {
+    Screen(title: "", bar: .hidden) {
+      Column(gap: 16, padding: 24, justify: .center, grow: 1) {
+        Text("You're all set", style: .title)
+      }
+    }
+  }
+}
+
+test "Home says you're all set" {
+  let home = launch(Home())
+  home.waitFor(text: "You're all set")
+}

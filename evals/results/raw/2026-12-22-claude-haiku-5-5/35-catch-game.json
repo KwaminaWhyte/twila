@@ -1,0 +1,69 @@
+{
+  "task": "35-catch-game",
+  "title": "A small canvas game with a saved best score",
+  "category": "game",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 133.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 33,
+    "total_cost_usd": 0.04476256999999999,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 133392,
+    "result": "Catch is built. `twila check` passes with no diagnostics, `twila test` passes (5 of 5), and `twila fmt` reports no changes.\n\n**What's in the app**\n- **`GameMenu`** (`app/screens/game-menu.twl`): title \"Catch\", \"Best: {app.best}\", and a \"Play\" button that starts the game.\n- **`CatchGame`** (`app/screens/catch-game.twl`): a real-time `game` on a 360\u00d7640 canvas. The basket follows the finger through `input.touches`, and coloured circles fall from random x positions at the top. Fall speed and spawn rate both increase over time. Each fruit caught scores 1, the score shows as \"Score: n\" at the top, and the third missed fruit replaces the game with `GameOver`.\n- **`GameOver(score: Int)`** (`app/screens/game-over.twl`): \"Score: 7\", \"New best!\" when the score beats the best, and \"Play again\" and \"Menu\" buttons. \"Play again\" starts a new game. \"Menu\" goes back to `GameMenu`.\n- **`app/app.twl`**: the app is now `CatchApp`, with `stored state best: Int = 0`, so the best score survives restarts.\n\n**Choices I made**\n- The game screen is named `CatchGame`, and the app is named `CatchApp`, so no name clashes with `Catch` or the screen names.\n- The new best is saved in `GameOver`'s `on appear`. The \"New best!\" flag is kept in state, so it still shows after the save.\n- Fruit and basket collisions treat each shape's x/y as its top-left corner. I didn't confirm that against the renderer.\n\n**Verification**\n- The tests cover the menu, the score label, the three-miss game over (60 simulated seconds), the new-best text, and \"Play again\".\n- I ran the game headless: fruit spawned and missed fruit were counted. I couldn't simulate a finger, so I haven't checked that the basket follows touch or that a catch scores.\n\n**Needs your action**\n- I couldn't delete files with the tools I have. `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl` and `app/model.twl` are now one-line \"Not used by Catch. Delete this file.\" stubs. Please delete them.\n- `twila.toml` still has the sample name \"Catchgame\" as the app's display name. Change it if you want a different name.\n\nThere's no git repository here, so I didn't commit anything.",
+    "tokens_in": 1481214,
+    "tokens_out": 27735,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the play screen is a real-time canvas game",
+      "ok": true
+    },
+    {
+      "why": "the game moves every frame",
+      "ok": true
+    },
+    {
+      "why": "the best score is saved on the phone",
+      "ok": true
+    }
+  ],
+  "grader_total": 5,
+  "grader_missing": [],
+  "grader_passed": 5,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila drive launch app/app.twl",
+    "twila drive tap Play",
+    "twila drive tree --frames",
+    "twila drive pass 4",
+    "twila drive state",
+    "twila drive stop",
+    "twila fmt",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "task": "28-saved-preferences",
+  "title": "Preferences that survive a restart",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 33.8,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 18,
+    "total_cost_usd": 0.018694710000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 33200,
+    "result": "The `Preferences` screen is in place. `twila check` passes, `twila test` passes (5 of 5), and `twila fmt` made no changes.\n\n**What I changed**\n\n- **`app/screens/preferences.twl`** (new): `pub screen Preferences`, with no parameters.\n  - A \"Units\" segmented picker, Metric or Imperial, starting on Metric.\n  - A \"Sound\" switch, starting on.\n  - Under them, \"Distances in km\" or \"Distances in miles\", and \"Sound is on\" or \"Sound is off\".\n  - Both values are `stored state` on the screen, so they're saved on the phone.\n  - Two tests: the defaults show, and choosing Imperial and turning sound off updates the text.\n- **`app/screens/home.twl`**: I added a \"Preferences\" button to the bar, which opens the screen. You didn't ask for this, but without it the screen couldn't be reached. I also added a test that the button opens it.\n\n**Choices I made**\n\n- The picker's options are the text \"Metric\" and \"Imperial\", stored as text rather than an enum, so the labels match your wording exactly.\n- The \"Preferences\" button label on `Home` is my addition. Change it if you want another label.\n\n**Not verified:** Saving across a restart. The headless tests can't restart the app, so that part relies on `stored state` working as the reference describes. Check it once on a device or in `twila dev --web` by changing a setting, relaunching, and confirming it stayed.",
+    "tokens_in": 416417,
+    "tokens_out": 6984,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the preferences are saved on the phone",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila run --headless"
+  ]
+}

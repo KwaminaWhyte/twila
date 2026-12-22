@@ -1,0 +1,11 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl            the Note type
+//   screens/notes.twl    the notes: add one, swipe one away
+
+use "./model" { Note }
+use "./screens/notes" { Notes }
+
+app Storednotes {
+  stored state notes: List<Note> = []
+  start Notes()
+}

@@ -1,0 +1,52 @@
+{
+  "task": "19-contact-call",
+  "title": "Contacts list, detail and a call",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 72.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 27,
+    "total_cost_usd": 0.028602949999999995,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 72001,
+    "result": "The Contacts app is built. `twila check` passes, `twila test` passes (4 tests), and `twila fmt` made no changes.\n\n**Action needed from you:** I can't delete files from this shell, so `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl` are now empty. Please delete those three files.\n\n**What's in it:**\n- **`app/screens/contacts.twl`**: `Contacts` lists the three people sorted A to Z (Ama Mensah, Efua Owusu, Kofi Boateng). Tapping a name opens `ContactDetail`.\n- **`app/screens/contact-detail.twl`**: `ContactDetail` shows the name and number, with a \"Call\" button and a \"Send a text\" button. They use the built-in `Phone.call` and `Phone.text(to:)`.\n- **`app/model.twl`**: a `Person` type with `name` and `phone`. I named it `Person` rather than `Contact` because `Contact` is a built-in type.\n- **`app/app.twl`**: holds the three people and a `selected` value, and starts on `Contacts()`.\n\n**Choices I made:**\n- **Sort key:** I sorted by full name as displayed, so Ama comes before Kofi. If you meant last name, Kofi would come first.\n- **Passing the person:** `ContactDetail` takes no parameters, so `Contacts` stores the tapped person in `app.selected` before opening it.\n- **Row style:** each row is a plain button showing the name.\n- **Detail title:** the screen is titled \"Contact\".\n\nFour tests cover the sort order, opening a person's details, the Call hand-off, and the Send a text hand-off. Nothing is committed, since the folder isn't a git repository.",
+    "tokens_in": 758555,
+    "tokens_out": 14824,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 2,
+  "first_codes": [
+    "E0601"
+  ],
+  "first_errors": "error[E0601]: there's no module called `phone`\n\n   \u250c\u2500 app/screens/contact-detail.twl:1:5\n   \u2502\n 1 \u2502 use phone\n   \u2502     ^^^^^ `Phone` is built in, so it needs no `use`\n   \u2502\nhelp: remove the line\n   \u2502\n 1 \u2502 use \"./contacts\" { Contacts }\n   \u2502\n   = more: twila explain E0601\n\n\u2717 1 error in 1 file (checked 7 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check"
+  ]
+}

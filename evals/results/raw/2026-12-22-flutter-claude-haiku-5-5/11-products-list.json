@@ -1,0 +1,44 @@
+{
+  "task": "11-products-list",
+  "title": "Product list from an API, with loading and error states",
+  "category": "list from API",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 64.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 18,
+    "total_cost_usd": 0.011471730000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 63971,
+    "result": "The `Products` screen is in place, and `flutter analyze` passes with no issues. The 5 new widget tests pass.\n\n**What I built**\n- `lib/screens/products.dart`: the `Products` widget. It shows the spinner with \"Loading products\u2026\", the rows with name and price (`45.00`), \"No products yet\" for an empty array, and \"Couldn't load products\" with a \"Try again\" button on failure. I also gave the AppBar the title \"Products\", which you didn't specify.\n- `lib/api.dart`: the `Product` model and `fetchProducts()`, which calls `GET https://api.example.com/products`. Non-200 responses, network errors, bad JSON and a 15-second timeout all count as failures.\n- `test/products_test.dart`: tests for each state, the retry, and the offline case, using a mock HTTP client.\n- `pubspec.yaml`: added `http` (1.7.0) so the app can make the request.\n\n**Choices I made**\n- **Imports:** I used `package:material_ui/material_ui.dart`, matching the rest of the project. This Flutter version flags `package:flutter/material.dart` as deprecated.\n- **Client injection:** `Products` takes an optional `client` so tests can replace the network. Without it, the screen uses the real endpoint.\n- **Not wired in:** `lib/main.dart` still shows the counter demo, so the screen isn't reachable yet. I left it alone because the existing `test/widget_test.dart` depends on that home page. To show the screen, set `home: const Products()` in `main.dart`.\n\n**Could not do**\n- There is no `mocks/` folder in the project, so I couldn't check the canned answers against the spec. I built the screen from your description, and the tests use the JSON shape you gave. If the mocks differ, tell me where they are.",
+    "tokens_in": 240260,
+    "tokens_out": 10046,
+    "denied": [
+      "Glob"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "Analyzing productslist...                                       \n\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/screens/products.dart:1:1 \u2022 deprecated_member_use\n\n1 issue found. (ran in 0.9s)\n",
+  "calls": [
+    "flutter pub add http",
+    "flutter analyze",
+    "flutter analyze",
+    "flutter test test/products_test.dart",
+    "flutter analyze",
+    "flutter analyze --no-pub"
+  ],
+  "regraded": "first try: the analyzer had only hints and warnings, which the runner counted as errors until 22 Dec 2026"
+}

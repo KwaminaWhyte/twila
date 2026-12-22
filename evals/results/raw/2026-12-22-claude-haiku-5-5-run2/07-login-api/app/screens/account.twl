@@ -1,0 +1,20 @@
+use "./login" { Login }
+
+// Shown after a right sign-in: greets the person by name.
+pub screen Account {
+  view {
+    Screen(title: "Account") {
+      if let s = app.session {
+        Text("Hi, {s.name}", padding: 16)
+      }
+    }
+  }
+}
+
+test "a right sign-in opens Account and greets by name" {
+  let shop = launch(Login())
+  shop.enter("ama@example.com", into: "Email")
+  shop.enter("secret", into: "Password")
+  shop.tap("Sign in")
+  shop.waitFor(text: "Hi, Ama")
+}

@@ -1,0 +1,16 @@
+[
+  {
+    "url": "https://api.example.com/recipes",
+    "body": [ { "id": 1, "title": "Jollof rice", "minutes": 45 }, { "id": 2, "title": "Red red", "minutes": 30 } ]
+  },
+  {
+    "url": "https://api.example.com/recipes/1",
+    "delay": 0.3,
+    "body": { "title": "Jollof rice", "ingredients": ["2 cups rice", "3 tomatoes"], "steps": ["Wash the rice", "Fry the tomatoes"] }
+  },
+  {
+    "url": "https://api.example.com/recipes/2",
+    "delay": 0.3,
+    "body": { "title": "Red red", "ingredients": ["2 cups beans", "Palm oil"], "steps": ["Soak the beans", "Cook in palm oil"] }
+  }
+]

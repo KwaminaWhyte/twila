@@ -1,0 +1,52 @@
+{
+  "task": "22-deep-links",
+  "title": "Open the app from a link",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 51.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 20,
+    "total_cost_usd": 0.022732790000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 50759,
+    "result": "Both links work and the project passes `twila check` and `twila test` (7 tests, all passing). `twila fmt` changed nothing.\n\n- **`shop://product/42`** opens `ProductPage` with the text \"Product 42\". Any id works, so `shop://product/7` shows \"Product 7\".\n- **`shop://cart`** opens `Cart` with \"Your cart is empty\".\n- **Anything else** does nothing. The app stays where it is.\n\nChanges:\n- `twila.toml`: `scheme = \"shop\"` under `[app]`.\n- `app/app.twl`: `on open(link)` matches `link.path` and calls `go` for each known link. It also has a test for an unknown link.\n- `app/screens/product-page.twl`: the new `ProductPage` screen, with two tests.\n- `app/screens/cart.twl`: the new `Cart` screen, with two tests.\n\nChoices I made:\n- **`ProductPage` takes a parameter**, `productId: String`. Your \"(any id)\" needs the id to reach the screen, so I read it as a parameter you asked for. `Cart` takes none.\n- **Screen titles** are \"Product\" and \"Cart\". You didn't specify titles, and a screen needs one.\n- **File names** are `product-page.twl` and `cart.twl`, following the hyphenated style of `item-row.twl`.\n\nI tested the links through the headless test harness only. I didn't run the app on a phone or in the browser preview.",
+    "tokens_in": 617172,
+    "tokens_out": 9877,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 7,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the app registers the shop:// scheme",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check"
+  ]
+}

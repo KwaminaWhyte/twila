@@ -1,0 +1,89 @@
+// A contact form for the support team. Screen readers hear each field's
+// label with its error, and the Send button's hint says what it does.
+pub screen ContactUs {
+  state email = ""
+  state message = ""
+  state emailError: String? = none
+  state messageError: String? = none
+  state sent = false
+
+  // What a screen reader says for the message box: its label, and the error if any.
+  derived messageLabel = if let e = messageError { "Message. {e}" } else { "Message" }
+
+  view {
+    Screen(title: "Contact us") {
+      Column(gap: 12, padding: 16) {
+        TextField("Your email", text: $email, keyboard: .email, autofill: .email, error: emailError)
+        TextArea("Message", text: $message, says: messageLabel)
+        if let e = messageError {
+          Text(e, color: .danger, role: .decoration)
+        }
+        Button("Send", hint: "Sends your message to our support team") { send() }
+        if sent {
+          Text("Message sent")
+        }
+      }
+    }
+  }
+
+  fn send() {
+    if email.trim().contains("@") {
+      emailError = none
+    } else {
+      emailError = "Enter a valid email"
+    }
+    if message.trim().isEmpty {
+      messageError = "Write a message"
+    } else {
+      messageError = none
+    }
+    sent = emailError == none && messageError == none
+  }
+}
+
+test "an email without @ shows an error under the field" {
+  let form = launch(ContactUs())
+  form.enter("ama.example.com", into: "Your email")
+  form.enter("Hello", into: "Message")
+  form.tap("Send")
+  form.waitFor(text: "Enter a valid email")
+  expect(!form.sees("Message sent"))
+}
+
+test "an empty message shows an error under the message box" {
+  let form = launch(ContactUs())
+  form.enter("ama@example.com", into: "Your email")
+  form.tap("Send")
+  form.waitFor(text: "Write a message")
+  expect(!form.sees("Message sent"))
+}
+
+test "a valid email and message show Message sent" {
+  let form = launch(ContactUs())
+  form.enter("ama@example.com", into: "Your email")
+  form.enter("Hello", into: "Message")
+  form.tap("Send")
+  form.waitFor(text: "Message sent")
+}
+
+test "the error is read with its field" {
+  let form = launch(ContactUs())
+  form.enter("nope", into: "Your email")
+  form.enter("Hello", into: "Message")
+  form.tap("Send")
+  form.waitFor(text: "Enter a valid email")
+  expect(form.spoken().join(" | ").contains("Enter a valid email"))
+}
+
+test "the message error is read with the message box" {
+  let form = launch(ContactUs())
+  form.enter("ama@example.com", into: "Your email")
+  form.tap("Send")
+  form.waitFor(text: "Write a message")
+  expect(form.spoken().join(" | ").contains("Message. Write a message"))
+}
+
+test "Send says what it does to a screen reader" {
+  let form = launch(ContactUs())
+  expect(form.spoken().join(" | ").contains("Sends your message to our support team"))
+}

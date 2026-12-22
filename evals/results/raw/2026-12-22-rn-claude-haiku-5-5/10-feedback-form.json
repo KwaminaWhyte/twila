@@ -1,0 +1,41 @@
+{
+  "task": "10-feedback-form",
+  "title": "Feedback form that posts to an API",
+  "category": "form",
+  "framework": "rn",
+  "model": "claude-haiku-5-5",
+  "wall_s": 32.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 13,
+    "total_cost_usd": 0.006864849999999999,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 31870,
+    "result": "The Feedback screen is in place and `npx tsc --noEmit` passes.\n\n**What changed**\n- **`src/screens/Feedback.tsx`** exports the `Feedback` component:\n  - Five buttons labelled \"1\" to \"5\". Picking one shows \"Your rating: 4\" (the number changes with the pick).\n  - A multi-line text box with the placeholder \"Tell us more\".\n  - A \"Send\" button that is disabled until a rating is picked, and also while a request is in flight.\n  - Send POSTs `{\"rating\": ..., \"comment\": ...}` as JSON to `https://api.example.com/feedback`. A non-OK status or network error counts as a failure.\n  - On success the form is replaced by \"Thanks for your feedback!\". On failure the form stays and \"Couldn't send. Try again.\" appears.\n- **`App.tsx`** now renders `Feedback` instead of the starter text.\n\n**Choices I made**\n- I used plain React Native components (`Pressable`, `TextInput`, `ScrollView`) rather than a UI library, so no new dependencies were added.\n- The comment is sent exactly as typed, without trimming.\n- A non-2xx response is treated as a failure.\n\n**Not done or unverified**\n- **No `mocks/` folder exists** in the project, so I couldn't use canned answers. The screen calls the real URL. If you want mocked responses for tests, point me at the files or tell me the expected shape.\n- **Expo docs not checked.** `AGENTS.md` asks for versioned Expo docs before writing code. I have no way to fetch URLs in this session, so I relied on stable React Native APIs.\n- **Lint not run.** The project has no ESLint setup, and `npx expo lint` would prompt for setup.\n- **Not run on a device.** I only typechecked. I did not start the app or send a request.",
+    "tokens_in": 94502,
+    "tokens_out": 7287,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "lint": true,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "npx tsc --noEmit",
+    "npx tsc --noEmit",
+    "npm install",
+    "npx eslint $TMP/twila-eval-10-feedback-form-dlj_6san/feedbackform/sr",
+    "npx expo lint"
+  ]
+}

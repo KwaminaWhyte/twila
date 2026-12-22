@@ -1,0 +1,21 @@
+use "./home" { Home }
+
+// The product a `shop://product/{id}` link opens.
+pub screen ProductPage(productId: String) {
+  view {
+    Screen(title: "Product") {
+      Text("Product {productId}", padding: 16)
+    }
+  }
+}
+
+test "a product link shows that product" {
+  let shop = launch(Home())
+  shop.open("shop://product/42")
+  shop.waitFor(text: "Product 42")
+}
+
+test "any id shows in the product page" {
+  let shop = launch(ProductPage(productId: "7"))
+  expect(shop.sees("Product 7"))
+}

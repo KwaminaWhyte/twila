@@ -1,0 +1,10 @@
+// The app: the first screen, the market prices.
+//   model.twl            the Price type
+//   api.twl              the server call
+//   screens/prices.twl   the list, with the last prices kept on the phone
+
+use "./screens/prices" { Prices }
+
+app Cachedprices {
+  start Prices()
+}

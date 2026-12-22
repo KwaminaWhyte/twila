@@ -1,0 +1,40 @@
+{
+  "task": "07-login-api",
+  "title": "Sign-in against an API",
+  "category": "form",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 74.1,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 17,
+    "total_cost_usd": 0.01241997,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 73662,
+    "result": "The sign-in screen is in place. `flutter analyze` passes with no issues, and all 7 new tests pass.\n\n**What's there**\n- `lib/screens/login.dart`: the `Login` widget with \"Email\" and \"Password\" (hidden) fields and a \"Sign in\" button. It's disabled until both fields have text, and shows \"Signing in\u2026\" while the request is in flight.\n- `lib/screens/account.dart`: the `Account` widget, which shows \"Hi, Ama\" (using the name from the response).\n- `lib/api.dart`: posts `{\"email\", \"password\"}` as JSON to `https://api.example.com/login` and maps the outcome to a result or failure.\n- `lib/main.dart`: the app now starts on `Login`. I removed the counter template it had.\n- `test/widget_test.dart`: the template counter test would fail now, so I replaced it with tests for the login flow, using a mock HTTP client.\n\n**Things you should know**\n- **There is no `mocks/` folder** in the project, so I couldn't use your canned answers. The tests use inline mock responses that match your spec. If the folder lives somewhere else, point me to it.\n- I **added the `http` package** (`flutter pub add http`). The project had no HTTP client, and `lib/api.dart` didn't exist yet.\n\n**Choices I made**\n- After a 200, the screen is replaced by `Account` (not pushed), so Back doesn't return to the login form.\n- The token is parsed but not stored, since you didn't ask for it to be kept.\n- Fields count as filled if they contain any text, including spaces.\n- Requests time out after 15 seconds, and a timeout shows \"Couldn't sign in. Try again.\"\n- A 200 with a malformed body also shows \"Couldn't sign in. Try again.\"\n- Pressing Enter in the password field submits when the form is ready.\n- The button is also disabled while a request is in flight, to prevent double submits.\n\nI did not hit the real `api.example.com` endpoint, since it's a placeholder domain. The tests cover the app side only.",
+    "tokens_in": 189312,
+    "tokens_out": 12361,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "flutter analyze $TMP/twila-eval-07-login-api-1dl4tjpc/loginapi",
+    "flutter pub add http --directory $TMP/twila-eval-07-login-api-1dl4tj",
+    "flutter analyze $TMP/twila-eval-07-login-api-1dl4tjpc/loginapi",
+    "flutter test $TMP/twila-eval-07-login-api-1dl4tjpc/loginapi/test/wid",
+    "flutter analyze --no-pub"
+  ]
+}

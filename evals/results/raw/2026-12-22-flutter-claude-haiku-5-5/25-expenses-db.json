@@ -1,0 +1,39 @@
+{
+  "task": "25-expenses-db",
+  "title": "Expenses in the local database",
+  "category": "offline storage",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 71.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 16,
+    "total_cost_usd": 0.014767140000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 70992,
+    "result": "The Expenses screen is built and backed by SQLite on the device. `flutter analyze` reports no issues and `flutter test` passes all 8 tests.\n\n**What's there**\n- **`lib/screens/expenses.dart`**: the `Expenses` widget. It has the \"Amount\" field with a decimal keyboard, a \"Category\" picker (Food, Transport, Bills, Food selected), an \"Add\" button, one \"Food 12.50\"-style row per expense, \"Total: 32.50\" at the top, and \"Clear all\".\n- **`lib/expense_store.dart`**: the `sqflite` store. Each expense is one row in an `expenses` table, and \"Clear all\" deletes every row.\n- **`lib/expense.dart`**: the `Expense` model, plus the amount parser and the two-decimal formatter.\n- **`lib/main.dart`**: the app's home is now `Expenses`. The counter template is gone.\n- **Tests**: `test/widget_test.dart` covers the screen with an in-memory store. `test/expense_test.dart` covers amount parsing and formatting. The old counter test would have failed, so I replaced it.\n\n**Choices I made**\n- I added `sqflite` with `flutter pub add sqflite`.\n- Amounts are stored as whole cents, so totals don't drift from floating-point rounding.\n- An invalid amount (empty, zero, negative, or non-numeric) is ignored silently. The field keeps its text. A valid add clears the field.\n- \"Clear all\" deletes immediately, with no confirmation, since you asked for it directly.\n- The screen takes an optional store, which is how the tests avoid the device database.\n- The new files import `material_ui`, as `main.dart` already did, so the project stays consistent.\n\n**Not verified**\nI haven't run the app on a device or simulator, so the real SQLite path is untested. Only the in-memory store is exercised by tests.",
+    "tokens_in": 238955,
+    "tokens_out": 13708,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "flutter pub add sqflite",
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze --no-pub"
+  ]
+}

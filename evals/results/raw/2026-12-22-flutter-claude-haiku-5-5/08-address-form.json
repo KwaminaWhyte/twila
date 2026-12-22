@@ -1,0 +1,41 @@
+{
+  "task": "08-address-form",
+  "title": "Delivery address form",
+  "category": "form",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 61.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 15,
+    "total_cost_usd": 0.01028477,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 61149,
+    "result": "I built `AddressForm` in `lib/screens/address_form.dart`. `flutter analyze` reports no issues, and all four tests pass, including the existing counter test.\n\n**What it does**\n- **Full name**: a text field labelled \"Full name\".\n- **Phone**: a text field labelled \"Phone\" with the phone keyboard.\n- **City**: a dropdown labelled \"City\" with Accra (selected by default), Kumasi, Tamale and Cape Coast.\n- **Save address**: a button that validates the form.\n- **Validation**: the name must not be blank after trimming, and the phone must be exactly 10 digits after trimming. Each failing field shows its message underneath. Validation also runs as the user types, so a message clears once its field is fixed.\n- **Success**: the field messages disappear and a summary line appears below the button, for example \"Deliver to Ama Mensah, Kumasi, 0244123456\".\n\n**Choices I made**\n- **Imports**: the SDK marks `package:flutter/material.dart` as deprecated and points to `material_ui`, which the project already uses. I imported `material_ui` in the screen and the test.\n- **Whitespace**: leading and trailing spaces are trimmed from the name and phone before checking and before building the summary.\n- **Button label**: the summary line sits below the button, not in a separate messages area.\n\n**Tests**\nI added `test/address_form_test.dart`. It covers:\n- empty submit showing both messages\n- a 9-digit phone showing only the phone message\n- a valid submit showing the Kumasi summary line\n\nI did not change `lib/main.dart`, so the form is not yet reachable from the running app. To show it, set `home: const AddressForm()` in `MaterialApp`.",
+    "tokens_in": 238837,
+    "tokens_out": 8277,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "Analyzing addressform...                                        \n\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/screens/address_form.dart:1:1 \u2022 deprecated_member_use\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 test/address_form_test.dart:1:1 \u2022 deprecated_member_use\n\n2 issues found. (ran in 3.1s)\n",
+  "calls": [
+    "flutter analyze",
+    "flutter analyze",
+    "flutter test test/address_form_test.dart",
+    "flutter test",
+    "flutter analyze --no-pub"
+  ],
+  "regraded": "first try: the analyzer had only hints and warnings, which the runner counted as errors until 22 Dec 2026"
+}

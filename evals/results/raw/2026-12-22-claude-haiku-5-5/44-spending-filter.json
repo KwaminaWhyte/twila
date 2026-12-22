@@ -1,0 +1,57 @@
+{
+  "task": "44-spending-filter",
+  "title": "Add filters, a total and sorting to a spending list",
+  "category": "add a feature",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 63.8,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 28,
+    "total_cost_usd": 0.018570109999999997,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 63261,
+    "result": "The Spending screen now has the three filter buttons, the total, and the \"Biggest first\" switch. `twila check` and `twila test` both pass (4 tests, including 2 new ones), and `twila fmt` made no changes.\n\n**What changed:** only `app/screens/spending.twl`.\n\n- **Filter buttons** \"All\", \"Food\" and \"Transport\" sit above the list. \"All\" starts selected, and the selected button uses the standard style while the others are plain. Tapping one shows only that category.\n- **\"Total: 85.00\"** sits under the buttons and sums the expenses showing. With no filter it reads \"Total: 139.50\".\n- **\"Biggest first\"** is a switch, off by default. On, the showing expenses sort by amount, largest first. I checked this in the headless app: with the switch on and \"All\" selected, the list reads Groceries 60.00, Taxi 30.00, Lunch 25.00, Data bundle 20.00, Trotro 4.50.\n\n**Choices I made:**\n- The filter and switch are screen state, so they reset when you leave the screen. Nothing is stored between launches. Say if you want them kept.\n- The filter buttons are plain `Button`s with selected and unselected styles, not a segmented picker. That matches your \"filter buttons\" wording.\n- The \"All\" filter also shows the \"Bills\" expense (\"Data bundle\"), since \"All\" means everything.\n- Ties in amount keep their original order.\n\n**Left in your project:** I wrote the Twila reference into `.twila-docs/` inside the project folder so I could search it, because the file tools can't read outside the project. It is about 25k tokens of docs, not part of the app. Delete the folder, or add it to `.gitignore`. I had no shell command to remove it.",
+    "tokens_in": 604646,
+    "tokens_out": 11709,
+    "denied": [
+      "Grep",
+      "Read",
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs --llm --out $TMP/twila-eval-44-spending-filter-gzvbg3wb/s",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila drive launch",
+    "twila drive tap Biggest first",
+    "twila drive tree",
+    "twila drive --help",
+    "twila drive stop"
+  ]
+}

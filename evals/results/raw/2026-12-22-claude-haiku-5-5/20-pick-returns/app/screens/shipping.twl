@@ -1,0 +1,34 @@
+use "./choose-country" { ChooseCountry }
+
+// Shipping: shows the chosen country, and opens the country sheet to change it.
+pub screen Shipping {
+  state country: String? = none
+
+  view {
+    Screen(title: "Shipping") {
+      Column(gap: 12, padding: 16) {
+        if let c = country {
+          Text("Country: {c}")
+        } else {
+          Text("Country: not chosen")
+        }
+        Button("Choose country") { await choose() }
+      }
+    }
+  }
+
+  fn choose() async {
+    if let c = await go ChooseCountry() {
+      country = c
+    }
+  }
+}
+
+test "the country starts not chosen, and the sheet hands one back" {
+  let shop = launch(Shipping())
+  shop.waitFor(text: "Country: not chosen")
+  shop.tap("Choose country")
+  shop.tap("Kenya")
+  shop.waitFor(text: "Country: Kenya")
+  expect(!shop.sees("Nigeria"))
+}

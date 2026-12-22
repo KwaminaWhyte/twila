@@ -1,0 +1,8 @@
+use http
+use "./model" { Product }
+
+// The products from the server.
+pub fn loadProducts() async -> List<Product> ! HttpError {
+  let res = try await http.get("https://api.example.com/products")
+  try res.json<List<Product>>()
+}

@@ -1,0 +1,10 @@
+// The app: the state every screen shares, and the first screen.
+//   screens/sign-up.twl  the sign-up form
+//   screens/welcome.twl  the greeting after a good sign-up
+
+use "./screens/sign-up" { SignUp }
+
+app Signupvalidation {
+  state userName: String = ""
+  start SignUp()
+}

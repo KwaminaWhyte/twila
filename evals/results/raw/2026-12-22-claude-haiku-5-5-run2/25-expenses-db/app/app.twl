@@ -1,0 +1,9 @@
+// The app: the first screen, and the state every screen shares.
+//   model.twl                the types: Expense, kept on the phone
+//   screens/expenses.twl     the Expenses screen
+
+use "./screens/expenses" { Expenses }
+
+app Expensesdb {
+  start Expenses()
+}

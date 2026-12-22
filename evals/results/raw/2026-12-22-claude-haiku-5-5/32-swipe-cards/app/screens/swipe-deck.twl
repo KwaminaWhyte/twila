@@ -1,0 +1,93 @@
+// One product card at a time: drag right to like, left to skip.
+// The card is a component because only components hear drags.
+
+pub screen SwipeDeck {
+  state products: List<String> = ["Kente scarf", "Shea butter", "Cocoa powder"]
+  state index = 0
+  state message = ""
+
+  view {
+    Screen(title: "Swipecards") {
+      Column(gap: 16, padding: 24, align: .center, justify: .center) {
+        if index < products.count {
+          SwipeCard(name: products[index], onLike: { like() }, onSkip: { skip() })
+        } else {
+          Text("That's all for today", style: .title)
+        }
+        if message != "" {
+          Text(message)
+        }
+      }
+    }
+  }
+
+  fn like() {
+    message = "Liked {products[index]}"
+    index += 1
+  }
+
+  fn skip() {
+    message = "Skipped {products[index]}"
+    index += 1
+  }
+}
+
+component SwipeCard(name: String, onLike: fn(), onSkip: fn()) {
+  state x = 0.0
+
+  // A new product arrives in the same card: start it in the middle.
+  on change(name) {
+    x = 0.0
+  }
+
+  on drag(d) {
+    x = d.translation.x
+  }
+
+  on dragEnd(d) {
+    if d.translation.x > 100.0 {
+      onLike()
+    } else if d.translation.x < -100.0 {
+      onSkip()
+    } else {
+      animate(.spring) { x = 0.0 }
+    }
+  }
+
+  view {
+    Column(gap: 12, padding: 32, align: .center, width: 280, radius: 20, shadow: 6, offset: (x, 0)) {
+      Text(name, style: .title)
+    }
+  }
+}
+
+test "a right drag likes the card and shows the next one" {
+  let deck = launch(SwipeDeck())
+  deck.drag("Kente scarf", by: (200, 0))
+  deck.waitFor(text: "Liked Kente scarf")
+  deck.waitFor(text: "Shea butter")
+}
+
+test "a left drag skips the card and shows the next one" {
+  let deck = launch(SwipeDeck())
+  deck.drag("Kente scarf", by: (-200, 0))
+  deck.waitFor(text: "Skipped Kente scarf")
+  deck.waitFor(text: "Shea butter")
+}
+
+test "a short drag springs back and does nothing" {
+  let deck = launch(SwipeDeck())
+  deck.drag("Kente scarf", by: (60, 0))
+  deck.drag("Kente scarf", by: (-60, 0))
+  expect(deck.sees("Kente scarf"))
+  expect(!deck.sees("Liked Kente scarf"))
+  expect(!deck.sees("Skipped Kente scarf"))
+}
+
+test "after the last card, the deck says that's all" {
+  let deck = launch(SwipeDeck())
+  deck.drag("Kente scarf", by: (200, 0))
+  deck.drag("Shea butter", by: (-200, 0))
+  deck.drag("Cocoa powder", by: (200, 0))
+  deck.waitFor(text: "That's all for today")
+}

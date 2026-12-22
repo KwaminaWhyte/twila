@@ -1,0 +1,42 @@
+{
+  "task": "27-cached-prices",
+  "title": "Prices that still show offline",
+  "category": "offline storage",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 82.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 22,
+    "total_cost_usd": 0.01503285,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 81992,
+    "result": "The `Prices` screen is done, `flutter analyze` reports no issues, and `flutter test` passes (3 tests).\n\n**What's in place**\n- `lib/screens/prices.dart`: the `Prices` widget. It shows the saved prices right away on launch, then refreshes from `https://api.example.com/prices`. Rows read `Rice 5kg: 95.00`.\n- While the server can't be reached, \"Offline: showing saved prices\" appears above the list. It clears on the next successful fetch.\n- `lib/api.dart`: `fetchPrices()`, the `PriceItem` model, and `isOfflineError()`, which treats socket, client and timeout errors as offline.\n- `lib/price_cache.dart`: saves the last good price list to the device with `shared_preferences`.\n- `lib/main.dart`: the app's home is now `Prices`.\n- `test/widget_test.dart`: replaced the counter demo with tests for online, offline-then-reconnect, and non-network errors.\n\n**Choices I made**\n- While offline, the app retries every 30 seconds, so the notice clears on its own once the connection is back.\n- Only network-type errors show the offline notice. A bad status code or malformed JSON keeps the saved prices and shows no notice.\n- Added `http` and `shared_preferences` with `flutter pub add`.\n- Switched imports from `package:flutter/material.dart` to `package:material_ui/material_ui.dart`, because the analyzer flags the Flutter one as deprecated in favour of `material_ui`.\n- The empty state says \"No prices yet\" and the loading state shows a spinner. You didn't give wording for these, so change them if you want different text.\n- No pull-to-refresh.\n\n**Things you should check**\n- There is no `mocks/` folder in the project, so I couldn't use your canned answers. The tests use inline fake fetch functions instead. If the mocks are elsewhere, point me to them.\n- The project is not a git repository, so I haven't committed anything.",
+    "tokens_in": 275586,
+    "tokens_out": 14241,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "Analyzing cachedprices...                                       \n\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/main.dart:1:1 \u2022 deprecated_member_use\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/screens/prices.dart:3:1 \u2022 deprecated_member_use\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 test/widget_test.dart:5:1 \u2022 deprecated_member_use\n\n3 issues found. (ran in 1.2s)\n",
+  "calls": [
+    "flutter pub add http shared_preferences",
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze --no-pub"
+  ],
+  "regraded": "first try: the analyzer had only hints and warnings, which the runner counted as errors until 22 Dec 2026"
+}

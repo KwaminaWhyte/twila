@@ -1,0 +1,9 @@
+// The app: its first screen is the market prices.
+//   model.twl            the types
+//   screens/prices.twl   the prices, saved on the phone
+
+use "./screens/prices" { Prices }
+
+app Cachedprices {
+  start Prices()
+}

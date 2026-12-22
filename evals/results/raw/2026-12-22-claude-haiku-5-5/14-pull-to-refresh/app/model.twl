@@ -1,0 +1,17 @@
+pub type Item {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+}
+
+// One currency's rate, as the rates server sends it.
+pub type Rate {
+  code: String
+  rate: Float
+}
+
+// The answer of GET https://api.example.com/rates.
+pub type RatesResponse {
+  updated: String
+  rates: List<Rate>
+}

@@ -1,0 +1,52 @@
+{
+  "task": "31-like-bounce",
+  "title": "A like button that bounces",
+  "category": "animation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 38.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 11,
+    "total_cost_usd": 0.01823026,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 37809,
+    "result": "I added the `PhotoPost` screen in `app/screens/photo-post.twl`. `twila check` passes, `twila test` passes (3 new tests, plus the 2 existing ones), and `twila fmt` made no changes.\n\nThe screen shows the dog photo from picsum.photos (description \"A dog in a blanket\"), \"12 likes\" under it, and a Like button. Tapping Like makes the count 13 and the button read \"Unlike\"; tapping Unlike goes back to 12 and \"Like\". Each like pops the heart to 1.4\u00d7 with a spring, then settles it back to 1.0 after 0.15 s.\n\nChoices I made:\n\n- **Not reachable from the app yet.** `app.twl` still starts on `Home()`, and I left the list samples alone. To show the photo first, change `start Home()` to `start PhotoPost()`.\n- **Heart icon.** `Button` has no icon argument, so the heart is an `Icon(\"heart.fill\")` placed beside the button. It turns red when liked.\n- **Pop only on like.** Unliking changes the count and label without the animation.\n- **Animation not tested.** The tests check the text and the button label, not the scale.",
+    "tokens_in": 347330,
+    "tokens_out": 7669,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the heart's bounce is animated",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json"
+  ]
+}

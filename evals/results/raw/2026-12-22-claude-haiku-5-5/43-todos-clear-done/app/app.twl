@@ -1,0 +1,8 @@
+use "./model" { Item }
+use "./screens/home" { Home }
+use "./screens/todos" { Todos }
+
+app Todos_ {
+  state items: List<Item> = []
+  start Todos()
+}

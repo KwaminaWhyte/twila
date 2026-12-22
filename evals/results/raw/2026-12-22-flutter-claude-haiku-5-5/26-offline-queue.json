@@ -1,0 +1,46 @@
+{
+  "task": "26-offline-queue",
+  "title": "Reports that send when the phone is back online",
+  "category": "offline storage",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 739.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 31,
+    "total_cost_usd": 0.027829280000000005,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 739038,
+    "result": "The Reports screen is in place with an offline queue behind it. `flutter analyze` reports no issues and all 8 tests pass.\n\n**What changed**\n- **`lib/screens/reports.dart`**: the `Reports` widget. It has a \"What happened?\" field and a \"Send\" button, and shows \"1 waiting to send\" / \"2 waiting to send\" / \"All sent\". Send clears the field whether or not the send succeeds. Blank input is ignored.\n- **`lib/report_queue.dart`**: pending reports are saved to disk after every change (via `shared_preferences`), oldest first. A flush sends them one at a time and stops at the first failure.\n- **`lib/api.dart`**: `postReport` posts `{\"text\": \"...\"}` to `https://api.example.com/reports`. Any non-2xx response or network error counts as a failure and the report stays queued.\n- **`lib/main.dart`**: the app now opens on `Reports` instead of the counter.\n- **Retry triggers**: a flush runs on app start, after each Send, when `connectivity_plus` reports a connection, and every 30 seconds while the screen is open.\n- **Android manifest**: added `INTERNET` and `ACCESS_NETWORK_STATE`.\n- **Dependencies**: added `http`, `shared_preferences`, `connectivity_plus`.\n- **Tests**: replaced the counter smoke test in `test/widget_test.dart` with screen tests, and added `test/api_test.dart` and `test/report_queue_test.dart`. They cover the request shape, the offline and reconnect paths, and a queued report surviving a restart.\n\n**Things you should know**\n- **Closed-app sending is not fully covered.** A report queued before the app was closed is kept on disk and sent the next time the app opens with a connection. It is not sent while the app is fully closed. Doing that needs platform background work, which I didn't add.\n- **`mocks/` doesn't exist** in the project, so I didn't use canned answers. The tests use `MockClient` and in-test fakes instead.\n- **`lib/api.dart` didn't exist** either. I created it because AGENTS.md says API calls live there.\n- **Permanent rejections stay queued.** A 4xx response is treated like any other failure, so a report the server always rejects will keep showing as waiting. I didn't add a dead-letter path.\n- **Duplicates are possible** if the app is killed in the moment between a successful send and the save that removes the report. This is rare and the send is at-least-once.\n- **`material_ui` import kept.** `main.dart` imports `package:material_ui/material_ui.dart` rather than Flutter's `material.dart`. I followed that convention in the new files. I couldn't inspect that package's source because it's outside the project folder, so I haven't verified what it re-exports.\n- **macOS not updated.** The macOS release entitlements don't include `network.client`, so a sandboxed macOS release couldn't reach the API. I left it alone since the target is phones.",
+    "tokens_in": 613021,
+    "tokens_out": 25635,
+    "denied": [
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "flutter analyze",
+    "flutter pub add http shared_preferences connectivity_plus",
+    "flutter analyze",
+    "flutter analyze",
+    "flutter test",
+    "flutter test test/widget_test.dart",
+    "flutter test",
+    "flutter analyze",
+    "flutter analyze --no-pub"
+  ]
+}

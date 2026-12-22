@@ -1,0 +1,66 @@
+use "../api" { sendFeedback }
+
+// Rate us from 1 to 5, add a comment, and send it.
+pub screen Feedback {
+  state rating: Int? = none
+  state comment = ""
+  state failed = false
+  state sent = false
+
+  view {
+    Screen(title: "Feedback") {
+      if sent {
+        Text("Thanks for your feedback!", padding: 16)
+      } else {
+        Column(gap: 16, padding: 16) {
+          Row(gap: 8) {
+            for n in 1..5 {
+              Button("{n}") { rate(n) }
+            }
+          }
+          if let r = rating {
+            Text("Your rating: {r}")
+          }
+          TextArea("Tell us more", text: $comment)
+          Button("Send", enabled: rating != none) { await send() }
+          if failed {
+            Banner("Couldn't send. Try again.", kind: .error)
+          }
+        }
+      }
+    }
+  }
+
+  fn rate(n: Int) {
+    rating = n
+  }
+
+  fn send() async {
+    if let r = rating {
+      failed = false
+      await sendFeedback(rating: r, comment: comment) catch e {
+        failed = true
+        return
+      }
+      sent = true
+    }
+  }
+}
+
+test "a rating and a comment are sent, then thanks is shown" {
+  let form = launch(Feedback())
+  form.tap("4")
+  form.waitFor(text: "Your rating: 4")
+  form.enter("Great app", into: "Tell us more")
+  form.tap("Send")
+  form.waitFor(text: "Thanks for your feedback!")
+}
+
+test "a failed send keeps the form and says so" {
+  let form = launch(Feedback())
+  form.goOffline()
+  form.tap("5")
+  form.tap("Send")
+  form.waitFor(text: "Couldn't send. Try again.")
+  expect(form.sees("Tell us more"))
+}

@@ -1,0 +1,52 @@
+use "../api" { fetchPrices }
+use "../model" { Price }
+use device
+
+// The market prices. The last ones fetched are kept on the phone, so they show at once on the next launch.
+pub screen Prices {
+  stored state prices: List<Price> = []
+
+  on appear {
+    await refresh()
+  }
+
+  view {
+    Screen(title: "Market prices") {
+      if !device.online() {
+        Text("Offline: showing saved prices", padding: 16)
+      }
+      List(prices) { p in
+        Text("{p.item}: {p.price.format(decimals: 2)}", padding: 16)
+      }
+    }
+  }
+
+  // Keeps the saved prices when the server can't be reached.
+  fn refresh() async {
+    let latest = await fetchPrices() catch e { return }
+    prices = latest
+  }
+}
+
+test "shows the market prices" {
+  let shop = launch(Prices())
+  shop.waitFor(text: "Rice 5kg: 95.00")
+  expect(shop.sees("Tomatoes 1kg: 18.00"))
+  expect(!shop.sees("Offline: showing saved prices"))
+}
+
+test "offline, it shows the saved prices and says so" {
+  let shop = launch(Prices())
+  shop.waitFor(text: "Rice 5kg: 95.00")
+  shop.goOffline()
+  shop.waitFor(text: "Offline: showing saved prices")
+  expect(shop.sees("Rice 5kg: 95.00"))
+  shop.goOnline()
+  expect(!shop.sees("Offline: showing saved prices"))
+}
+
+test "offline with nothing saved, it says so and shows no prices" {
+  let shop = launch(Prices(), offline: true)
+  shop.waitFor(text: "Offline: showing saved prices")
+  expect(!shop.sees("Rice 5kg: 95.00"))
+}

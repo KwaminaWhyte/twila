@@ -1,0 +1,63 @@
+use "./home" { Home }
+
+// Three pages. Pages 1 and 2 can be skipped; the last one ends with "Get started".
+pub screen Onboarding {
+  state page = 0
+
+  derived titles = ["Track your spending", "Set a budget", "Save for goals"]
+  derived isLast = page == titles.count - 1
+
+  view {
+    Screen(title: "Onboarding", bar: .hidden) {
+      Column(gap: 16, padding: 24) {
+        Spacer()
+        Text("{page + 1} of {titles.count}", style: .caption)
+        Text(titles[page], style: .title)
+        Spacer()
+        Row(gap: 12) {
+          if !isLast {
+            Button("Skip") { replace Home() }
+          }
+          Spacer()
+          Button(if isLast { "Get started" } else { "Next" }) { advance() }
+        }
+      }
+    }
+  }
+
+  fn advance() {
+    if isLast {
+      replace Home()
+    } else {
+      page += 1
+    }
+  }
+}
+
+test "the pages go forward, then Get started opens Home" {
+  let tour = launch(Onboarding())
+  tour.waitFor(text: "Track your spending")
+  tour.waitFor(text: "1 of 3")
+  tour.tap("Next")
+  tour.waitFor(text: "Set a budget")
+  tour.waitFor(text: "2 of 3")
+  tour.tap("Next")
+  tour.waitFor(text: "Save for goals")
+  tour.waitFor(text: "3 of 3")
+  expect(!tour.sees("Skip"))
+  expect(!tour.sees("Next"))
+  tour.tap("Get started")
+  tour.waitFor(text: "You're all set")
+}
+
+test "Skip goes straight to Home from the first two pages" {
+  let first = launch(Onboarding())
+  first.tap("Skip")
+  first.waitFor(text: "You're all set")
+
+  let second = launch(Onboarding())
+  second.tap("Next")
+  second.waitFor(text: "Set a budget")
+  second.tap("Skip")
+  second.waitFor(text: "You're all set")
+}

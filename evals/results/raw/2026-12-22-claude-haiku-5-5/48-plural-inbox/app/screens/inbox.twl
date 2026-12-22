@@ -1,0 +1,50 @@
+// The inbox: how many new messages there are, and two buttons to change it.
+
+pub screen Inbox {
+  state count = 0
+
+  view {
+    Screen(title: "Inbox") {
+      Column(gap: 16, padding: 16) {
+        Text(plural(count, one: "You have 1 new message", other: "You have {count} new messages", zero: "No new messages"))
+        Row(gap: 8) {
+          Button("New message") { count += 1 }
+          Button("Clear") { count = 0 }
+        }
+      }
+    }
+  }
+}
+
+test "the inbox starts with no new messages" {
+  let inbox = launch(Inbox())
+  expect(inbox.sees("No new messages"))
+}
+
+test "new messages are counted, with the right plural" {
+  let inbox = launch(Inbox())
+  inbox.tap("New message")
+  expect(inbox.sees("You have 1 new message"))
+  inbox.tap("New message")
+  inbox.tap("New message")
+  expect(inbox.sees("You have 3 new messages"))
+}
+
+test "clear goes back to no new messages" {
+  let inbox = launch(Inbox())
+  inbox.tap("New message")
+  inbox.tap("New message")
+  inbox.tap("Clear")
+  expect(inbox.sees("No new messages"))
+}
+
+test "the inbox speaks French on a French phone" {
+  let inbox = launch(Inbox(), locale: "fr")
+  expect(inbox.sees("Aucun nouveau message"))
+  inbox.tap("Nouveau message")
+  expect(inbox.sees("Vous avez 1 nouveau message"))
+  inbox.tap("Nouveau message")
+  expect(inbox.sees("Vous avez 2 nouveaux messages"))
+  inbox.tap("Effacer")
+  expect(inbox.sees("Aucun nouveau message"))
+}

@@ -1,0 +1,51 @@
+{
+  "task": "11-products-list",
+  "title": "Product list from an API, with loading and error states",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 87.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 24,
+    "total_cost_usd": 0.029223199999999998,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 86687,
+    "result": "The `Products` screen is in place, the app now starts on it, and `twila check`, `twila fmt` and `twila test` all pass. I couldn't run the empty-list and server-error cases on the phone, because this shell can't delete files and the file tools only reach the project folder.\n\n**What's there**\n- `app/screens/products.twl`: `pub screen Products`, with the loading spinner, the rows, \"No products yet\", and \"Couldn't load products\" with a \"Try again\" button. Each row shows the name and the price with `format(decimals: 2)`.\n- `app/api.twl`: `loadProducts()` does `GET https://api.example.com/products`. The screen calls it, not `http` directly, as AGENTS.md asks.\n- `app/model.twl`: a new `Product` type (`id`, `name`, `price`).\n- `app/app.twl`: `start Products()`.\n- `mocks/products.json` is used unchanged: three products, answered after 0.5 s.\n\n**Tests** (in the screen's file): the names and prices, the spinner text, and a failed load (launched offline) followed by going online and tapping \"Try again\". The app's `Home` and `Detail` tests pass too. Five tests in all.\n\n**Choices I made**\n- The screen title is \"Products\", since `Screen` needs one and you didn't name it.\n- Prices show thousands separators, so 1175 displays as \"1,175.00\".\n- The empty and 500 branches are only checked by reading the code. The empty branch shows \"No products yet\" when the array has no items, and the error branch shows the failure message with the button.\n\n**Needs you**\n- The starter samples (`app/screens/home.twl`, `detail.twl`, `components/item-row.twl`, and the `Item` type) are still on disk. I couldn't delete them from here. They still compile, and `app.twl` still imports `Home` and keeps `state items`, which those files use. If you don't need them, delete those files, then remove the `Home` import and the `state items` line from `app/app.twl`, and the `Item` type from `model.twl`.",
+    "tokens_in": 754777,
+    "tokens_out": 17076,
+    "denied": [
+      "Write",
+      "Write"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check"
+  ]
+}

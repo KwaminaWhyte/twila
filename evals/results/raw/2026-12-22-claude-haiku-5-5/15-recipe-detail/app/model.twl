@@ -1,0 +1,13 @@
+/// A recipe in the list: its id, title and how many minutes it takes.
+pub type RecipeSummary {
+  id: Int
+  title: String
+  minutes: Int
+}
+
+/// One recipe: its title, ingredients and steps.
+pub type Recipe {
+  title: String
+  ingredients: List<String>
+  steps: List<String>
+}

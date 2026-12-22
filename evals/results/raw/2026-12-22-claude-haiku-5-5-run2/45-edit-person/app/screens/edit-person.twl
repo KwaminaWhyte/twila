@@ -1,0 +1,62 @@
+use "./people" { People }
+
+pub screen EditPerson {
+  state name = ""
+  state phone = ""
+
+  on appear {
+    if let id = app.editingId {
+      if let p = app.people.find { it.id == id } {
+        name = p.name
+        phone = p.phone
+      }
+    }
+  }
+
+  fn save() {
+    if let id = app.editingId {
+      app.people = app.people.map { p in
+        if p.id == id {
+          p.with(name: name.trim(), phone: phone.trim())
+        } else {
+          p
+        }
+      }
+    }
+    back
+  }
+
+  view {
+    Screen(title: "Edit") {
+      Column(gap: 12, padding: 16) {
+        TextField("Name", text: $name)
+        TextField("Phone", text: $phone, keyboard: .phone)
+        Button("Save", enabled: !name.trim().isEmpty) {
+          save()
+        }
+      }
+    }
+  }
+}
+
+test "Save keeps the change and shows it on the detail and the list" {
+  let contacts = launch(People())
+  contacts.tap("Ama Mensah")
+  contacts.tap("Edit")
+  contacts.enter("Ama M.", into: "Name")
+  contacts.enter("0555 000 111", into: "Phone")
+  contacts.tap("Save")
+  expect(contacts.sees("Contact"))
+  expect(contacts.sees("Ama M."))
+  expect(!contacts.sees("Ama Mensah"))
+  expect(contacts.sees("0555 000 111"))
+  expect(!contacts.sees("0244123456"))
+}
+
+test "Save stays on the editor while the name is empty" {
+  let contacts = launch(People())
+  contacts.tap("Ama Mensah")
+  contacts.tap("Edit")
+  contacts.enter("", into: "Name")
+  expect(contacts.sees("Save"))
+}

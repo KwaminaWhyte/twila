@@ -1,0 +1,13 @@
+// The page a shop://product/<id> link opens. Any id shows this same page.
+pub screen ProductPage {
+  view {
+    Screen(title: "Product") {
+      Text("Product 42", style: .title, padding: 16)
+    }
+  }
+}
+
+test "the product page says Product 42" {
+  let page = launch(ProductPage())
+  expect(page.sees("Product 42"))
+}

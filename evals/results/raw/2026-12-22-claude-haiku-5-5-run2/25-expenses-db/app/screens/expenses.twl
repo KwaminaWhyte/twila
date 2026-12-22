@@ -1,0 +1,76 @@
+use "../model" { Expense }
+
+// The Expenses screen: add an expense, see the total, or clear them all.
+pub screen Expenses {
+  state amount = ""
+  state category = "Food"
+
+  derived total = Expense.all.sum(.amount)
+
+  view {
+    Screen(title: "Expenses") {
+      Column(gap: 12, padding: 16, grow: 1) {
+        Text("Total: {total.format(decimals: 2)}", style: .title)
+        Row(gap: 8) {
+          TextField("Amount", text: $amount, keyboard: .decimal, grow: 1)
+          Picker("Category", selection: $category, options: ["Food", "Transport", "Bills"])
+          Button("Add") { add() }
+        }
+        Button("Clear all", enabled: !Expense.isEmpty) { Expense.clear() }
+        List(Expense.all, grow: 1) { e in
+          Text("{e.category} {e.amount.format(decimals: 2)}", padding: 12)
+        }
+      }
+    }
+  }
+
+  fn add() {
+    let value = Float.parse(amount.trim()) catch { 0.0 }
+    if value > 0 {
+      Expense.insert(Expense(amount: value, category: category))
+      amount = ""
+    }
+  }
+}
+
+test "an expense shows in the list and in the total" {
+  let list = launch(Expenses())
+  list.enter("12.50", into: "Amount")
+  list.tap("Add")
+  list.waitFor(text: "Food 12.50")
+  expect(list.sees("Total: 12.50"))
+  list.enter("20", into: "Amount")
+  list.tap("Add")
+  list.waitFor(text: "Total: 32.50")
+  expect(list.sees("Food 20.00"))
+}
+
+test "a zero, negative or non-number amount is ignored" {
+  let zero = launch(Expenses())
+  zero.enter("0", into: "Amount")
+  zero.tap("Add")
+  expect(zero.sees("Total: 0.00"))
+
+  let negative = launch(Expenses())
+  negative.enter("-5", into: "Amount")
+  negative.tap("Add")
+  expect(negative.sees("Total: 0.00"))
+
+  let word = launch(Expenses())
+  word.enter("abc", into: "Amount")
+  word.tap("Add")
+  expect(word.sees("Total: 0.00"))
+}
+
+test "clear all deletes every expense" {
+  let list = launch(Expenses())
+  list.enter("5", into: "Amount")
+  list.tap("Add")
+  list.enter("7.25", into: "Amount")
+  list.tap("Add")
+  list.waitFor(text: "Total: 12.25")
+  list.tap("Clear all")
+  list.waitFor(text: "Total: 0.00")
+  expect(!list.sees("Food 5.00"))
+  expect(!list.sees("Food 7.25"))
+}

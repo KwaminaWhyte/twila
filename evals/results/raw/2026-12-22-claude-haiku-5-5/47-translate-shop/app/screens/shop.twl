@@ -1,0 +1,23 @@
+pub screen Shop {
+  state paid = false
+
+  view {
+    Screen(title: "Shop") {
+      Column(gap: 12, padding: 16) {
+        Text("Welcome back", style: .title)
+        Text("Your basket")
+        if paid {
+          Text("Thank you!", style: .headline)
+        } else {
+          Button("Checkout", style: .primary) { paid = true }
+        }
+      }
+    }
+  }
+}
+
+test "checking out shows the thank-you message" {
+  let shop = launch(Shop())
+  shop.tap("Checkout")
+  shop.waitFor(text: "Thank you!")
+}

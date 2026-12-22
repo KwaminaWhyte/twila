@@ -1,0 +1,8 @@
+// The app: the first screen is the delivery address form.
+//   screens/address-form.twl  AddressForm: name, phone, city, and save
+
+use "./screens/address-form" { AddressForm }
+
+app AddressApp {
+  start AddressForm()
+}

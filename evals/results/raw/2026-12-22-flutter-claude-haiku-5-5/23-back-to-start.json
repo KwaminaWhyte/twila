@@ -1,0 +1,42 @@
+{
+  "task": "23-back-to-start",
+  "title": "Checkout flow that returns to the start",
+  "category": "navigation",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 44.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 18,
+    "total_cost_usd": 0.00894108,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 43439,
+    "result": "The checkout flow is in place. `flutter analyze` reports no issues and `flutter test` passes.\n\n**Screens** (each a widget class in `lib/screens/`, with the labels exactly as you wrote them):\n- `lib/screens/basket.dart`: `Basket` shows \"Your basket\" and a \"Checkout\" button that pushes `Payment`.\n- `lib/screens/payment.dart`: `Payment` shows \"Pay GHS 50\" and a \"Pay now\" button that replaces itself with `Done`.\n- `lib/screens/done.dart`: `Done` shows \"Order placed\" and a \"Back to shop\" button.\n\n**Back to shop:** `Done` calls `popUntil((route) => route.isFirst)`. `Payment` is replaced rather than pushed on top, so the stack goes Basket \u2192 Done \u2192 Basket and going back from there doesn't reach either screen again.\n\n**Choices I made:**\n- `Basket` is now the app's home route in `lib/main.dart`. The \"return to the root\" logic depends on this. If `Basket` is ever pushed from another screen, \"Back to shop\" would need a named route instead.\n- I replaced the counter template in `lib/main.dart` and rewrote `test/widget_test.dart` to cover the full flow. The old counter test no longer applies.\n- `Done` has no AppBar, because \"Order placed\" would otherwise appear twice and make it ambiguous.\n- The screens import `package:material_ui/material_ui.dart`, matching the existing `main.dart`, rather than `package:flutter/material.dart`.",
+    "tokens_in": 201615,
+    "tokens_out": 6901,
+    "denied": [
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "Analyzing backtostart...                                        \n\nwarning \u2022 Unused import: 'package:material_ui/material_ui.dart'. Try removing the import directive \u2022 test/widget_test.dart:2:8 \u2022 unused_import\n\n1 issue found. (ran in 0.8s)\n",
+  "calls": [
+    "flutter analyze",
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze --no-pub"
+  ],
+  "regraded": "first try: the analyzer had only hints and warnings, which the runner counted as errors until 22 Dec 2026"
+}

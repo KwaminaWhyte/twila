@@ -1,0 +1,50 @@
+{
+  "task": "12-people-search",
+  "title": "People directory with search",
+  "category": "list from API",
+  "framework": "rn",
+  "model": "claude-haiku-5-5",
+  "wall_s": 50.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 20,
+    "total_cost_usd": 0.00902601,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 50185,
+    "result": "The `People` screen is built and wired into the app. `npx tsc --noEmit` passes, and `npx expo lint` is clean.\n\n**What's in place**\n- `src/screens/People.tsx` exports `People` as a named export, plus a default export. It fetches `https://api.example.com/people` and lists each name with the team underneath.\n- A search field with the placeholder \"Search people\" sits above the list and filters by name as you type, ignoring case.\n- When nothing matches, it shows \"No one matches\".\n- `App.tsx` now renders `People` inside a `SafeAreaProvider`.\n\n**Choices I made**\n- **No `mocks/` folder exists** in the project, so I had no canned data to use. The screen uses the live URL, so it will show \"No one matches\" until that endpoint returns data. If you meant to point me at a specific mock file, tell me where it is.\n- **Loading and errors:** a spinner shows while loading. If the request fails, the list stays empty and the screen shows \"No one matches\". I didn't add an error message, since you didn't give one.\n- **Search trims surrounding spaces**, so a space-only query shows everyone.\n- **New dependency:** I installed `react-native-safe-area-context` with `npx expo install`. The `SafeAreaView` in `react-native` is deprecated in this version.\n- **Lint setup side effect:** the first `npx expo lint` installed ESLint and `eslint-config-expo` and created an ESLint config. Those changes weren't requested. Remove them if you don't want them.\n- **Routing:** AGENTS.md says to use Expo Router, but you asked for `src/screens/`, so the screen is a plain component and not a route.\n\n**Not verified**\n- I couldn't read the versioned Expo docs that AGENTS.md asks for, because I have no way to fetch URLs here. I stuck to long-standing React Native APIs.\n- I didn't run the app on a device or simulator, and there are no tests. The endpoint is `api.example.com`, so the live data path hasn't been exercised.\n\nI didn't commit anything.",
+    "tokens_in": 229835,
+    "tokens_out": 8158,
+    "denied": [
+      "Glob"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "lint": true,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "npm install",
+    "npx expo install react-native-safe-area-context",
+    "npx tsc --noEmit",
+    "npm install",
+    "npx eslint $TMP/twila-eval-12-people-search-nagt82l_/peoplesearch/sr",
+    "npx expo lint",
+    "npx eslint $TMP/twila-eval-12-people-search-nagt82l_/peoplesearch/sr",
+    "npx expo lint",
+    "npx tsc --noEmit",
+    "npx tsc --noEmit",
+    "npx eslint $TMP/twila-eval-12-people-search-nagt82l_/peoplesearch/sr",
+    "npx expo lint"
+  ]
+}

@@ -1,0 +1,8 @@
+// The app: the first screen. The board and whose turn it is live on the screen.
+//   screens/tic-tac-toe.twl  the board, the turns and the winner
+
+use "./screens/tic-tac-toe" { TicTacToe }
+
+app TicTacToeApp {
+  start TicTacToe()
+}

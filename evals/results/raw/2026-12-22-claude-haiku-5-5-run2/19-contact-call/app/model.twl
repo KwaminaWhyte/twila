@@ -1,0 +1,4 @@
+pub type Contact {
+  name: String
+  phone: String
+}

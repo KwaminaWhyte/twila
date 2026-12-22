@@ -1,0 +1,48 @@
+{
+  "task": "08-address-form",
+  "title": "Delivery address form",
+  "category": "form",
+  "framework": "rn",
+  "model": "claude-haiku-5-5",
+  "wall_s": 44.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 14,
+    "total_cost_usd": 0.007447399999999999,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 44069,
+    "result": "The form is built and passes `npx tsc --noEmit`, but my cleanup of stray lint-setup changes was blocked, so the project has extra changes you'll need to revert.\n\n**Stuck:** Running `npx expo lint` auto-configured ESLint and left changes in `package.json`, `package-lock.json`, and a new `eslint.config.js`. I tried to restore the two package files with `git checkout`, but that was denied. To undo them, run `git checkout -- package.json package-lock.json` and `rm eslint.config.js`. Lint itself passed with no findings.\n\n**What I built:** `src/screens/AddressForm.tsx`, a default export named `AddressForm`.\n- **Full name** text field and **Phone** field with `keyboardType=\"phone-pad\"`, using the exact labels you gave.\n- **City** shows Accra, Kumasi, Tamale and Cape Coast as tappable options, with Accra selected by default. I used tappable options instead of a picker because React Native core no longer ships a picker and I didn't want to add a dependency.\n- **Save address** button.\n- On save, the name is checked after trimming whitespace, so a name of only spaces counts as empty. The phone must match exactly 10 digits, with no stripping of spaces or symbols. Each error shows under its field with the exact wording you gave.\n- If both checks pass, the field errors are cleared and the summary line appears: `Deliver to <name>, <city>, <phone>`, using the trimmed name.\n\n**Choices I made:**\n- Package changes: none. I used only React Native core components.\n- Wiring: I didn't change `App.tsx`, so the form isn't shown in the app yet. Rendering it means importing `AddressForm` there.\n- Docs: AGENTS.md asks for checking the Expo v58 docs before writing Expo code. I had no way to fetch them, so I relied on core React Native APIs.\n- Not verified: I haven't run the app on a simulator or device, so the layout and keyboard behaviour are untested.",
+    "tokens_in": 165404,
+    "tokens_out": 7033,
+    "denied": [
+      "git checkout -- package.json package-lock.json"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "lint": true,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "npx tsc --noEmit",
+    "npm install",
+    "npx eslint $TMP/twila-eval-08-address-form-cqu2ikvv/addressform/src ",
+    "npx expo lint",
+    "npx eslint $TMP/twila-eval-08-address-form-cqu2ikvv/addressform/src ",
+    "npx expo lint",
+    "npx tsc --noEmit",
+    "npx tsc --noEmit",
+    "npx eslint $TMP/twila-eval-08-address-form-cqu2ikvv/addressform/src ",
+    "npx expo lint"
+  ]
+}

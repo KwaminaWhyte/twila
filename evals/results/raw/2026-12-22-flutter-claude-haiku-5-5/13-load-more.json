@@ -1,0 +1,41 @@
+{
+  "task": "13-load-more",
+  "title": "Paged posts with a Load more button",
+  "category": "list from API",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 69.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 19,
+    "total_cost_usd": 0.01368501,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 69503,
+    "result": "The `Posts` screen is built, `flutter analyze` reports no issues, and all 4 tests pass.\n\n- **Screen:** `lib/screens/posts.dart` has the `Posts` widget. It shows page 1's titles under an AppBar titled \"Posts\". \"Load more\" fetches the next page and appends it. When `hasMore` is false, the button is replaced by \"That's everything\".\n- **API:** `lib/api.dart` holds the `Post` and `PostsPage` models and `BlogApi.fetchPosts(page:)`, which calls `GET https://api.example.com/posts?page=N`.\n- **Tests:** `test/posts_test.dart` covers page 1, appending page 2 under the first page, and the `hasMore: false` ending.\n\nThings you should know:\n\n- **`mocks/` doesn't exist.** I found no folder with that name or any JSON files in the project. The tests use inline fixtures in the shape you gave. If the canned pages are somewhere else, point me at them and I'll switch the tests over.\n- **`main.dart` is unchanged.** It still starts the default counter app, so the `Posts` screen isn't reachable yet. Set `home: const Posts()` in `MyApp` to show it. I didn't do that because it would replace the counter the existing smoke test checks.\n- **New dependency:** I added `http` (1.7.0) for the API call.\n- **Imports:** this SDK deprecates `package:flutter/material.dart`, so the new files import `package:material_ui/material_ui.dart`, as `main.dart` already does.\n- **Extra wording I chose:** the labels you specified are exact. I also added \"Couldn't load posts.\" with a \"Try again\" button for a failed first page, and \"Couldn't load more posts.\" above \"Load more\" after a failed later page. Those two messages and the button are mine, so change them if you have wording in mind.\n- **Loading:** a spinner shows during the first load and while a next page loads. The \"Load more\" button is disabled during a load, so a double tap can't fetch the same page twice.",
+    "tokens_in": 264783,
+    "tokens_out": 12673,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "Analyzing loadmore...                                           \n\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/screens/posts.dart:1:1 \u2022 deprecated_member_use\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 test/posts_test.dart:3:1 \u2022 deprecated_member_use\n\n2 issues found. (ran in 0.8s)\n",
+  "calls": [
+    "flutter pub add http",
+    "flutter analyze",
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze --no-pub"
+  ],
+  "regraded": "first try: the analyzer had only hints and warnings, which the runner counted as errors until 22 Dec 2026"
+}

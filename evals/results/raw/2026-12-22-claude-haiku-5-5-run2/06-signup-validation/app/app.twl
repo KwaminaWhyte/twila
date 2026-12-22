@@ -1,0 +1,15 @@
+// The app: the name the sign-up form hands to Welcome, and the first screen.
+//   screens/sign-up.twl  the form and its checks
+//   screens/welcome.twl  the greeting after it
+// The starter's list (home.twl, detail.twl, components/item-row.twl, model.twl)
+// is no longer used; delete those files and the `items` line below.
+
+use "./model" { Item }
+use "./screens/sign-up" { SignUp }
+use "./screens/home" { Home }
+
+app Signupvalidation {
+  state items: List<Item> = []
+  state userName = ""
+  start SignUp()
+}

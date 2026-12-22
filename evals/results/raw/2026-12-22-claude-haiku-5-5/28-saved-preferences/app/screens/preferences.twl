@@ -1,0 +1,39 @@
+// The preferences: units and sound. Both are kept on the phone between launches.
+
+pub screen Preferences {
+  stored state units: String = "Metric"
+  stored state sound: Bool = true
+
+  view {
+    Screen(title: "Preferences") {
+      Column(gap: 16, padding: 16) {
+        Picker("Units", selection: $units, options: ["Metric", "Imperial"], style: .segmented)
+        if units == "Metric" {
+          Text("Distances in km")
+        } else {
+          Text("Distances in miles")
+        }
+        Toggle("Sound", on: $sound)
+        if sound {
+          Text("Sound is on")
+        } else {
+          Text("Sound is off")
+        }
+      }
+    }
+  }
+}
+
+test "units start on Metric, and can be changed to Imperial" {
+  let prefs = launch(Preferences())
+  prefs.waitFor(text: "Distances in km")
+  prefs.tap("Imperial")
+  prefs.waitFor(text: "Distances in miles")
+}
+
+test "sound starts on, and can be switched off" {
+  let prefs = launch(Preferences())
+  prefs.waitFor(text: "Sound is on")
+  prefs.tap("Sound")
+  prefs.waitFor(text: "Sound is off")
+}

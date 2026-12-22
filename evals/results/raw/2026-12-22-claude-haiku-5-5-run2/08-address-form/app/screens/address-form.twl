@@ -1,0 +1,73 @@
+// The delivery address form: name, phone and city, checked on save.
+
+pub screen AddressForm {
+  state fullName = ""
+  state phoneNumber = ""
+  state city = "Accra"
+  state nameError: String? = none
+  state phoneError: String? = none
+  state summary: String? = none
+
+  view {
+    Screen(title: "Delivery address") {
+      Column(gap: 12, padding: 16) {
+        TextField("Full name", text: $fullName, error: nameError)
+        TextField("Phone", text: $phoneNumber, keyboard: .phone, error: phoneError)
+        Picker("City", selection: $city, options: ["Accra", "Kumasi", "Tamale", "Cape Coast"])
+        Button("Save address") { save() }
+        if let line = summary {
+          Text(line)
+        }
+      }
+    }
+  }
+
+  fn save() {
+    let name = fullName.trim()
+    let digitsOnly = phoneNumber.split("").all { "0123456789".contains(it) }
+    let phoneOk = phoneNumber.count == 10 && digitsOnly
+    nameError = if name.isEmpty { "Enter your full name" } else { none }
+    phoneError = if phoneOk { none } else { "Enter a 10-digit phone number" }
+    if nameError == none && phoneError == none {
+      summary = "Deliver to {name}, {city}, {phoneNumber}"
+    } else {
+      summary = none
+    }
+  }
+}
+
+test "a complete address shows the delivery summary" {
+  let form = launch(AddressForm())
+  form.enter("Ama Mensah", into: "Full name")
+  form.enter("0244123456", into: "Phone")
+  form.tap("Save address")
+  form.waitFor(text: "Deliver to Ama Mensah, Accra, 0244123456")
+  expect(!form.sees("Enter your full name"))
+  expect(!form.sees("Enter a 10-digit phone number"))
+}
+
+test "an empty name asks for the full name" {
+  let form = launch(AddressForm())
+  form.enter("0244123456", into: "Phone")
+  form.tap("Save address")
+  form.waitFor(text: "Enter your full name")
+  expect(!form.sees("Deliver to"))
+}
+
+test "a phone number that isn't 10 digits is refused" {
+  let form = launch(AddressForm())
+  form.enter("Ama Mensah", into: "Full name")
+  form.enter("024412345", into: "Phone")
+  form.tap("Save address")
+  form.waitFor(text: "Enter a 10-digit phone number")
+  expect(!form.sees("Deliver to"))
+}
+
+test "a phone number with letters is refused" {
+  let form = launch(AddressForm())
+  form.enter("Ama Mensah", into: "Full name")
+  form.enter("024412345x", into: "Phone")
+  form.tap("Save address")
+  form.waitFor(text: "Enter a 10-digit phone number")
+  expect(!form.sees("Deliver to"))
+}

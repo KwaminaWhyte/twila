@@ -1,0 +1,8 @@
+// The app: its first screen is the tip calculator.
+//   screens/tip-calculator.twl  the bill, the tip buttons, the tip and total
+
+use "./screens/tip-calculator" { TipCalculator }
+
+app TipCalculatorApp {
+  start TipCalculator()
+}

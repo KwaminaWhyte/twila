@@ -1,0 +1,104 @@
+type Todo {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+}
+
+pub screen Todos {
+  stored state todos: List<Todo> = []
+  state draft = ""
+
+  derived left = todos.count { !it.done }
+  derived doneCount = todos.count { it.done }
+
+  view {
+    Screen(title: "To do") {
+      Text("{left} left", padding: 16)
+      Row(gap: 8, padding: 16) {
+        TextField("What needs doing?", text: $draft, grow: 1)
+        Button("Add", enabled: !draft.trim().isEmpty) { add() }
+      }
+      if doneCount > 0 {
+        Button("Clear done ({doneCount})") { clearDone() }
+      }
+      List($todos) { $todo in
+        TodoRow($todo, all: $todos)
+      }
+    }
+  }
+
+  fn add() {
+    todos.append(Todo(title: draft.trim()))
+    draft = ""
+  }
+
+  fn clearDone() {
+    todos.removeWhere { it.done }
+  }
+}
+
+component TodoRow(bind todo: Todo, bind all: List<Todo>) {
+  view {
+    Row(gap: 12, padding: 12) {
+      Checkbox(checked: $todo.done)
+      Text(todo.title, strike: todo.done)
+    }
+  }
+
+  on swipe(dir) {
+    if dir == .left {
+      all.removeWhere { it.id == todo.id }
+    }
+  }
+}
+
+test "adding a to-do shows it" {
+  let a = launch(Todos())
+  a.enter("Buy plantain", into: "What needs doing?")
+  a.tap("Add")
+  a.waitFor(text: "Buy plantain")
+}
+
+test "the top line counts what is left to do" {
+  let a = launch(Todos())
+  a.enter("Buy plantain", into: "What needs doing?")
+  a.tap("Add")
+  a.enter("Buy bread", into: "What needs doing?")
+  a.tap("Add")
+  a.waitFor(text: "2 left")
+}
+
+test "clear done removes only the done to-dos" {
+  let a = launch(Todos())
+  a.enter("Buy plantain", into: "What needs doing?")
+  a.tap("Add")
+  a.enter("Buy bread", into: "What needs doing?")
+  a.tap("Add")
+  a.enter("Call the plumber", into: "What needs doing?")
+  a.tap("Add")
+  a.tap("Buy plantain")
+  a.tap("Buy bread")
+  a.waitFor(text: "Clear done (2)")
+  a.tap("Clear done (2)")
+  a.waitFor(text: "1 left")
+  a.waitFor(text: "Call the plumber")
+}
+
+test "clear done only shows when a to-do is done" {
+  let a = launch(Todos())
+  a.enter("Buy plantain", into: "What needs doing?")
+  a.tap("Add")
+  expect(!a.sees("Clear done (1)"))
+  a.tap("Buy plantain")
+  a.waitFor(text: "Clear done (1)")
+  a.tap("Clear done (1)")
+  expect(!a.sees("Clear done (1)"))
+}
+
+test "swiping a to-do left deletes it" {
+  let a = launch(Todos())
+  a.enter("Buy plantain", into: "What needs doing?")
+  a.tap("Add")
+  a.swipe("Buy plantain", to: .left)
+  a.waitFor(text: "0 left")
+}

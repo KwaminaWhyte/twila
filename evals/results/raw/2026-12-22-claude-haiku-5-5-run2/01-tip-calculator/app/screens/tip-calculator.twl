@@ -1,0 +1,76 @@
+// The tip calculator: a bill, a tip picked with three buttons, and the totals.
+
+// The bill in cents, or none when the field is empty or isn't a number.
+fn centsOf(text: String) -> Int? {
+  let value = Float.parse(text.trim()) catch { return none }
+  if value < 0 || value > 10000000000000.0 { return none }
+  (value * 100).round()
+}
+
+// Cents as text with two decimals, such as 1500 -> "15.00".
+fn money(cents: Int) -> String {
+  let whole = cents / 100
+  let rest = cents % 100
+  if rest < 10 { "{whole}.0{rest}" } else { "{whole}.{rest}" }
+}
+
+pub screen TipCalculator {
+  state bill = ""
+  state percent = 15
+
+  derived billCents: Int? = centsOf(bill)
+  derived rate: Float = percent.toFloat() / 100.0
+  derived tipCents: Int = ((billCents ?? 0).toFloat() * rate).round()
+  derived totalCents: Int = (billCents ?? 0) + tipCents
+
+  view {
+    Screen(title: "Tip calculator") {
+      Column(gap: 16, padding: 16) {
+        TextField("Bill amount", text: $bill, keyboard: .decimal)
+        Row(gap: 8) {
+          Button("10%", background: if percent == 10 { .primary } else { .muted }) { percent = 10 }
+          Button("15%", background: if percent == 15 { .primary } else { .muted }) { percent = 15 }
+          Button("20%", background: if percent == 20 { .primary } else { .muted }) { percent = 20 }
+        }
+        if billCents != none {
+          Text("Tip: {money(tipCents)}", style: .title)
+          Text("Total: {money(totalCents)}", style: .title)
+        } else {
+          Text("Enter the bill amount")
+        }
+      }
+    }
+  }
+}
+
+test "the tip starts at 15%, and the totals follow the bill" {
+  let calc = launch(TipCalculator())
+  calc.waitFor(text: "Enter the bill amount")
+  calc.enter("100", into: "Bill amount")
+  calc.waitFor(text: "Tip: 15.00")
+  expect(calc.sees("Total: 115.00"))
+}
+
+test "picking 20% changes the tip and the total" {
+  let calc = launch(TipCalculator())
+  calc.enter("100", into: "Bill amount")
+  calc.tap("20%")
+  calc.waitFor(text: "Tip: 20.00")
+  expect(calc.sees("Total: 120.00"))
+}
+
+test "10% of a bill with cents, to two decimals" {
+  let calc = launch(TipCalculator())
+  calc.enter("12", into: "Bill amount")
+  calc.tap("10%")
+  calc.waitFor(text: "Tip: 1.20")
+  expect(calc.sees("Total: 13.20"))
+}
+
+test "an empty or non-numeric bill asks for the amount" {
+  let calc = launch(TipCalculator())
+  expect(calc.sees("Enter the bill amount"))
+  calc.enter("abc", into: "Bill amount")
+  expect(calc.sees("Enter the bill amount"))
+  expect(!calc.sees("Tip: 15.00"))
+}

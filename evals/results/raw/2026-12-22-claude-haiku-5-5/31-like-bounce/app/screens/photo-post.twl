@@ -1,0 +1,51 @@
+use time
+
+// One photo post: a like button that counts, and a heart that pops when liked.
+pub screen PhotoPost {
+  state liked = false
+  state likes = 12
+  state heartScale = 1.0
+
+  derived heartName = if liked { "heart.fill" } else { "heart" }
+
+  view {
+    Screen(title: "Photo") {
+      Column(gap: 12, padding: 16) {
+        Image("https://picsum.photos/id/1025/600/400", description: "A dog in a blanket", aspectRatio: 1.5, radius: 12)
+        Text(plural(likes, one: "{likes} like", other: "{likes} likes"))
+        Row(gap: 8) {
+          Icon(heartName, size: 28, scale: heartScale, color: .danger)
+          Button(if liked { "Unlike" } else { "Like" }) { toggle() }
+        }
+      }
+    }
+  }
+
+  on change(liked) {
+    if liked {
+      animate(.bouncy) { heartScale = 1.5 }
+      await time.sleep(0.15)
+      animate(.spring) { heartScale = 1.0 }
+    }
+  }
+
+  fn toggle() {
+    if liked {
+      likes -= 1
+    } else {
+      likes += 1
+    }
+    liked = !liked
+  }
+}
+
+test "liking a post counts it, and unlike undoes it" {
+  let post = launch(PhotoPost())
+  post.waitFor(text: "12 likes")
+  post.tap("Like")
+  post.waitFor(text: "13 likes")
+  post.waitFor(text: "Unlike")
+  post.tap("Unlike")
+  post.waitFor(text: "12 likes")
+  post.waitFor(text: "Like")
+}

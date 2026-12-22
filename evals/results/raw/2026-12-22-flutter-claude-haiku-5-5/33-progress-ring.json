@@ -1,0 +1,40 @@
+{
+  "task": "33-progress-ring",
+  "title": "A step goal ring that fills with an animation",
+  "category": "animation",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 55.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 17,
+    "total_cost_usd": 0.01063743,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 55081,
+    "result": "The `Steps` screen is in place. `flutter analyze` reports no issues, and both widget tests pass.\n\n**What's there**\n- **`lib/screens/steps.dart`**: the `Steps` widget. It starts at 3,000 steps and shows \"3,000 of 10,000 steps\" in the middle of the ring. The thousands comma comes from a small helper, so no new package was added.\n- **\"Add 1,000 steps\" button**: adds 1,000 and clamps at 10,000. At the goal it shows \"Goal reached!\" and the button's `onPressed` is null, so it is disabled.\n- **`lib/widgets/progress_ring.dart`**: a reusable `ProgressRing` that paints a track and a round-capped arc starting at the top. It animates to the new value over 600 ms whenever the progress changes.\n- **`lib/main.dart`**: the counter demo is replaced, and `Steps` is now the home screen. The app keeps the `MyApp` name.\n- **`test/widget_test.dart`**: the old counter test would have failed, so I replaced it. The new tests check the starting label, the count after one tap, the goal state after seven taps, and that the count never passes 10,000.\n\n**Choices I made**\n- The four files import `package:material_ui/material_ui.dart`, not `package:flutter/material.dart`. The analyzer flags the Flutter import as deprecated in this project, and your original `main.dart` used `material_ui`.\n- The button title stays \"Add 1,000 steps\" when it is disabled, since you asked for exact wording. The button only changes by being disabled.\n- The app title changed from \"Flutter Demo\" to \"Steps\".\n\nI did not run the app on a device, so the animation is verified by reading the code and by the tests, not by watching it.",
+    "tokens_in": 150904,
+    "tokens_out": 10112,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "Analyzing progressring...                                       \n\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/main.dart:1:1 \u2022 deprecated_member_use\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/screens/steps.dart:1:1 \u2022 deprecated_member_use\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/widgets/progress_ring.dart:3:1 \u2022 deprecated_member_use\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 test/widget_test.dart:1:1 \u2022 deprecated_member_use\n\n4 issues found. (ran in 0.6s)\n",
+  "calls": [
+    "flutter analyze",
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze --no-pub"
+  ],
+  "regraded": "first try: the analyzer had only hints and warnings, which the runner counted as errors until 22 Dec 2026"
+}

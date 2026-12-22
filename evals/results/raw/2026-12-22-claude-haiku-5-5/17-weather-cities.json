@@ -1,0 +1,50 @@
+{
+  "task": "17-weather-cities",
+  "title": "Weather for a picked city, with an error",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 93.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 30,
+    "total_cost_usd": 0.031329989999999995,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 92349,
+    "result": "The Weather screen is in place. `twila check`, `twila test` (3 passing) and `twila fmt` all pass.\n\n**What's there**\n- `app/screens/weather.twl`: `Weather` (no parameters). Three buttons, \"Accra\", \"Kumasi\" and \"Tamale\", with Accra picked at start. Picking a city loads it again. The screen shows \"Weather in {city}\", \"{temp}\u00b0\" and the summary. While loading it shows a spinner. On failure it shows \"Couldn't get the weather for {city}\". Its three tests are at the bottom of the file.\n- `app/api.twl`: `fetchWeather(city)`, which calls `GET https://api.example.com/weather?city=\u2026` and decodes the answer.\n- `app/model.twl`: a `Forecast` type with `city`, `temp` and `summary`.\n- `app/app.twl`: the app now starts on `Weather`.\n- `mocks/weather.json` is unchanged. Tamale's canned 404 is what makes its request fail.\n\n**Choices I made**\n- The starter's list app is gone. The `Item` type, the `items` state, and the `Home`, `Detail` and `ItemRow` screens are removed. Their tests were failing in the starter code, and AGENTS.md says to remove samples you don't keep.\n- The `Forecast` type name and the `fetchWeather` function name are my own, since you didn't name them.\n\n**One thing for you to do:** my shell can only run `twila` commands, so I couldn't delete files. `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl` are now empty files. Delete them with `rm`, since empty files don't affect the build.\n\nI only checked this with the headless tests. I haven't opened it in the browser preview or on a phone.",
+    "tokens_in": 891025,
+    "tokens_out": 17886,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

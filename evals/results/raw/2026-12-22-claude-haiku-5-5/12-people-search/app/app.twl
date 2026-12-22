@@ -1,0 +1,10 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl            the types
+//   api.twl              calls to the server
+//   screens/people.twl   the directory, searchable by name
+
+use "./screens/people" { People }
+
+app Peoplesearch {
+  start People()
+}

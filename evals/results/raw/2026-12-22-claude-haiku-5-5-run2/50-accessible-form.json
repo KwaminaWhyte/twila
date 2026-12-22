@@ -1,0 +1,52 @@
+{
+  "task": "50-accessible-form",
+  "title": "An accessible contact form",
+  "category": "accessibility",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 51.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 20,
+    "total_cost_usd": 0.02503332,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 51167,
+    "result": "The `ContactUs` screen is in `app/screens/contact-us.twl`. `twila check` passes and `twila test` passes all 7 tests, 5 of them new.\n\nIt works as you specified:\n- **Your email** field uses the email keyboard. Tapping Send with no `@` shows \"Enter a valid email\" under it.\n- **Message** is a multi-line box. An empty message, or one with only spaces, shows \"Write a message\" under it.\n- **Send** has the hint \"Sends your message to our support team\".\n- When both are fine, \"Message sent\" appears.\n\nChoices I made:\n- **Message error and screen readers:** `TextArea` takes no `error:` or `hint:` argument, so the box's spoken label includes the current error (\"Message, Write a message\"). The email field uses its built-in `error:`. The tests check both read-outs through `spoken()`.\n- **Email rule:** it only checks for `@`, as you described. An empty email gets the same error.\n- **Fields after success:** they are not cleared after \"Message sent\".\n- **Starter screens:** I left `Home` and `Detail` as they were. Nothing links to `ContactUs` yet, so the app can't reach it until you add a `go ContactUs()` button or make it the start screen.\n\nI only checked the screen-reader text through `spoken()` in headless tests. I did not run it with VoiceOver or TalkBack on a device.",
+    "tokens_in": 843867,
+    "tokens_out": 9291,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 7,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0202"
+  ],
+  "first_errors": "error[E0202]: `TextArea` has no argument called `hint`\n\n    \u250c\u2500 app/screens/contact-us.twl:12:45\n    \u2502\n 12 \u2502         TextArea(\"Message\", text: $message, hint: messageError ?? \"\")\n    \u2502                                             ^^^^ not one of its arguments\n    \u2502\n    = the placeholder is its first argument: `TextField(\"Name\", text: $name)`\n    = more: twila explain E0202\n\n\u2717 1 error in 1 file (checked 6 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila explain W0701",
+    "twila check --json",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check"
+  ]
+}

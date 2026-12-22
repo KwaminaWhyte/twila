@@ -1,0 +1,9 @@
+// The app: the first screen, and the types it shows.
+//   model.twl            the Forecast type
+//   screens/weather.twl  the Weather screen: three cities, and their weather
+
+use "./screens/weather" { Weather }
+
+app Weathercities {
+  start Weather()
+}

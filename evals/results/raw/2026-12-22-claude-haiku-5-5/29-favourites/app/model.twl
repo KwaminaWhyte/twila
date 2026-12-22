@@ -1,0 +1,15 @@
+/// A product the shop sells.
+pub type Product {
+  id: String
+  name: String
+}
+
+/// The four products in the catalog, in the order they're shown.
+pub fn catalog() -> List<Product> {
+  [
+    Product(id: "kente-scarf", name: "Kente scarf"),
+    Product(id: "shea-butter", name: "Shea butter"),
+    Product(id: "cocoa-powder", name: "Cocoa powder"),
+    Product(id: "moringa-tea", name: "Moringa tea")
+  ]
+}

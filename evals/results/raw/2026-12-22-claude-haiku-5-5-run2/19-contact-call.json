@@ -1,0 +1,53 @@
+{
+  "task": "19-contact-call",
+  "title": "Contacts list, detail and a call",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 51.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 28,
+    "total_cost_usd": 0.023284539999999996,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 50351,
+    "result": "The Contacts app is in place. `twila check` and `twila test` both pass (3 tests), and the headless run shows the list as Ama Mensah, Efua Owusu, Kofi Boateng.\n\n**What's there**\n- `app/screens/contacts.twl`: `Contacts` is the start screen. It lists the people sorted A to Z by name. Tapping a row saves that person and opens `ContactDetail`.\n- `app/screens/contact-detail.twl`: `ContactDetail` shows the name, the number, a \"Call\" button and a \"Send a text\" button. Call uses `Phone.call` and Send a text uses `Phone.text(to:)`.\n- `app/model.twl`: the `Contact` type (`name`, `phone`).\n- `app/app.twl`: the three people in app state, and `start Contacts()`.\n\n**Choices I made**\n- **No parameters on `ContactDetail`:** you said screens take none unless stated, so the tapped person goes in `app.selected`, which `ContactDetail` reads.\n- **Starter to-do files replaced:** `Contacts` is the start screen, so I replaced the to-do app's screens and model. The new `Contacts` and `ContactDetail` screens are in their own files, and each has tests at the bottom.\n- **`Phone`, not `phone`:** the checker only accepts the built-in under that capital name.\n- **Empty leftovers:** I couldn't delete files from this shell, so `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl` are now empty. Please delete them (`rm` them), since nothing uses them.",
+    "tokens_in": 637081,
+    "tokens_out": 9969,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0102"
+  ],
+  "first_errors": "error[E0102]: there's nothing called `phone` here\n\n    \u250c\u2500 app/screens/contact-detail.twl:12:28\n    \u2502\n 12 \u2502           Button(\"Call\") { phone.call(c.phone) }\n    \u2502                            ^^^^^ did you mean `Phone`?\n    \u2502\nhelp: use `Phone`\n    \u2502\n 12 \u2502           Button(\"Call\") { Phone.call(c.phone) }\n    \u2502\n    = more: twila explain E0102\n\nerror[E0102]: there's nothing called `phone` here\n\n    \u250c\u2500 app/screens/contact-detail.twl:13:35\n    \u2502\n 13 \u2502           Button(\"Send a text\") { phone.text(to: c.phone) }\n    \u2502                                   ^^^^^ did you mean `Phone`?\n    \u2502\nhelp: use `Phone`\n    \u2502\n 13 \u2502           Button(\"Send a text\") { Phone.text(to: c.phone) }\n    \u2502\n    = more: twila explain E0102\n\n\u2717 2 errors in 1 file (checked 7 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila run --headless"
+  ]
+}

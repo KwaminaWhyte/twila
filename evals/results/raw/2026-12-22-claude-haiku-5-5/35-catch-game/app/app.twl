@@ -1,0 +1,11 @@
+// The app: the best score, kept on the phone, and the first screen.
+//   screens/game-menu.twl  the title, the best score, Play
+//   screens/catch-game.twl the game: catch fruit, three misses end it
+//   screens/game-over.twl  the score, new best, play again or menu
+
+use "./screens/game-menu" { GameMenu }
+
+app CatchApp {
+  stored state best: Int = 0
+  start GameMenu()
+}

@@ -1,0 +1,51 @@
+{
+  "task": "11-products-list",
+  "title": "Product list from an API, with loading and error states",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 92.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 24,
+    "total_cost_usd": 0.0306425,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 91602,
+    "result": "The `Products` screen is written and its three tests pass, but `twila test` as a whole still fails. Two starter tests in `Home` break, and I couldn't fix them.\n\n**What I built**\n- `app/screens/products.twl`: the `Products` screen, which loads `GET https://api.example.com/products` when it appears. It shows a spinner with \"Loading products\u2026\" while loading. When loaded, it shows one row per product with the name and the price to two decimals. An empty array shows \"No products yet\". A failure shows \"Couldn't load products\" and a \"Try again\" button that loads again.\n- `app/model.twl`: a new `pub type Product { id: Int, name: String, price: Float }`.\n- `app/app.twl`: `start Products()`, so the app opens on the new screen.\n- Tests: products load with names and prices, the spinner shows while loading, and a failed load (offline) shows the message, then \"Try again\" loads after going back online.\n\n**Checks**\n- `twila check --json`: passes with no diagnostics.\n- `twila fmt`: ran, 0 files changed.\n- `twila test app/screens/products.twl`: 3 of 3 pass.\n- `twila test` for the whole app: **fails**, 2 of 5 pass. Both failures are in the starter's `Home` screen (`app/screens/home.twl`), in the tests for `home.twl` and `detail.twl`. The error is \"this call didn't type-check in Home.left (home.twl:7)\". I tried `app.items.filter { !it.done }.count` and that didn't fix it. Running the screen alone showed \"there's no app\", which points at how those tests launch the sample. I reverted my edit, so `home.twl` is as it was.\n\n**Choices and gaps**\n- I kept the starter's `Home`, `Detail`, `ItemRow` and `Item` files, since you didn't ask me to remove them. The app no longer opens on them. The starter's own guidance (AGENTS.md) says to delete samples you don't keep. My shell here can only run `twila` commands, so I can't delete files. Deleting `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl`, and the `Item` type and `items` state would make `twila test` pass. Tell me to go ahead, or delete them yourself.\n- The empty-array message is written but has no test. The mocks have no empty-array answer, and I found no way to give one test a different answer than the other tests.\n- Prices use `format(decimals: 2)`. Prices of 1,000 and above get a thousands separator, e.g. \"1,250.00\".\n- I did not run the app in a simulator or the browser, so I haven't seen the layout.",
+    "tokens_in": 742769,
+    "tokens_out": 17988,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 2
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila explain E0204",
+    "twila test",
+    "twila test app/screens/home.twl",
+    "twila fmt",
+    "twila check --json",
+    "twila test app/screens/products.twl"
+  ]
+}

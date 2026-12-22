@@ -1,0 +1,31 @@
+use "../model" { Person }
+use "./contact-detail" { ContactDetail }
+
+pub screen Contacts {
+  derived byName = app.people.sorted(by: .name)
+
+  view {
+    Screen(title: "Contacts") {
+      List(byName) { p in
+        Button(p.name, style: .plain) { open(p) }
+      }
+    }
+  }
+
+  fn open(p: Person) {
+    app.selected = p
+    go ContactDetail()
+  }
+}
+
+test "contacts are listed A to Z" {
+  let contacts = launch(Contacts())
+  contacts.waitFor(text: "Ama Mensah")
+  expect(contacts.spoken() == ["Contacts, heading", "Ama Mensah, button", "Efua Owusu, button", "Kofi Boateng, button"])
+}
+
+test "tapping a person opens their details" {
+  let contacts = launch(Contacts())
+  contacts.tap("Ama Mensah")
+  contacts.waitFor(text: "0244123456")
+}

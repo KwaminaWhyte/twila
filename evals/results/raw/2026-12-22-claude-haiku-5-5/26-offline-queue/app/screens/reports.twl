@@ -1,0 +1,47 @@
+use http
+
+// A short field report. Sent now when the phone has a connection. When it
+// doesn't, `queue: true` keeps it on the phone and sends it by itself once
+// the phone is back online, even if the app was closed in between.
+pub screen Reports {
+  state draft = ""
+
+  view {
+    Screen(title: "Reports") {
+      Column(gap: 12, padding: 16) {
+        TextArea("What happened?", text: $draft)
+        Button("Send", enabled: !draft.trim().isEmpty) { await send() }
+        if http.queued() == 0 {
+          Text("All sent")
+        } else {
+          Text("{http.queued()} waiting to send")
+        }
+      }
+    }
+  }
+
+  fn send() async {
+    let text = draft.trim()
+    draft = ""
+    let key = Id.new()
+    await http.post("https://api.example.com/reports", json: ["text": text], headers: ["Idempotency-Key": "{key}"], queue: true) catch { return }
+  }
+}
+
+test "a report sent while offline waits, then goes once back online" {
+  let desk = launch(Reports(), offline: true)
+  desk.enter("Pump 3 is leaking", into: "What happened?")
+  desk.tap("Send")
+  desk.waitFor(text: "1 waiting to send")
+  expect(!desk.sees("Pump 3 is leaking"))
+  desk.goOnline()
+  desk.waitFor(text: "All sent")
+}
+
+test "a report sent with a connection is not left waiting" {
+  let desk = launch(Reports())
+  desk.enter("Gate is open", into: "What happened?")
+  desk.tap("Send")
+  desk.waitFor(text: "All sent")
+  expect(!desk.sees("Gate is open"))
+}

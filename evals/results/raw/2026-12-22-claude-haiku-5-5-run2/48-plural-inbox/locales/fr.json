@@ -1,0 +1,14 @@
+{
+  "Pluralinbox": "Pluralinbox",
+  "{left} to do": "{left} à faire",
+  "Nothing yet. Add your first item above.": "Rien pour l'instant. Ajoutez votre premier élément ci-dessus.",
+  "New item": "Nouvel élément",
+  "Add": "Ajouter",
+  "Inbox": "Boîte de réception",
+  "You have {count} new messages": {"zero": "Aucun nouveau message", "one": "Vous avez {count} nouveau message", "other": "Vous avez {count} nouveaux messages"},
+  "New message": "Nouveau message",
+  "Clear": "Effacer",
+  "Item": "Élément",
+  "Done": "Terminé",
+  "Delete": "Supprimer"
+}

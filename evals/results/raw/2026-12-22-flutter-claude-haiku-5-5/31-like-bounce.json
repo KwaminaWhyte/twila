@@ -1,0 +1,42 @@
+{
+  "task": "31-like-bounce",
+  "title": "A like button that bounces",
+  "category": "animation",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 50.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 16,
+    "total_cost_usd": 0.009330060000000001,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 49581,
+    "result": "The `PhotoPost` screen is in `lib/screens/photo_post.dart`. `flutter analyze` reports no issues, and the new widget test passes.\n\nWhat it does:\n- Shows the picsum photo (`https://picsum.photos/id/1025/600/400`) with semantic label \"A dog in a blanket\". If the image fails to load, it shows a broken-image icon instead.\n- Shows \"12 likes\" under the photo. Tapping the \"Like\" button makes it \"13 likes\" and the label \"Unlike\". Tapping \"Unlike\" goes back to \"12 likes\" and \"Like\".\n- The heart icon is wrapped in a `ScaleTransition` that scales from 1.0 to 1.4 and settles back with an elastic curve over 600 ms. It plays on like only; I read the spec that way. Unliking doesn't pop the heart, but that's a one-line change if you want it on both.\n\nChoices I made:\n- The screen uses `package:material_ui/material_ui.dart`, matching your `main.dart`. The analyzer flagged `package:flutter/material.dart` as deprecated in this project.\n- The screen is not wired into the app. `main.dart` still shows the counter, and `test/widget_test.dart` depends on it, so I left both alone. To show this screen, change `home:` in `MyApp` to `const PhotoPost()`, and the counter test will then need replacing.\n- I added `test/photo_post_test.dart`, which covers the like and unlike flow and checks that the heart is mid-pop after tapping.",
+    "tokens_in": 189005,
+    "tokens_out": 7303,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "Analyzing likebounce...                                         \n\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/screens/photo_post.dart:1:1 \u2022 deprecated_member_use\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 test/photo_post_test.dart:1:1 \u2022 deprecated_member_use\n\n2 issues found. (ran in 1.0s)\n",
+  "calls": [
+    "flutter analyze",
+    "flutter analyze",
+    "flutter test test/photo_post_test.dart",
+    "flutter test test/photo_post_test.dart",
+    "flutter analyze",
+    "flutter analyze --no-pub"
+  ],
+  "regraded": "first try: the analyzer had only hints and warnings, which the runner counted as errors until 22 Dec 2026"
+}

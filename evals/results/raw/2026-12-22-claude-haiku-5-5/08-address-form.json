@@ -1,0 +1,51 @@
+{
+  "task": "08-address-form",
+  "title": "Delivery address form",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 56.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 24,
+    "total_cost_usd": 0.02562847,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 56151,
+    "result": "The `AddressForm` screen is built and `twila check`, `twila test` and `twila fmt` all pass: six tests, no diagnostics.\n\n**What's in `app/screens/address-form.twl`**\n- \"Full name\" text field, \"Phone\" text field with the phone keyboard, a \"City\" picker (Accra, Kumasi, Tamale, Cape Coast; Accra selected), and a \"Save address\" button.\n- On save, the name is trimmed and must not be empty (\"Enter your full name\"). The phone is trimmed and must be exactly 10 digits (\"Enter a 10-digit phone number\"). Each message appears under its field, and both show together if both fail.\n- If both pass, the messages clear and the line \"Deliver to {name}, {city}, {phone}\" appears under the button.\n- Six tests cover the valid summary, an empty name, a short phone, a phone with letters, both errors at once, and fixing the fields clears the messages.\n\n**`app/app.twl`** now starts on `AddressForm()` (app name `Addressform`).\n\n**Choices I made**\n- The screen title is \"Delivery address\". You didn't name one.\n- Leading and trailing spaces are trimmed before checking and before the summary is built.\n- The city can't be changed in tests, since Twila's test helpers have no way to pick an option. So the summary test uses Accra.\n\n**Needs you**\n- I couldn't delete the starter files, because this session's shell only runs `twila`. I emptied `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl` and `app/model.twl` instead, because they still used `app.items` and broke the tests. Please delete those four files.",
+    "tokens_in": 712637,
+    "tokens_out": 11226,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test",
+    "twila run --headless app/app.twl"
+  ]
+}

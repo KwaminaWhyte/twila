@@ -1,0 +1,10 @@
+use http
+
+// Calls to the server. Screens call these functions, not `http` directly.
+
+// Sends a report. With no connection, or no answer from the server, it is kept
+// on the phone (queue: true) and sent in order once the phone is back online,
+// even after the app has been closed.
+pub fn sendReport(text: String) async ! HttpError {
+  let sent = try await http.post("https://api.example.com/reports", json: ["text": text], queue: true)
+}

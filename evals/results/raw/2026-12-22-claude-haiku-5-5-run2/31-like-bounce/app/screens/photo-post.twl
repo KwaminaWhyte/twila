@@ -1,0 +1,55 @@
+use time
+
+pub screen PhotoPost {
+  state likes = 12
+  state liked = false
+  state heartScale = 1.0
+
+  view {
+    Screen(title: "Photo") {
+      Column(gap: 12, padding: 16) {
+        Image("https://picsum.photos/id/1025/600/400", description: "A dog in a blanket", aspectRatio: 1.5)
+        Text("{likes} likes")
+        Row(gap: 8, align: .center) {
+          Icon("heart.fill", size: 28, color: if liked { .danger } else { .muted }, scale: heartScale)
+          Button(if liked { "Unlike" } else { "Like" }) { await toggle() }
+        }
+      }
+    }
+  }
+
+  fn toggle() async {
+    if liked {
+      liked = false
+      likes -= 1
+    } else {
+      liked = true
+      likes += 1
+      animate(.spring) { heartScale = 1.4 }
+      await time.sleep(0.15)
+      animate(.spring) { heartScale = 1.0 }
+    }
+  }
+}
+
+test "the photo starts with 12 likes and a Like button" {
+  let post = launch(PhotoPost())
+  expect(post.sees("12 likes"))
+  expect(post.sees("Like"))
+}
+
+test "tapping Like makes it 13 and the button says Unlike" {
+  let post = launch(PhotoPost())
+  post.tap("Like")
+  post.waitFor(text: "13 likes")
+  expect(post.sees("Unlike"))
+}
+
+test "tapping Unlike undoes the like" {
+  let post = launch(PhotoPost())
+  post.tap("Like")
+  post.waitFor(text: "13 likes")
+  post.tap("Unlike")
+  post.waitFor(text: "12 likes")
+  expect(post.sees("Like"))
+}

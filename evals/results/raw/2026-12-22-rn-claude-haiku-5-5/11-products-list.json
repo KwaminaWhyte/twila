@@ -1,0 +1,41 @@
+{
+  "task": "11-products-list",
+  "title": "Product list from an API, with loading and error states",
+  "category": "list from API",
+  "framework": "rn",
+  "model": "claude-haiku-5-5",
+  "wall_s": 36.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 13,
+    "total_cost_usd": 0.00745998,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 35705,
+    "result": "The `Products` screen is in place at `src/screens/Products.tsx`, and `npx tsc --noEmit` passes.\n\n- **Loading:** a spinner with \"Loading products\u2026\".\n- **Loaded:** one row per product, showing the name and the price with two decimals (`45.00`).\n- **Empty:** \"No products yet\".\n- **Failed:** \"Couldn't load products\" with a \"Try again\" button. A non-OK HTTP status, a network error, or a body that isn't a JSON array all count as failed.\n\nThe export is `Products`, and every label is word for word as you wrote it. I also changed `App.tsx` to render `<Products />`, so the screen shows when you run the app. Say if you'd rather keep `App.tsx` as it was.\n\nThings you should know:\n\n- **`mocks/` doesn't exist** in the project, so I couldn't use any canned answers. Nothing in the code depends on it. If you have the files, point me at them and I'll wire them into tests.\n- **Expo docs weren't checked.** I have no web-fetch tool here, so I used only long-standing React Native APIs (`FlatList`, `Pressable`, `ActivityIndicator`, `fetch`).\n- **Top inset not handled.** The screen doesn't account for the status bar or notch, so on some devices the first row may sit under it. Adding safe-area handling would need a dependency, so I left it for you to decide.\n- **No lint run.** The project has no lint config, so `npx expo lint` would need setting up first.\n- **Nothing committed.**",
+    "tokens_in": 112887,
+    "tokens_out": 7923,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "lint": false,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "npx tsc --noEmit",
+    "npx tsc --noEmit",
+    "npm install",
+    "npx eslint $TMP/twila-eval-11-products-list-w0lpwhn8/productslist/sr",
+    "npx expo lint"
+  ]
+}

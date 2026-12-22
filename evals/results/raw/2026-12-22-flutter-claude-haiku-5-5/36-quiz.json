@@ -1,0 +1,42 @@
+{
+  "task": "36-quiz",
+  "title": "A three-question quiz with a score",
+  "category": "game",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 47.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 18,
+    "total_cost_usd": 0.008950440000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 46546,
+    "result": "The quiz is built and `flutter analyze` passes with no issues. The one widget test I wrote runs the full flow and passes.\n\n**Files**\n- `lib/screens/quiz.dart`: the `Quiz` widget with the three questions. Each answer is a button. A tap shows \"Correct!\" or \"Not quite: the answer is \u2026\", locks the answers, and shows \"Next question\" (or \"See score\" on the last question).\n- `lib/screens/score_screen.dart`: the score screen, which shows \"You got X of 3\" and a \"Play again\" button.\n- `lib/main.dart`: the app now opens on `Quiz`. The Flutter counter demo is gone.\n- `test/widget_test.dart`: replaced the counter test with a test that answers all three questions, checks the score, and checks that \"Play again\" resets the quiz.\n\n**Choices I made**\n- You didn't name the score screen, so I called its class `ScoreScreen`. Tell me if you want a different name.\n- The score screen is shown inside `Quiz` rather than pushed as a new route. That makes \"Play again\" a simple reset.\n- The screens import `package:material_ui/material_ui.dart`, the package already in your pubspec. The analyzer flags `package:flutter/material.dart` as deprecated. I left the `material_ui` dependency alone.\n- The app bar title is \"Quiz\", which you didn't specify.",
+    "tokens_in": 182614,
+    "tokens_out": 7112,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "Analyzing quiz...                                               \n\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/main.dart:1:1 \u2022 deprecated_member_use\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/screens/quiz.dart:1:1 \u2022 deprecated_member_use\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/screens/score_screen.dart:1:1 \u2022 deprecated_member_use\n\n3 issues found. (ran in 0.6s)\n",
+  "calls": [
+    "flutter pub get",
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze --no-pub"
+  ],
+  "regraded": "first try: the analyzer had only hints and warnings, which the runner counted as errors until 22 Dec 2026"
+}

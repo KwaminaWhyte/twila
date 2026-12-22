@@ -1,0 +1,8 @@
+use "./model" { Item }
+use "./screens/home" { Home }
+use "./screens/shop" { Shop }
+
+app Shop_ {
+  state items: List<Item> = []
+  start Shop()
+}

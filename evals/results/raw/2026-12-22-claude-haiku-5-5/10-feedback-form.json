@@ -1,0 +1,58 @@
+{
+  "task": "10-feedback-form",
+  "title": "Feedback form that posts to an API",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 92.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 35,
+    "total_cost_usd": 0.03372828,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 92126,
+    "result": "The Feedback screen is in place. `twila check` and `twila test` both pass (5 tests), and `twila fmt` changed nothing.\n\n**What I built**\n- **`app/screens/feedback.twl`**: `Feedback`, with no parameters. It has five buttons \"1\" to \"5\", a \"Your rating: N\" line once one is picked, a `TextArea` with the placeholder \"Tell us more\", and a \"Send\" button that's disabled until a rating is picked. On success the form is replaced by \"Thanks for your feedback!\". On failure the form stays and \"Couldn't send. Try again.\" appears.\n- **`app/api.twl`** (new): `sendFeedback(rating:comment:)` posts to `https://api.example.com/feedback`, so the screen doesn't call `http` directly.\n- **`app/model.twl`**: a `FeedbackBody` type (`rating`, `comment`), so the body is exactly `{\"rating\": 4, \"comment\": \"...\"}`.\n- **Tests** in `feedback.twl`: picking a rating shows it, a successful send shows the thanks message, and a failed send keeps the form. The failure test uses `goOffline()`, so it doesn't need a second mock.\n\n**Choices I made that you may want to change**\n- **I kept the starter list app.** You said \"add\", so `Home` is still the start screen. I added a \"Feedback\" button to its bar that opens the new screen. If you want the app to open on the form, change `start Home()` in `app/app.twl` to `start Feedback()`.\n- **`mocks/feedback.json` is unchanged.** It already answers the POST with `{\"ok\": true}`, which is what the success test uses.\n\n**Verification**\n- I couldn't assert \"Send is disabled\" in a test: the harness refuses to tap a disabled button, so there's no way to check it from a test. I checked it by driving the app instead. With no rating Send is `enabled=false`, and after tapping \"4\" it shows \"Your rating: 4\" with Send enabled.\n- A driven headless session is still running from `twila drive launch`. It doesn't affect the project.",
+    "tokens_in": 1340611,
+    "tokens_out": 17203,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0301"
+  ],
+  "first_errors": "error[E0301]: `send()` takes time, so it needs `await`\n\n    \u250c\u2500 app/screens/feedback.twl:29:65\n    \u2502\n 29 \u2502           Button(\"Send\", enabled: rating != none && !sending) { send() }\n    \u2502                                                                 ^^^^^^ this is `async`\n    \u2502\nhelp: add `await`\n    \u2502\n 29 \u2502           Button(\"Send\", enabled: rating != none && !sending) { await send() }\n    \u2502\n    = more: twila explain E0301\n\n\u2717 1 error in 1 file (checked 7 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila drive launch app/app.twl",
+    "twila drive tap Feedback",
+    "twila drive tree",
+    "twila drive tap 4",
+    "twila drive tree",
+    "twila fmt",
+    "twila check --json",
+    "twila test",
+    "twila check"
+  ]
+}

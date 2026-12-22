@@ -1,0 +1,51 @@
+{
+  "task": "21-booking-wizard",
+  "title": "A three-step booking wizard that keeps its answers",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 96.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 28,
+    "total_cost_usd": 0.03381014,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 95976,
+    "result": "The booking flow is done. `twila check` passes, `twila test` passes (2 of 2), and `twila fmt` reports no changes.\n\nThe app now starts on `Booking`, in `app/screens/booking.twl`. It has the three steps with your exact text:\n\n- **Step 1:** \"Step 1 of 3\" and a \"Your name\" field. \"Next\" is disabled until the name has text after trimming spaces.\n- **Step 2:** \"Step 2 of 3\" and \"Mon\", \"Tue\", \"Wed\" buttons. \"Next\" is disabled until a day is picked. \"Back\" returns to step 1.\n- **Step 3:** \"Step 3 of 3\" and the summary \"Ama on Tue\" (the name and day you entered). \"Back\" returns to step 2, and \"Confirm\" replaces \"Next\".\n\nGoing back keeps what was entered, since the name and day live on the screen's state.\n\nChoices I made:\n- \"Confirm\" shows \"Booked!\" as its label after the tap and is disabled from then on. I read \"shows 'Booked!'\" as the button's label changing; tell me if you wanted a separate message instead.\n- The disabled \"Next\" is set in the code and shows as `enabled=false` in `twila run --headless`. The test harness won't tap a disabled button, so no test exercises that case.\n\nStarter files I couldn't delete: this session only runs `twila` commands, so I couldn't remove files. I replaced the unused starter files with a one-line comment each: `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl` and `app/model.twl`. The app doesn't use them. Please delete those four files. The `Item` type and the list are gone from `app.twl`.\n\nThe starter's `Home` screen also failed its own test (\"this call didn't type-check\" in `Home.left`), so I couldn't leave it in place once it was no longer the start screen. I didn't debug that further.",
+    "tokens_in": 1001377,
+    "tokens_out": 18615,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 2,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila check --json",
+    "twila fmt",
+    "twila test",
+    "twila run --headless"
+  ]
+}

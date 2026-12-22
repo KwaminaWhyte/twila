@@ -1,0 +1,40 @@
+{
+  "task": "17-weather-cities",
+  "title": "Weather for a picked city, with an error",
+  "category": "list from API",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 71.8,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 16,
+    "total_cost_usd": 0.013421149999999996,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 71365,
+    "result": "The Weather screen is built and `flutter analyze` passes with no issues. `flutter test` passes all 3 tests.\n\n**Things you should know:**\n- **`mocks/` doesn't exist** in the project, and there was no `lib/api.dart` or `lib/screens/` either. I created the API layer and the screen. The canned answers are now inline in `test/widget_test.dart`: Accra returns 31\u00b0 Sunny, Kumasi returns 28\u00b0 Cloudy, and Tamale returns HTTP 500. If your `mocks/` folder lives somewhere else, point me to it and I'll use it.\n- **`api.example.com` is a placeholder host.** The real app will likely show the error message for every city until the host serves `/weather`. Tamale's failure is only in the tests, not hard-coded in the app.\n\n**What I did:**\n- `lib/api.dart`: `fetchWeather(city)` calls `https://api.example.com/weather?city=...` and returns a `WeatherReport`. Non-200 responses throw `WeatherException`.\n- `lib/screens/weather.dart`: the `Weather` widget. It starts on Accra, shows a spinner while loading, and shows \"Weather in Accra\", \"31\u00b0\" and \"Sunny\". The buttons are \"Accra\", \"Kumasi\" and \"Tamale\". A failed request shows \"Couldn't get the weather for Tamale\". Only the latest tap's response is shown, so a slow earlier response can't overwrite a newer city.\n- `lib/main.dart`: the home page is now `Weather`; the counter demo is gone.\n- `pubspec.yaml`: added `http` (via `flutter pub add http`).\n- `test/widget_test.dart`: replaced the counter test, which would have failed, with tests for the Accra start, the Kumasi pick and the Tamale error.\n\n**Choices I made:**\n- No AppBar, so the only visible text is what you specified.\n- Kept the existing `material_ui` import so the code matches the rest of the project.",
+    "tokens_in": 229889,
+    "tokens_out": 13298,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "flutter analyze",
+    "flutter pub add http",
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze --no-pub"
+  ]
+}

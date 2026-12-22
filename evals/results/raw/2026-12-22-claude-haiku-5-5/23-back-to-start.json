@@ -1,0 +1,54 @@
+{
+  "task": "23-back-to-start",
+  "title": "Checkout flow that returns to the start",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 48.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 23,
+    "total_cost_usd": 0.02217529,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 48264,
+    "result": "The checkout flow is in place, and `twila check` and `twila test` both pass (3 tests passed, no errors).\n\n**Files**\n- `app/screens/basket.twl`: `Basket` is the start screen. Its title is \"Your basket\", and \"Checkout\" opens `Payment`.\n- `app/screens/payment.twl`: `Payment` is titled \"Pay GHS 50\", and \"Pay now\" opens `Done`.\n- `app/screens/done.twl`: `Done` is titled \"Order placed\", and \"Back to shop\" runs `back to Basket`. That pops `Payment` and `Done` off the stack, so going back from `Basket` doesn't return to them.\n- `app/app.twl`: now `app Backtostart { start Basket() }`. I kept your app name, which was already in the starter.\n\nNone of the screens take parameters.\n\n**Choices I made**\n- Each message is the screen's title, not a separate text line, so no words appear twice on screen.\n- The three tests cover the forward path and the \"Back to shop\" return, and check that \"Pay now\" and \"Order placed\" are gone after returning.\n\n**Needs your action**\nI have no delete tool here, so I emptied the four starter samples instead of deleting them: `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl` and `app/model.twl`. They are empty files now. Please delete them, along with the empty `app/components/` folder if nothing else goes in it.",
+    "tokens_in": 497984,
+    "tokens_out": 9609,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "Back to shop pops to the Basket (`back to`), not a new Basket on top",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "task": "09-pin-setup",
+  "title": "Create a PIN, kept securely",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 42.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 16,
+    "total_cost_usd": 0.020153829999999998,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 41960,
+    "result": "The `CreatePin` screen is in place. `twila check` passes, `twila test` passes (6 tests, 4 of them new), and `twila fmt` is clean.\n\n**What changed**\n\n- **`app/screens/create-pin.twl`** (new): `CreatePin()` with two hidden number fields, \"New PIN\" and \"Confirm PIN\", and a \"Set PIN\" button. The checks run in your order:\n  - not exactly 4 digits: \"PIN must be 4 digits\"\n  - the two don't match: \"PINs don't match\"\n  - otherwise the PIN is saved and \"PIN set\" shows.\n\n  The message appears as text under the button. On success the two fields are cleared. Four tests cover the success case, a short PIN, a PIN with a letter, and a mismatch.\n- **`app/app.twl`**: adds `secure stored state pin: String? = none`, which the reference says goes to the Keychain on iOS and the Keystore on Android. It also makes `CreatePin()` the start screen.\n\n**Choices I made**\n\n- The screen title is \"Create PIN\". You didn't give one.\n- The PIN is stored as typed, as you asked. It is not hashed.\n- The app now opens on `CreatePin`. I read \"make a `CreatePin` screen\" as making this the app's first screen.\n\n**Not done**\n\n- **The starter samples are still in the project.** `home.twl`, `detail.twl`, `item-row.twl` and `model.twl` are unused now. AGENTS.md says to delete unused samples, but I have no delete tool here. I kept them compiling so nothing breaks. Delete them when you can, along with the `Home`, `Item` and `items` lines in `app.twl`.\n- **Not run on a real phone.** The tests run headless, so they can't confirm the PIN lands in the Keychain or Keystore or survives a restart. That needs `twila dev --ios --simulator` or `--android`.",
+    "tokens_in": 355831,
+    "tokens_out": 8981,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the PIN is kept in the phone's secure storage",
+      "ok": true
+    }
+  ],
+  "grader_total": 4,
+  "grader_missing": [],
+  "grader_passed": 4,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless"
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "task": "12-people-search",
+  "title": "People directory with search",
+  "category": "list from API",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 57.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 22,
+    "total_cost_usd": 0.01179355,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 57016,
+    "result": "The `People` screen is in place and `flutter analyze` passes with no issues. The three widget tests I wrote pass too. I could not check the live API call, since the sandbox has no network and `api.example.com` is a placeholder.\n\n**What I built**\n- **`lib/screens/people.dart`**: the `People` widget. It loads the list once, shows a spinner while loading, and then shows a search field with the hint \"Search people\" above the list. Each row shows the name as the title and the team as the subtitle. Filtering ignores case and surrounding spaces. When nothing matches, it shows \"No one matches\".\n- **`lib/api.dart`**: the `Person` model and `fetchPeople()`, which does `GET https://api.example.com/people`. I put it here because `AGENTS.md` says API calls go in this file.\n- **`lib/main.dart`**: `People` is now the home screen. The template counter app was removed, since it was the only thing using that home.\n- **`test/widget_test.dart`**: the template counter test would have failed against the new home screen, so I replaced it with three tests. They cover the team line under each name, case-insensitive filtering, and the \"No one matches\" message. The tests pass a fake loader, so they don't hit the network.\n\n**Things that didn't match your description**\n- **There is no `mocks/` folder** in the project, so I didn't use any canned answers. If you meant to point me at a different folder, tell me where it is.\n- **The app uses the `material_ui` package** rather than Flutter's built-in Material library. I followed the existing code, so the screen imports it too.\n\n**Choices I made**\n- **Error text:** \"Could not load people\". You didn't specify one.\n- **Network permission:** the release builds lacked network access, so I added `INTERNET` to the Android main manifest and `com.apple.security.network.client` to the macOS release entitlements. Without these, the API call would fail in release builds.\n- **HTTP:** I used Dart's built-in `HttpClient`, so no new package was added. Flutter web would need a different client.",
+    "tokens_in": 295191,
+    "tokens_out": 9406,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze",
+    "flutter analyze --no-pub"
+  ]
+}

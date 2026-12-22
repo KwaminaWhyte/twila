@@ -1,0 +1,69 @@
+{
+  "task": "27-cached-prices",
+  "title": "Prices that still show offline",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 110.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 45,
+    "total_cost_usd": 0.04634587,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 109984,
+    "result": "The `Prices` screen is done. `twila check` passes with no diagnostics, `twila test` passes 3 of 3, and `twila fmt` reports no changes.\n\n**What's in place**\n- `app/screens/prices.twl`: `Prices` loads `GET https://api.example.com/prices` on appear and shows each row as \"Rice 5kg: 95.00\". The last list is kept in `stored state`, so it shows at once on the next launch. A failed fetch keeps the saved list. When `device.online()` is false, \"Offline: showing saved prices\" sits above the list.\n- `app/api.twl`: the one server call, `fetchPrices()`, per AGENTS.md.\n- `app/model.twl`: the `Price` type (`item`, `price`), replacing the starter's `Item`.\n- `app/app.twl`: now starts on `Prices`.\n- Tests cover the list and the offline line on and off, and the offline case with nothing saved.\n\n**Things you should know**\n- **Three starter files are emptied, not deleted.** I can only run `twila` here, so I couldn't remove them. Please delete `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`. Their `app/components/` folder will be empty after that.\n- **Keeping prices across a relaunch is not tested.** The test host starts every launch as a fresh install, so a saved price never survives into the next launch there. I tried the test with a wait and with app-level state, and both failed for that reason. I dropped that test rather than leave a failing one. Please check the relaunch on a device or in `twila dev --web`.\n- **Choices I made:**\n  - The screen title is \"Market prices\", since you didn't give one.\n  - Prices use `format(decimals: 2)`, which adds thousands separators, so 1175 shows as \"1,175.00\". Tell me if you want no separators.\n  - With no saved prices and no signal, the screen is just the offline line over an empty list. I didn't add an empty-state message, since you didn't give wording.\n  - The URL is hard-coded in `app/api.twl`.",
+    "tokens_in": 2102265,
+    "tokens_out": 20711,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the last prices are kept on the phone",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 5,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila drive launch app/app.twl --mocks mocks/prices.json",
+    "twila drive wait Rice 5kg: 95.00",
+    "twila drive stop",
+    "twila drive launch app/app.twl",
+    "twila drive tree",
+    "twila drive state",
+    "twila drive launch app/app.twl --mocks mocks/prices.json",
+    "twila drive wait Rice 5kg: 95.00",
+    "twila drive stop",
+    "twila drive launch app/app.twl",
+    "twila drive state",
+    "twila test",
+    "twila test --filter next launch",
+    "twila drive stop",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json"
+  ]
+}

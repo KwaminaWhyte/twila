@@ -1,0 +1,74 @@
+use http
+use "../model" { Person }
+
+pub screen People {
+  state query = ""
+  state people: List<Person> = []
+  state loaded = false
+  state loadError: String? = none
+
+  derived needle = query.trim().lowercase()
+  derived shown: List<Person> = people.filter { needle.isEmpty || it.name.lowercase().contains(needle) }
+
+  view {
+    Screen(title: "People") {
+      Row(gap: 8, padding: 16) {
+        TextField("Search people", text: $query, grow: 1)
+      }
+      if let message = loadError {
+        Text(message, padding: 32)
+      } else if !loaded {
+        Spinner()
+      } else if shown.isEmpty {
+        Text("No one matches", padding: 32)
+      } else {
+        List(shown) { p in
+          Column(gap: 2, padding: 12) {
+            Text(p.name)
+            Text(p.team, style: .caption)
+          }
+        }
+      }
+    }
+  }
+
+  on appear {
+    await load()
+  }
+
+  fn load() async {
+    let res = await http.get("https://api.example.com/people") catch e {
+      loadError = e.message
+      return
+    }
+    let list = res.json<List<Person>>() catch e {
+      loadError = e.message
+      return
+    }
+    people = list
+    loaded = true
+  }
+}
+
+test "lists each person with their team under the name" {
+  let list = launch(People())
+  list.waitFor(text: "Kofi Boateng")
+  expect(list.sees("Design"))
+  expect(list.sees("Engineering"))
+}
+
+test "search matches names, ignoring upper and lower case" {
+  let list = launch(People())
+  list.waitFor(text: "Kofi Boateng")
+  list.enter("KWA", into: "Search people")
+  list.waitFor(text: "Kwame Asante")
+  expect(!list.sees("Kofi Boateng"))
+}
+
+test "a search with no match says so" {
+  let list = launch(People())
+  list.waitFor(text: "Kofi Boateng")
+  list.enter("zzz", into: "Search people")
+  list.waitFor(text: "No one matches")
+  expect(!list.sees("Kofi Boateng"))
+}

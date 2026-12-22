@@ -1,0 +1,45 @@
+{
+  "task": "22-deep-links",
+  "title": "Open the app from a link",
+  "category": "navigation",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 97.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 31,
+    "total_cost_usd": 0.01970887,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 97462,
+    "result": "The `shop` scheme is registered and both links open their screens. `flutter analyze` is clean and `flutter test` passes (the existing counter test plus 4 new link-rule tests). I haven't run the app on a device or simulator, so the actual link-opening path is untested end to end.\n\n**What changed**\n\n- **Screens** (`lib/screens/`):\n  - `product_page.dart`: `ProductPage({required String id})` shows `Product $id`.\n  - `cart.dart`: `Cart` shows `Your cart is empty`.\n- **Link logic** (`lib/deep_links.dart`):\n  - `screenForLink(Uri)` maps `shop://product/<id>` to `ProductPage` and `shop://cart` to `Cart`. Anything else returns null, so nothing happens.\n  - `DeepLinkHandler` handles the link that launched the app and links received while it's running. It pushes the matching screen over the home page.\n- **`lib/main.dart`**: the home route is wrapped in `DeepLinkHandler`. Nothing else changed.\n- **Scheme registration**:\n  - Android: a `VIEW` intent filter for `shop` in `AndroidManifest.xml`.\n  - iOS and macOS: `CFBundleURLTypes` for `shop` in both `Info.plist` files.\n- **Test** (`test/deep_links_test.dart`): covers the valid links, arbitrary product ids, and several malformed or unknown links that should do nothing.\n\n**Choices I made**\n\n- I added the `app_links` package (7.2.2). Flutter's built-in routing doesn't cleanly handle both cold start and warm links, so I used the standard package. This is the one dependency I added.\n- Link failures from the plugin are logged with `debugPrint` rather than crashing the app.\n- Product ids are taken as-is, so `shop://product/abc` also opens `Product abc`.\n- Links that open a screen stack it on top of the home page rather than replacing it.\n\n**Not covered**\n\n- Windows and Linux have no scheme registration. The project has no config for them beyond the default runner, so the link will not open the app there.\n- On iOS, the scheme depends on `SceneDelegate` forwarding URLs to plugins. It already subclasses `FlutterSceneDelegate`, which should handle this, but I couldn't confirm it without running on a device.",
+    "tokens_in": 547274,
+    "tokens_out": 16218,
+    "denied": [
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "Analyzing deeplinks...                                          \n\n   info \u2022 The import of 'package:flutter/foundation.dart' is unnecessary because all of the used elements are also provided by the import of 'package:material_ui/material_ui.dart'. Try removing the import directive \u2022 lib/deep_links.dart:4:8 \u2022 unnecessary_import\n\n1 issue found. (ran in 0.8s)\n",
+  "calls": [
+    "flutter pub add app_links",
+    "flutter analyze",
+    "flutter analyze",
+    "flutter test",
+    "flutter test",
+    "flutter analyze",
+    "flutter analyze --no-pub"
+  ],
+  "regraded": "first try: the analyzer had only hints and warnings, which the runner counted as errors until 22 Dec 2026"
+}

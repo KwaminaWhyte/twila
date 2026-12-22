@@ -1,0 +1,60 @@
+{
+  "task": "47-translate-shop",
+  "title": "Translate a screen into French and Spanish",
+  "category": "localization",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 64.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 31,
+    "total_cost_usd": 0.013964100000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 63998,
+    "result": "The Shop screen now has French and Spanish translations in `locales/fr.json` and `locales/es.json`. `twila check` and `twila test` pass (3 tests, including a new one for Checkout), and `twila fmt` made no changes.\n\n- **Translations:** I used your four rows as given. The app shows the translation when the phone's language matches a locale file, and falls back to English otherwise. I didn't change any code in `shop.twl`. The Shop screen's text is already keyed by its English strings, so the translations are picked up from the locale files.\n- **Screen title:** Your table left out \"Shop\", which is the title on this screen. I translated it as \"Boutique\" (French) and \"Tienda\" (Spanish). If you'd rather keep \"Shop\" in English, change those two values.\n- **Other strings:** `twila i18n extract` added every string in the app to both files, including Home and Detail. I left those entries empty, so they fall back to English. Nothing on the Shop screen depends on them. The app starts on Shop, so French and Spanish phones see the translated screen first.\n- **Test:** I added `checking out shows the thank-you message` to `app/screens/shop.twl`, which taps Checkout and checks that \"Thank you!\" appears.\n\nI couldn't check the phone-language switch itself, because the headless run only prints the English tree and I had no device or simulator here. Running `twila dev --web` with a browser language set to French or Spanish would show whether the switch works.",
+    "tokens_in": 371833,
+    "tokens_out": 11682,
+    "denied": [
+      "Grep",
+      "Read",
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs",
+    "twila docs --llm --out $TMP/twila-docs-ref-47",
+    "twila check --json",
+    "twila test",
+    "twila explain --help",
+    "twila run --help",
+    "twila --help",
+    "twila i18n --help",
+    "twila i18n extract --locale fr",
+    "twila i18n extract --locale es",
+    "twila check --json",
+    "twila fmt",
+    "twila test"
+  ]
+}

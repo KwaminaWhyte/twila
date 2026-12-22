@@ -1,0 +1,51 @@
+use "../spend" { Expense, thisMonth }
+
+pub screen Spending {
+  state category = "All"
+  state biggestFirst = false
+
+  derived inCategory: List<Expense> = thisMonth.filter { category == "All" || it.category == category }
+  derived shown: List<Expense> = if biggestFirst { inCategory.sorted(by: { it.amount }).reversed() } else { inCategory }
+  derived total: Float = shown.sum(.amount)
+
+  view {
+    Screen(title: "Spending") {
+      Row(gap: 8, padding: 12) {
+        Button("All", style: if category == "All" { .standard } else { .plain }) { category = "All" }
+        Button("Food", style: if category == "Food" { .standard } else { .plain }) { category = "Food" }
+        Button("Transport", style: if category == "Transport" { .standard } else { .plain }) { category = "Transport" }
+      }
+      Toggle("Biggest first", on: $biggestFirst)
+      Text("Total: {total.format(decimals: 2)}", padding: 12)
+      List(shown) { e in
+        Row(padding: 12) {
+          Text(e.title, grow: 1)
+          Text(e.amount.format(decimals: 2))
+        }
+      }
+    }
+  }
+}
+
+test "a filter shows one category, and the total follows it" {
+  let shop = launch(Spending())
+  shop.waitFor(text: "Total: 139.50")
+  shop.tap("Food")
+  shop.waitFor(text: "Total: 85.00")
+  expect(!shop.sees("Taxi"))
+  shop.tap("Transport")
+  shop.waitFor(text: "Total: 34.50")
+  expect(!shop.sees("Lunch"))
+  shop.tap("All")
+  shop.waitFor(text: "Total: 139.50")
+  expect(shop.sees("Taxi"))
+}
+
+test "biggest first sorts what is showing, and keeps the total" {
+  let shop = launch(Spending())
+  shop.tap("Transport")
+  shop.tap("Biggest first")
+  shop.waitFor(text: "Total: 34.50")
+  expect(shop.sees("Taxi"))
+  expect(shop.sees("Trotro"))
+}

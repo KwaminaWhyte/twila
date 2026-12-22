@@ -1,0 +1,8 @@
+use http
+use "./model" { Forecast }
+
+/// The weather for one city, from the weather server.
+pub fn fetchWeather(city: String) async -> Forecast ! HttpError {
+  let res = try await http.get("https://api.example.com/weather", query: ["city": city])
+  try res.json<Forecast>()
+}

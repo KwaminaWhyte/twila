@@ -1,0 +1,43 @@
+{
+  "task": "28-saved-preferences",
+  "title": "Preferences that survive a restart",
+  "category": "offline storage",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 65.1,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 19,
+    "total_cost_usd": 0.012180970000000001,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 64485,
+    "result": "The Preferences screen is in place. `flutter analyze` passes with no issues, and `flutter test` passes (the three new tests and the existing counter test).\n\n**What I built**\n- `lib/screens/preferences.dart`: the `Preferences` widget. It has a \"Units\" dropdown (Metric/Imperial, Metric to start) and a \"Sound\" switch (on to start). The two status lines, \"Distances in km\" / \"Distances in miles\" and \"Sound is on\" / \"Sound is off\", sit below both controls.\n- `lib/preferences_store.dart`: a `Units` enum and load/save helpers. Each change is written to disk immediately.\n- `lib/main.dart`: a settings icon in the home AppBar (tooltip \"Preferences\") opens the screen. Without it the screen would be unreachable.\n- `test/preferences_test.dart`: covers the defaults, changing both settings (checking the saved values), and restoring saved values on a fresh screen.\n- Added the `shared_preferences` dependency to `pubspec.yaml`.\n\n**Choices I made**\n- \"Units picker\" is a dropdown, not a radio list or segmented control.\n- The status lines are grouped under both controls rather than each sitting under its own control.\n- Labels are used exactly as you wrote them. The screen's AppBar title is \"Preferences\".\n\n**Not verified**\n- Restart persistence is tested only with mocked storage. I didn't run the app on a device to kill and relaunch it.",
+    "tokens_in": 283817,
+    "tokens_out": 10213,
+    "denied": [
+      "Glob"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 1,
+  "first_codes": [],
+  "first_errors": "Analyzing savedpreferences...                                   \n\n  error \u2022 The name 'Units' isn't a type, so it can't be used as a type argument. Try correcting the name to an existing type, or defining a type named 'Units' \u2022 test/preferences_test.dart:26:49 \u2022 non_type_as_type_argument\n\n1 issue found. (ran in 0.8s)\n",
+  "calls": [
+    "flutter analyze",
+    "flutter pub add shared_preferences",
+    "flutter analyze",
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze --no-pub"
+  ]
+}

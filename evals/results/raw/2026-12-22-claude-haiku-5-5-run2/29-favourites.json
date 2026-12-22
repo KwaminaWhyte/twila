@@ -1,0 +1,57 @@
+{
+  "task": "29-favourites",
+  "title": "Favourites, kept, on their own screen",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 74.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 28,
+    "total_cost_usd": 0.028223119999999997,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 73537,
+    "result": "The catalog and favourites app is built. `twila check` passes and `twila test` passes all 4 tests. I ran `twila fmt` (no changes needed) and printed the first screen with `twila run --headless`; it shows the Catalog with the four products and the \"Favourites (0)\" button.\n\n**Two changes to your spec:**\n- **The app is named `FavouritesApp`, not `Favourites`.** The starter's app name would clash with the `Favourites` screen, and AGENTS.md says the app and its screens need different names.\n- **The type is `ShopItem`, not `Product`.** `Product` is a built-in store type in Twila, so the checker rejected my first attempt.\n\n**What's in place:**\n- **`app/app.twl`**: the four products, and `stored state favourites: List<String>` so favourites survive relaunches.\n- **`app/model.twl`**: the `ShopItem` type (`id`, `name`).\n- **`app/screens/catalog.twl`**: the `Catalog` screen with a \"Favourites (N)\" button that opens `Favourites`. Each row is a `ProductRow` component that toggles on tap. A filled heart (`Icon(\"heart.fill\")`) shows beside favourites. The component lives in this file because only this screen uses it.\n- **`app/screens/favourites.twl`**: the `Favourites` screen, listing only the favourites in catalog order, or \"No favourites yet\".\n\n**Choices I made:**\n- Unmarked rows show no heart at all. You only specified the filled heart.\n- The Favourites list is read-only. Tapping a row there does nothing, since you didn't ask for unmarking from that screen.\n- The Catalog title is \"Catalog\".\n- The `Favourites` button is labelled `Favourites ({count})`, so it reads \"Favourites (2)\".\n\n**Needs your action:** I can't delete files in this session, so `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl` are still there. Each now holds a one-line comment saying it's unused. Please delete them.\n\nI didn't write a test for persistence across launches. Tests reset state, so the `stored state` line is untested; it's worth a quick check on a real run.",
+    "tokens_in": 760253,
+    "tokens_out": 15398,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "favourites are kept on the phone",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0201",
+    "E0203"
+  ],
+  "first_errors": "error[E0203]: a `Product` has no `name`\n\n   \u250c\u2500 app/screens/catalog.twl:7:20\n   \u2502\n 7 \u2502       Text(product.name, grow: 1)\n   \u2502                    ^^^^ not a field or method of it\n   \u2502\n   = it has `id`, `title`, `description`, `price`, `period`\n   = more: twila explain E0203\n\nerror[E0201]: `product:` takes a `Product`, but this is a `Product`\n\n    \u250c\u2500 app/screens/catalog.twl:24:29\n    \u2502\n 24 \u2502         ProductRow(product: p, favourite: app.favourites.contains(p.id), onPick: { toggle(p.id) })\n    \u2502                             ^ this is a `Product`\n    \u2502\n    = more: twila explain E0201\n\n\u2717 2 errors in 1 file (checked 7 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless",
+    "twila check"
+  ]
+}

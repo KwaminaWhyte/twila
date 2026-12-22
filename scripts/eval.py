@@ -52,7 +52,8 @@ FRAMEWORKS = {
     "flutter": {
         "tools": ["flutter", "dart"],
         "allowed": "Bash(flutter:*) Bash(dart:*)",
-        "check": ["flutter", "analyze", "--no-pub"],
+        # Errors only: hints and deprecations compile, as they do for Twila.
+        "check": ["flutter", "analyze", "--no-pub", "--no-fatal-infos", "--no-fatal-warnings"],
         "shell": "`flutter` and `dart`",
     },
 }

@@ -1,0 +1,57 @@
+{
+  "task": "33-progress-ring",
+  "title": "A step goal ring that fills with an animation",
+  "category": "animation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 53.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 18,
+    "total_cost_usd": 0.021940090000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 52939,
+    "result": "The `Steps` screen is in place and `twila check`, `twila test` and `twila fmt` all pass (6 tests, 4 of them new).\n\n- **Screen:** `app/screens/steps.twl`. It starts at 3,000 steps. The ring fills to `steps / 10,000` and its middle label reads \"3,000 of 10,000 steps\". \"Add 1,000 steps\" adds 1,000 inside a spring `animate`, capped at 10,000. At the goal it shows \"Goal reached!\" and the button is disabled.\n- **App entry:** I changed `app/app.twl` to `start Steps()` so the screen is what opens. The Home, Detail and item files are untouched, still compile, and are no longer reachable from the start screen. Tell me if you'd rather keep Home as the start screen, or want those sample files deleted.\n- **Tests:** they cover the starting label, one tap, reaching the goal (7 taps, then \"10,000 of 10,000 steps\" and \"Goal reached!\"), and no goal message before it.\n- **Checks not covered by tests:** the test API can't read whether a button is enabled, so the disabled button at the goal is checked by reading the code, not by a test. I also haven't seen the ring animate; I'm relying on the reference saying `animate` applies to what it moves.\n- **Leftover file:** I couldn't read the Twila reference from outside the project, so I wrote it to `progressring/.twila-docs/` (`llms.txt`, `llms-full.txt`). Those files are not part of the app and can be deleted; my tools can't delete them.",
+    "tokens_in": 425663,
+    "tokens_out": 10457,
+    "denied": [
+      "Read",
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the ring fills with an animation",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs --llm --out $TMP/twila-eval-33-progress-ring-z_a6w8qj/pro",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless"
+  ]
+}

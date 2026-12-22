@@ -1,0 +1,22 @@
+[
+  {
+    "method": "POST",
+    "url": "https://api.example.com/login",
+    "delay": 0.3,
+    "body": { "name": "Ama", "token": "tok_123" }
+  },
+  {
+    "method": "POST",
+    "url": "https://api.example.com/login",
+    "status": 401,
+    "request": { "password": "wrong" },
+    "body": { "error": "Email or password is wrong" }
+  },
+  {
+    "method": "POST",
+    "url": "https://api.example.com/login",
+    "status": 500,
+    "request": { "password": "boom" },
+    "body": { "error": "Server error" }
+  }
+]

@@ -1,0 +1,51 @@
+{
+  "task": "06-signup-validation",
+  "title": "Sign-up form with validation",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 83.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 26,
+    "total_cost_usd": 0.02777733,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 82720,
+    "result": "The sign-up form is in place. `twila check` passes, `twila test` passes (5 of 5), and `twila fmt` made no changes.\n\n**What's in the app**\n- `app/screens/sign-up.twl`: `SignUp` with the Name, Email (email keyboard) and Password (hidden) fields, and a \"Create account\" button. Each problem appears under its field, and only after the first tap.\n- `app/screens/welcome.twl`: `Welcome`, which shows \"Welcome, {name}!\" with the name as typed (trimmed).\n- `app/app.twl`: the app now starts on `SignUp()`.\n\n**Choices I made**\n- **No screen takes parameters.** The name is passed through app state (`app.userName`), so `SignUp` and `Welcome` both take none.\n- **Live checking after the first tap.** Once the button has been tapped, each message updates as the person types, and clears when the field is fixed.\n- **Empty name** means empty after trimming, so spaces alone count as empty.\n- **Email rule** is exactly what you described: there must be one `@`, and a dot after it.\n- **Screen titles** \"Sign up\" and \"Welcome\" are mine; you didn't specify them.\n\n**Tests:** one for no messages before the tap, one for empty fields, one for a bad email, one for a short password, and one for a good sign-up reaching \"Welcome, Ama!\".\n\n**Needs your action:** my shell can only run `twila` commands, so I couldn't delete files. Please run these from the project folder:\n- `rm app/screens/home.twl app/screens/detail.twl app/components/item-row.twl app/model.twl`. I emptied these sample files, since they only served the old list app. The empty files pass the checker, but they're clutter.\n- `rm -r .twila-ref`. While reading the Twila reference I wrote a copy into this folder. I blanked its two files, but the folder remains.",
+    "tokens_in": 548376,
+    "tokens_out": 16779,
+    "denied": [
+      "Read",
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs --llm --out $TMP/twila-eval-06-signup-validation-ythx545v",
+    "twila check --json",
+    "twila test",
+    "twila fmt"
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "task": "24-stored-notes",
+  "title": "Notes kept on the phone",
+  "category": "offline storage",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 54.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 14,
+    "total_cost_usd": 0.0098379,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 53761,
+    "result": "The `Notes` screen is in place, saves to the phone, and `flutter analyze` passes with no issues. `flutter test` passes both of its tests.\n\n**What's there**\n- **`lib/screens/notes.dart`**: a `Notes` widget with a \"New note\" field and a \"Save\" button. Saved notes go to the top of the list. A line above the list reads \"No notes yet\", \"1 note\" or \"2 notes\". Swiping a note to the left deletes it.\n- **Storage**: notes are saved with `shared_preferences`, so they survive the app being closed and reopened. There's no server.\n- **`lib/main.dart`**: the app's home is now `Notes`. I removed the template counter screen (`MyHomePage`), since it's no longer used.\n- **`test/widget_test.dart`**: replaced the counter test. It checks the empty state, saving, newest-first order, swipe-to-delete, and that notes reload after a restart.\n- **`pubspec.yaml`**: added the `shared_preferences` dependency.\n\n**Choices I made**\n- Blank or whitespace-only notes are ignored. Pressing Enter in the field also saves.\n- The screen uses `material_ui`, the package `main.dart` already imported, rather than `package:flutter/material.dart`.\n- I left the app title as \"Flutter Demo\" and the theme colour as it was. Say if you want either changed.\n\nI only tested on the Flutter test harness, not on a device or simulator.",
+    "tokens_in": 205370,
+    "tokens_out": 8634,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "flutter pub add shared_preferences",
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze --no-pub"
+  ]
+}

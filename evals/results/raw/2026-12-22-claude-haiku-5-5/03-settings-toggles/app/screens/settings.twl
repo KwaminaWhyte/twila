@@ -1,0 +1,48 @@
+// Settings: two switches, a line that sums them up, and Reset.
+
+pub screen Settings {
+  state notifications = true
+  state darkMode = false
+
+  derived notificationsWord = if notifications { "on" } else { "off" }
+  derived darkModeWord = if darkMode { "on" } else { "off" }
+  derived summary = "Notifications {notificationsWord}, dark mode {darkModeWord}"
+
+  view {
+    Screen(title: "Settings") {
+      Column(gap: 16, padding: 16) {
+        Toggle("Notifications", on: $notifications)
+        Toggle("Dark mode", on: $darkMode)
+        Text(summary)
+        Button("Reset") { resetAll() }
+      }
+    }
+  }
+
+  fn resetAll() {
+    notifications = true
+    darkMode = false
+  }
+}
+
+test "starts with notifications on and dark mode off" {
+  let settings = launch(Settings())
+  settings.waitFor(text: "Notifications on, dark mode off")
+}
+
+test "each switch changes the summary" {
+  let settings = launch(Settings())
+  settings.tap("Notifications")
+  settings.waitFor(text: "Notifications off, dark mode off")
+  settings.tap("Dark mode")
+  settings.waitFor(text: "Notifications off, dark mode on")
+}
+
+test "reset puts both switches back to how they started" {
+  let settings = launch(Settings())
+  settings.tap("Notifications")
+  settings.tap("Dark mode")
+  settings.waitFor(text: "Notifications off, dark mode on")
+  settings.tap("Reset")
+  settings.waitFor(text: "Notifications on, dark mode off")
+}

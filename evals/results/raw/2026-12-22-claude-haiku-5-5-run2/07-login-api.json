@@ -1,0 +1,49 @@
+{
+  "task": "07-login-api",
+  "title": "Sign-in against an API",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 90.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 23,
+    "total_cost_usd": 0.030880949999999997,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 89997,
+    "result": "The sign-in flow is in place. `twila check` passes, `twila test` passes (7 of 7), and `twila fmt` made no changes.\n\n**What changed**\n- `app/screens/login.twl`: the `Login` screen, with \"Email\", \"Password\" (hidden) and \"Sign in\". The button is disabled until both fields have text. Tapping it posts `{\"email\", \"password\"}` as JSON to `https://api.example.com/login` and shows \"Signing in\u2026\" while it waits.\n  - 200 with `{\"name\", \"token\"}` opens `Account`.\n  - 401 shows \"Email or password is wrong\" and stays on the screen.\n  - Any other status, or no connection, shows \"Couldn't sign in. Try again.\"\n- `app/screens/account.twl`: the `Account` screen, which shows \"Hi, Ama\" from the signed-in session. It takes no parameters.\n- `app/model.twl`: a new `Session` type (`name`, `token`).\n- `app/app.twl`: `start Login()`, and a shared `state session: Session? = none`.\n- `mocks/login.json`: I kept your 200 answer and added two canned answers for testing: a 401 when the password is `wrong`, and a 500 when it's `boom`.\n- Tests sit at the bottom of each screen file: the button and the failure messages in `login.twl`, and the \"Hi, Ama\" greeting in `account.twl`.\n\n**Choices I made**\n- After a good sign-in I used `replace Account()`, so Back doesn't return to the sign-in form.\n- The session, including the token, is held in memory only. It isn't saved between launches, so a relaunch shows `Login` again. Say if you want it kept in secure storage.\n- Pressing return in the password field also signs in.\n- A non-200 success answer is treated as a failure.\n- The button's enabled rule is exactly as you wrote it. A second tap while a request is running is ignored.\n\n**Left behind**\n- I couldn't delete the to-do sample files, because this session's shell only runs `twila`. `home.twl`, `detail.twl` and `item-row.twl` are still there. `app.twl` still imports `Home`, because its tests fail without that import. They don't affect the sign-in flow. Once you can run a shell, you can delete them and the import with them.\n\nI only checked against the mock server, not the real `api.example.com`, and I haven't looked at the screens on a phone or in the browser.",
+    "tokens_in": 842159,
+    "tokens_out": 18235,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 7,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila run --headless"
+  ]
+}

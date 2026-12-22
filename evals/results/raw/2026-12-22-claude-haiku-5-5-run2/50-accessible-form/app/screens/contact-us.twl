@@ -1,0 +1,71 @@
+pub screen ContactUs {
+  state email = ""
+  state message = ""
+  state emailError: String? = none
+  state messageError: String? = none
+  state sent = false
+
+  derived messageSaid = if let problem = messageError { "Message, {problem}" } else { "Message" }
+
+  view {
+    Screen(title: "Contact us") {
+      Column(gap: 12, padding: 16) {
+        TextField("Your email", text: $email, keyboard: .email, error: emailError)
+        TextArea("Message", text: $message, says: messageSaid)
+        if let problem = messageError {
+          Text(problem, color: .danger)
+        }
+        Button("Send", hint: "Sends your message to our support team") { send() }
+        if sent {
+          Text("Message sent")
+        }
+      }
+    }
+  }
+
+  fn send() {
+    emailError = if email.contains("@") { none } else { "Enter a valid email" }
+    messageError = if message.trim().isEmpty { "Write a message" } else { none }
+    sent = emailError == none && messageError == none
+  }
+}
+
+test "an email without @ shows an error under the field, and nothing is sent" {
+  let form = launch(ContactUs())
+  form.enter("ama.example.com", into: "Your email")
+  form.enter("Hello there", into: "Message")
+  form.tap("Send")
+  expect(form.sees("Enter a valid email"))
+  expect(!form.sees("Message sent"))
+}
+
+test "an empty message shows an error under the message box" {
+  let form = launch(ContactUs())
+  form.enter("ama@example.com", into: "Your email")
+  form.tap("Send")
+  expect(form.sees("Write a message"))
+  expect(!form.sees("Message sent"))
+}
+
+test "the error is read out with its field" {
+  let form = launch(ContactUs())
+  form.tap("Send")
+  let spoken = form.spoken().join(" | ")
+  expect(spoken.contains("Enter a valid email"))
+  expect(spoken.contains("Write a message"))
+}
+
+test "a valid email and a message send it" {
+  let form = launch(ContactUs())
+  form.enter("ama@example.com", into: "Your email")
+  form.enter("Hello there", into: "Message")
+  form.tap("Send")
+  expect(form.sees("Message sent"))
+  expect(!form.sees("Enter a valid email"))
+  expect(!form.sees("Write a message"))
+}
+
+test "the send button is described for screen readers" {
+  let form = launch(ContactUs())
+  expect(form.spoken().join(" | ").contains("Sends your message to our support team"))
+}

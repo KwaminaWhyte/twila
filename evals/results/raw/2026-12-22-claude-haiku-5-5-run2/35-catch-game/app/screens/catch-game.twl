@@ -1,0 +1,66 @@
+use "./game-over" { GameOver }
+use "./game-menu" { GameMenu }
+
+// The game: a basket follows the finger, fruit falls from the top,
+// each fruit caught scores 1, and the game ends after 3 missed fruit.
+pub game CatchGame {
+  canvas(width: 360, height: 640, fit: .contain)
+  state basket = Shape.rect(width: 90, height: 16, at: (180, 600), color: Color.rgb(red: 60, green: 40, blue: 30))
+  state fruit: List<Shape> = []
+  state score = 0
+  state missed = 0
+  state elapsed = 0.0
+  state untilNext = 0.0
+
+  on tick(dt) {
+    elapsed += dt
+    untilNext -= dt
+    if untilNext <= 0.0 {
+      untilNext = 0.9
+      let colors = [
+        Color.rgb(red: 230, green: 70, blue: 60),
+        Color.rgb(red: 250, green: 190, blue: 40),
+        Color.rgb(red: 120, green: 200, blue: 70),
+        Color.rgb(red: 170, green: 90, blue: 220),
+      ]
+      fruit.append(Shape.circle(radius: 14, at: (random(20.0..340.0), 0.0), color: colors[random(0..<4)]))
+    }
+
+    // Falls a bit faster as time goes on, up to a limit.
+    let speed = (150.0 + elapsed * 6.0).min(330.0)
+    for f in fruit {
+      f.y += speed * dt
+    }
+
+    if let t = input.touches.first {
+      basket.x = t.position.x.clamp(45.0..315.0)
+    }
+
+    // Caught: in the basket's row and under the basket. Dropped: past the bottom.
+    let caught = fruit.count { it.y >= 590.0 && it.y < 620.0 && (it.x - basket.x).abs() < 50.0 }
+    let dropped = fruit.count { it.y >= 620.0 }
+    score += caught
+    missed += dropped
+    fruit.removeWhere { it.y >= 620.0 || (it.y >= 590.0 && (it.x - basket.x).abs() < 50.0) }
+
+    if missed >= 3 {
+      replace GameOver(score: score)
+    }
+  }
+
+  view {
+    draw fruit
+    draw basket
+    Text("Score: {score}", at: (16, 40))
+    Text("Missed: {missed} of 3", at: (16, 70))
+  }
+}
+
+test "the game shows its score, and ends after 3 missed fruit" {
+  let menu = launch(GameMenu())
+  menu.tap("Play")
+  expect(menu.sees("Score: 0"))
+  expect(menu.sees("Missed: 0 of 3"))
+  menu.wait(120)
+  expect(menu.sees("Play again"))
+}

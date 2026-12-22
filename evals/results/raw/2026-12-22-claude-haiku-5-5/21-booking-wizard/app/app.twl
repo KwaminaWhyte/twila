@@ -1,0 +1,8 @@
+// The app: the first screen is the booking flow.
+//   screens/booking.twl      the three-step booking
+
+use "./screens/booking" { Booking }
+
+app Bookingwizard {
+  start Booking()
+}

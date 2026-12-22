@@ -1,0 +1,53 @@
+use "../model" { Note }
+
+// The notes: type one and Save it to the top; swipe a note to the left to delete it.
+pub screen Notes {
+  state draft = ""
+
+  derived total = app.notes.count
+
+  view {
+    Screen(title: "Notes") {
+      Row(gap: 8, padding: 16) {
+        TextField("New note", text: $draft, grow: 1)
+        Button("Save", enabled: !draft.trim().isEmpty) { save() }
+      }
+      Text(plural(total, one: "{total} note", other: "{total} notes", zero: "No notes yet"), padding: 16)
+      List($app.notes, swipeToDelete: true) { $note in
+        Text(note.text)
+      }
+    }
+  }
+
+  fn save() {
+    let text = draft.trim()
+    if text.isEmpty {
+      return
+    }
+    app.notes.insert(Note(text: text), at: 0)
+    draft = ""
+  }
+}
+
+test "a saved note goes to the top and is counted" {
+  let notes = launch(Notes())
+  notes.waitFor(text: "No notes yet")
+  notes.enter("Buy milk", into: "New note")
+  notes.tap("Save")
+  notes.waitFor(text: "1 note")
+  notes.enter("Call Ama", into: "New note")
+  notes.tap("Save")
+  notes.waitFor(text: "2 notes")
+  let lines = notes.spoken()
+  let newest = lines.indexOf("Call Ama") ?? 99
+  let oldest = lines.indexOf("Buy milk") ?? 99
+  expect(newest < oldest)
+}
+
+test "swiping a note to the left deletes it" {
+  let notes = launch(Notes())
+  notes.enter("Buy milk", into: "New note")
+  notes.tap("Save")
+  notes.swipe("Buy milk", action: "Delete")
+  notes.waitFor(text: "No notes yet")
+}

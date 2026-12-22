@@ -1,0 +1,55 @@
+{
+  "task": "31-like-bounce",
+  "title": "A like button that bounces",
+  "category": "animation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 64.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 23,
+    "total_cost_usd": 0.02518339,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 64397,
+    "result": "PhotoPost is in place as the app's start screen. `twila check` passes, `twila test` passes (1 test), and `twila fmt --check` reports all files formatted.\n\n**What's on the screen** (`app/screens/photo-post.twl`)\n- The photo from picsum (id 1025, 600\u00d7400), described as \"A dog in a blanket\".\n- \"12 likes\" under it. Tapping Like makes it \"13 likes\" and the button reads \"Unlike\". Tapping Unlike goes back to 12 and \"Like\".\n- The heart pops to 1.5\u00d7 and springs back to 1\u00d7 when liked. It does not pop on unlike, which is my choice since you only described the like.\n\n**Choices I made**\n- **Heart and button are separate views.** `Button` takes only a text label, so the heart is an `Icon` beside a \"Like\"/\"Unlike\" button. Icon uses `heart` when unliked and `heart.fill` when liked.\n- **Pluralisation.** The count text uses `plural(...)`, so 1 would read \"1 like\".\n- **Test.** The one test covers the count and label changes in both directions. It doesn't check the animation.\n\n**Starter files I could not delete**\nThis shell only runs `twila` commands, so I couldn't remove files. I emptied the four to-do sample files instead: `app/model.twl`, `app/components/item-row.twl`, `app/screens/home.twl` and `app/screens/detail.twl`. Their two tests failed on the starter's own code, so `twila test` could not pass while they had content. Please delete those four files. `app/app.twl` now starts `PhotoPost()` and no longer imports them.\n\nI didn't run `twila dev --web`, so I haven't seen the spring animation in a browser or on a device. This isn't a git repository, so I haven't committed anything.",
+    "tokens_in": 580833,
+    "tokens_out": 12696,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 1,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the heart's bounce is animated",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test",
+    "twila run --headless app/app.twl",
+    "twila fmt --check"
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "task": "06-signup-validation",
+  "title": "Sign-up form with validation",
+  "category": "form",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 55.7,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 19,
+    "total_cost_usd": 0.00879041,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 55195,
+    "result": "The sign-up flow is built and working. `flutter analyze` reports no issues and `flutter test` passes all 3 tests.\n\n**What's in place**\n\n- **`lib/screens/sign_up.dart`**: the `SignUp` widget with \"Name\", \"Email\" (email keyboard) and \"Password\" (hidden text) fields, plus a \"Create account\" button.\n  - Errors stay hidden until the first tap, then show under the matching field with the exact messages you gave.\n  - If all three fields pass, it pushes `Welcome`.\n- **`lib/screens/welcome.dart`**: the `Welcome` widget. It takes the name and shows \"Welcome, <name>!\".\n- **`lib/main.dart`**: the app's home is now `SignUp`. The counter demo is gone.\n- **`test/widget_test.dart`**: the counter smoke test would have failed against the new app, so I replaced it with three tests covering no errors before the tap, errors after an empty tap, and a successful sign-up that shows \"Welcome, Ama!\".\n\n**Choices I made**\n\n- **Imports:** I used `package:material_ui/material_ui.dart` rather than `package:flutter/material.dart`. The analyzer marks the Flutter one as deprecated in this project, and `material_ui` is already a dependency.\n- **Name:** surrounding whitespace is trimmed, so a whitespace-only name counts as empty. The trimmed name is what appears on `Welcome`.\n- **Email:** valid means something before the `@`, something between the `@` and a dot, and something after that dot, with no spaces. So `ama@example.com` passes, while `ama@example` and `a@b.` fail.\n- **Password:** the length check uses the raw text, with no trimming.\n- **Re-checking:** after the first tap, errors only update on later taps. Typing does not clear them.",
+    "tokens_in": 165351,
+    "tokens_out": 7095,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "Analyzing signupvalidation...                                   \n\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/main.dart:1:1 \u2022 deprecated_member_use\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/screens/sign_up.dart:1:1 \u2022 deprecated_member_use\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/screens/welcome.dart:1:1 \u2022 deprecated_member_use\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 test/widget_test.dart:1:1 \u2022 deprecated_member_use\n\n4 issues found. (ran in 2.1s)\n",
+  "calls": [
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze --no-pub"
+  ],
+  "regraded": "first try: the analyzer had only hints and warnings, which the runner counted as errors until 22 Dec 2026"
+}

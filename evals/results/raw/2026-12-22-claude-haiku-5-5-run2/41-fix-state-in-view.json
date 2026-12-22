@@ -1,0 +1,47 @@
+{
+  "task": "41-fix-state-in-view",
+  "title": "Fix a view that changes state while it draws",
+  "category": "fix from compiler error",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 23.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 15,
+    "total_cost_usd": 0.00585233,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 22396,
+    "result": "`twila check` now passes with no diagnostics, and `twila test` passes all 3 tests, including the new one for the name tag. `twila fmt` changed nothing.\n\nThe fix is in `app/screens/name-tag.twl`, which I changed in three places:\n\n- **E0401:** the field is now `TextField(\"Your name\", text: $name)`, so it gets a binding.\n- **E0411 (both errors):** the screen was assigning `greeting` while drawing. I replaced that state with `derived greeting = if name.isEmpty { \"Hello, stranger\" } else { \"Hello, {name}\" }`, which recomputes as you type, and the `if` block in the view is gone.\n- **Test:** I added a `test` block at the bottom of the file. It checks that the greeting starts as \"Hello, stranger\", becomes \"Hello, Ama\" after typing \"Ama\", and no longer shows \"Hello, stranger\".\n\nLabels and the screen name (`NameTag`, title \"Name tag\", placeholder \"Your name\") are unchanged, and the screen still takes no parameters.\n\n`NameTag` isn't reachable from the app yet: `app/app.twl` starts at `Home`. I left that alone since you didn't ask for navigation. To see the name tag in the app, you'd need to make it the start screen or add a `go NameTag()` from somewhere.",
+    "tokens_in": 137221,
+    "tokens_out": 4579,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json"
+  ]
+}

@@ -1,0 +1,49 @@
+use http
+use "../model" { Rate, RatesResponse }
+
+// The exchange rates. They load when the screen opens; pulling the list down fetches them again.
+pub screen Rates {
+  state updated = ""
+  state rates: List<Rate> = []
+  state problem = ""
+
+  on appear { await load() }
+
+  view {
+    Screen(title: "Rates") {
+      if problem != "" {
+        Text(problem, padding: 16)
+      }
+      if updated != "" {
+        Text("Updated {updated}", padding: 16)
+      }
+      List(rates, refresh: { await load() }) { r in
+        Text("{r.code} {r.rate.format(decimals: 2)}", padding: 12)
+      }
+    }
+  }
+
+  fn load() async {
+    let res = await http.get("https://api.example.com/rates") catch {
+      problem = "Couldn't load the rates. Pull down to try again."
+      return
+    }
+    let data = res.json<RatesResponse>() catch {
+      problem = "Couldn't read the rates. Pull down to try again."
+      return
+    }
+    updated = data.updated
+    rates = data.rates
+    problem = ""
+  }
+}
+
+test "the rates show, and pulling down fetches them again" {
+  let rates = launch(Rates())
+  rates.waitFor(text: "Updated 09:00")
+  expect(rates.sees("USD 11.40"))
+  expect(rates.sees("EUR 12.90"))
+  rates.refresh()
+  rates.waitFor(text: "Updated 09:30")
+  expect(rates.sees("USD 11.45"))
+}

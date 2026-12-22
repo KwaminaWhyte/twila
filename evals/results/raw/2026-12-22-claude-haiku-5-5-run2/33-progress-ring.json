@@ -1,0 +1,53 @@
+{
+  "task": "33-progress-ring",
+  "title": "A step goal ring that fills with an animation",
+  "category": "animation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 45.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 16,
+    "total_cost_usd": 0.021784320000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 45296,
+    "result": "The `Steps` screen is built and is now the app's start screen. `twila check` passes, `twila test` passes all 5 tests (3 new), and `twila fmt` made no changes.\n\n- **Screen:** `app/screens/steps.twl` has `pub screen Steps` with no parameters. It starts at 3,000 steps and a 10,000 goal.\n- **Ring:** a `Progress` ring with the label \"3,000 of 10,000 steps\". The headless run shows the ring at 0.3.\n- **Button:** \"Add 1,000 steps\" adds 1,000 steps inside `animate(.smooth, duration: 0.8)`. It caps at 10,000 with `min(goal)`.\n- **Goal:** at 10,000 the button is disabled and \"Goal reached!\" appears.\n- **Tests:** they cover the starting label, one add, and seven taps reaching 10,000 with \"Goal reached!\" showing.\n- **App entry:** `app/app.twl` now starts on `Steps()`.\n\nThings to check:\n- **Leftover samples:** I couldn't delete files in this session. `home.twl`, `detail.twl`, `item-row.twl` and `model.twl` are still there, unused, and still compile and pass their tests. Delete them when you can. Then remove the `items` state and the `Home` and `Item` imports from `app.twl`.\n- **Not verified on a device:** I checked the ring's fill animation and the disabled button only by reading the code. The tests don't check that the button is disabled, and I haven't looked at it in a preview.",
+    "tokens_in": 621313,
+    "tokens_out": 8563,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the ring fills with an animation",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless"
+  ]
+}

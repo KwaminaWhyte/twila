@@ -1,0 +1,9 @@
+use http
+use "./model" { Session }
+
+/// Posts the details to the server. Gives the session on 200; fails with the
+/// HTTP error otherwise (`status` 401 for wrong details, 0 with no connection).
+pub fn signIn(email: String, password: String) async -> Session ! HttpError {
+  let res = try await http.post("https://api.example.com/login", json: ["email": email, "password": password])
+  try res.json<Session>()
+}

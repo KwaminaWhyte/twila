@@ -1,0 +1,47 @@
+{
+  "task": "12-people-search",
+  "title": "People directory with search",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 67.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 23,
+    "total_cost_usd": 0.024117149999999997,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 66794,
+    "result": "The `People` screen is built. `twila check`, `twila fmt` and `twila test` all pass (3 of 3 tests). The headless run shows each name with its team under it, and the search field above the list.\n\n**What's in the project**\n- **`app/screens/people.twl`**: `pub screen People`, which takes no parameters. It loads `GET https://api.example.com/people` when it appears. Each row shows the name, with the team below it in caption style. A `TextField` with the placeholder \"Search people\" filters the list as you type, ignoring case. When nothing matches it shows \"No one matches\". Its three tests are at the bottom of the file.\n- **`app/model.twl`**: `Person` (`id: Int`, `name: String`, `team: String`) replaces the starter's `Item`.\n- **`app/app.twl`**: `start People()`. The app has no shared state, since only this screen uses the list.\n- **`mocks/people.json`**: unchanged. The tests and `twila run` read the four people from it.\n\n**Choices I made**\n- The search ignores leading and trailing spaces, so \"kofi \" still matches. An empty search shows everyone.\n- While loading, a spinner shows, so \"No one matches\" doesn't flash before the data arrives.\n- If the request fails, the error message from `HttpError` is shown in place of the list. You didn't specify this state.\n\n**Needs your action**\n- I had no delete command in this session, so I emptied `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`. They were the starter's list and detail screens, and they were left over from the old `Item` type. Please delete those three files; they're empty and nothing uses them.\n- `README.md` still describes the to-do list. I didn't rewrite it.",
+    "tokens_in": 445606,
+    "tokens_out": 13979,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila fmt",
+    "twila test",
+    "twila run --headless app/app.twl"
+  ]
+}

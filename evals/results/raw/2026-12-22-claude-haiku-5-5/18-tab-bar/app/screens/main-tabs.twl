@@ -1,0 +1,45 @@
+// The app's bottom tab bar: Home, Search and Profile.
+
+pub screen MainTabs {
+  state tab = 0
+
+  view {
+    Tabs(selection: $tab) {
+      Tab("Home", icon: "house") {
+        Column(gap: 16, padding: 24) {
+          Text("Good morning", style: .title)
+          Button("Open profile") { tab = 2 }
+        }
+      }
+      Tab("Search", icon: "magnifyingglass") {
+        Column(padding: 24) {
+          Text("Search anything", style: .title)
+        }
+      }
+      Tab("Profile", icon: "person") {
+        Column(padding: 24) {
+          Text("Your profile", style: .title)
+        }
+      }
+    }
+  }
+}
+
+test "Home says good morning, and Open profile goes to the Profile tab" {
+  let tabs = launch(MainTabs())
+  expect(tabs.sees("Good morning"))
+  tabs.tap("Open profile")
+  expect(tabs.sees("Your profile"))
+}
+
+test "the Search tab says search anything" {
+  let tabs = launch(MainTabs())
+  tabs.tap("Search")
+  expect(tabs.sees("Search anything"))
+}
+
+test "the Profile tab says your profile" {
+  let tabs = launch(MainTabs())
+  tabs.tap("Profile")
+  expect(tabs.sees("Your profile"))
+}

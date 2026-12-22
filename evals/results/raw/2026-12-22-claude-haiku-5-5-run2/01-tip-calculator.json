@@ -1,0 +1,49 @@
+{
+  "task": "01-tip-calculator",
+  "title": "Tip calculator",
+  "category": "new screen",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 79.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 21,
+    "total_cost_usd": 0.027967880000000004,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 78742,
+    "result": "The tip calculator is built and is now the app's first screen. `twila check` passes, `twila test` passes (4 of 4), and `twila fmt` made no changes.\n\n**One thing for you to do:** my tools here can only run `twila`, so I couldn't delete the starter files. I replaced the contents of `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl` and `app/model.twl` with a one-line note. Please delete those four files. Until then they are empty and do nothing.\n\n**What's in the app**\n- `app/screens/tip-calculator.twl`: the `TipCalculator` screen, with its tests at the bottom.\n- `app/app.twl`: now `start TipCalculator()`, with the old `items` state removed.\n- The labels, placeholder and messages are exactly as you wrote them.\n\n**Choices I made where you didn't specify**\n- The screen title is \"Tip calculator\".\n- The selected tip button is filled with the theme's `primary` colour. The other two use `muted`.\n- Money is computed in whole cents, so the two decimals are always shown and the rounding doesn't drift. There are no thousands separators, so a bill of 1000 shows \"Tip: 150.00\", not \"150.00\" with a comma.\n- A bill counts as \"not a number\" if it's negative, too large to handle, or not parseable. Those show \"Enter the bill amount\" like an empty field.\n- Tests cover the 15% default, switching to 20%, a bill with cents, and an empty or non-numeric bill.\n\nI didn't make a git commit, since this folder isn't a git repository.",
+    "tokens_in": 752416,
+    "tokens_out": 15300,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test",
+    "twila run --headless"
+  ]
+}

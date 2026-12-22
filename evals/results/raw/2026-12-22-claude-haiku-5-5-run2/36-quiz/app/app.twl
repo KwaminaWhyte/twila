@@ -1,0 +1,9 @@
+// The app: the first screen is the quiz, in screens/quiz.twl.
+//   model.twl          the Question type
+//   screens/quiz.twl   the quiz and its score
+
+use "./screens/quiz" { Quiz }
+
+app QuizApp {
+  start Quiz()
+}

@@ -1,0 +1,49 @@
+{
+  "task": "48-plural-inbox",
+  "title": "Plurals in English and French",
+  "category": "localization",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 42.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 17,
+    "total_cost_usd": 0.021628410000000008,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 42474,
+    "result": "The `Inbox` screen is in `app/screens/inbox.twl`. `twila check` and `twila test` both pass (4 tests), and `twila fmt` reports no changes.\n\nThe screen shows one line, and two buttons:\n- **New message** adds one.\n- **Clear** goes back to none.\n\nThe line uses `plural(...)` with a `zero` form, so 0 shows \"No new messages\", 1 shows \"You have 1 new message\" and 3 show \"You have 3 new messages\". In French the same count gives \"Aucun nouveau message\", \"Vous avez 1 nouveau message\" and \"Vous avez 3 nouveaux messages\". The buttons are \"Nouveau message\" and \"Effacer\" in French. The French translations are in `locales/fr.json`.\n\nChoices I made that you may want to change:\n- **Start screen:** `app/app.twl` now starts on `Inbox()` instead of `Home()`. `Home`, `Detail` and their tests are unchanged, but `Home` is no longer reachable from the start. To go back, change `start Inbox()` to `start Home()`.\n- **Count lives on the screen:** the count is a `state` on `Inbox`, since only this screen uses it.\n- **French screen title:** I translated the title \"Inbox\" as \"Bo\u00eete de r\u00e9ception\". You didn't give a title, so this is my choice.\n- **Starter strings:** I filled in the French translations for the starter's own strings in `locales/fr.json`, so they don't show up blank in French.\n- **Zero form added by hand:** `twila i18n extract` didn't write the `zero` form, so I added it to the plural entry in `locales/fr.json`. Re-running extract may drop it; check the file after any re-run.\n\nThe project isn't a git repository, so I haven't committed anything.",
+    "tokens_in": 615974,
+    "tokens_out": 8399,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila i18n extract app/app.twl --locale fr",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

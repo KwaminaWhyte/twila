@@ -1,0 +1,46 @@
+{
+  "task": "20-pick-returns",
+  "title": "A picker screen that hands back a value",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 37.1,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 15,
+    "total_cost_usd": 0.01821839,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 36582,
+    "result": "The `Shipping` screen and the `ChooseCountry` sheet are in place. `twila check` passes with no diagnostics, `twila test` passes 5 of 5, and `twila fmt` changed nothing.\n\n- **`Shipping`** (`app/screens/shipping.twl`, no parameters): shows \"Country: not chosen\" and a \"Choose country\" button. Tapping the button opens `ChooseCountry` as a sheet. When a country comes back, the screen sets it and shows \"Country: Kenya\" (or whichever was picked).\n- **`ChooseCountry`** (`app/screens/choose-country.twl`): a sheet titled \"Choose country\" listing Ghana, Nigeria, Kenya and South Africa. Tapping one closes the sheet and returns that country as text.\n- **`Home`** (`app/screens/home.twl`): adds a \"Shipping\" button so the screen can be reached in the running app. Nothing in the request said where `Shipping` should be opened from, so this is my choice.\n\nTests added, each in its screen's file:\n- The sheet lists the four countries.\n- Shipping shows \"not chosen\", then \"Kenya\" after picking it.\n- The Home \"Shipping\" button opens Shipping.\n\nI did not run the app with `twila drive` or in a browser. The Kenya flow is covered by the Shipping test.",
+    "tokens_in": 348760,
+    "tokens_out": 7367,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt"
+  ]
+}

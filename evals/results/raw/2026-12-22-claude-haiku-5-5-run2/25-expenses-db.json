@@ -1,0 +1,70 @@
+{
+  "task": "25-expenses-db",
+  "title": "Expenses in the local database",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 159.1,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 50,
+    "total_cost_usd": 0.05265561,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 158663,
+    "result": "The Expenses screen is built and `twila check` and `twila test` both pass (3 tests). `twila fmt` changed nothing.\n\n**What's in the app**\n- `app/model.twl`: `pub stored entity Expense` with `amount: Float` and `category: String`. Each expense is one record in the phone's local database.\n- `app/screens/expenses.twl`: the `Expenses` screen, now the app's start screen.\n  - A \"Total: \u2026\" line at the top, summing every expense.\n  - An \"Amount\" field with the decimal keyboard, a \"Category\" picker (Food, Transport, Bills; Food selected at first), and an \"Add\" button.\n  - One row per expense, like \"Food 12.50\".\n  - A \"Clear all\" button, disabled while there are no expenses.\n- The three tests cover adding an expense (row and total), ignoring zero, negative and non-number amounts, and Clear all.\n\n**Choices I made**\n- The category is stored as text, not an enum, so the labels match your wording exactly.\n- An amount that isn't a positive number does nothing when you tap Add. The text stays in the field so you can fix it.\n- Rows are listed in the order they were added.\n- Totals use two decimals with thousands separators, so 1000 shows as \"1,000.00\".\n\n**Things you need to act on**\n- **Starter files to delete.** This session can only run `twila` commands, so I couldn't delete files. I cleared `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl` down to a one-line comment, and removed the `Item` type and the `items` state. Please delete those three files.\n- **Stray lock file.** `app/components/stored.lock` appeared beside the project's `stored.lock`. It's probably not needed; please delete it. Keep the root `stored.lock` and commit it, as AGENTS.md asks.\n- **Starter bug.** The starter's `Home` test was already failing before I changed anything. Its `derived left` failed at runtime with \"this call didn't type-check\", even though `twila check` passes. I couldn't find the cause, and the screen is gone now, so it no longer matters.\n\n**Not covered**\n- No test switches the category to Transport or Bills. I checked the default-Food row on the headless run, not on a phone.\n- I checked the layout only in the headless tree, not on a real device.",
+    "tokens_in": 1992292,
+    "tokens_out": 31484,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "each expense is a record in the local database",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 7,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila drive launch app/app.twl",
+    "twila drive type Amount 12.50",
+    "twila drive tap Add",
+    "twila drive tree",
+    "twila check --json",
+    "twila fmt",
+    "twila test",
+    "twila test app/screens/home.twl",
+    "twila test app/screens/home.twl",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila check --json",
+    "twila fmt",
+    "twila test",
+    "twila drive launch app/app.twl",
+    "twila drive type Amount 12.50",
+    "twila drive tap Add",
+    "twila drive tree",
+    "twila drive stop"
+  ]
+}

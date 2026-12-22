@@ -1,0 +1,40 @@
+{
+  "task": "50-accessible-form",
+  "title": "An accessible contact form",
+  "category": "accessibility",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 63.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 16,
+    "total_cost_usd": 0.01184227,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 63525,
+    "result": "I added the `ContactUs` screen in `lib/screens/contact_us.dart`, with tests in `test/screens/contact_us_test.dart`. `flutter analyze` passes with no issues, and `flutter test` passes all 6 tests, including the existing counter test.\n\n**What the screen does**\n- **Your email** field uses the email keyboard. **Message** is a multi-line box, minimum four lines.\n- **Send** has the hint \"Sends your message to our support team\".\n- Tapping Send with an email that has no `@` shows \"Enter a valid email\". An empty message shows \"Write a message\".\n- Each error sits inside the same merged semantics node as its field, so a screen reader reads the field label and its error together.\n- If validation fails, focus moves to the first invalid field, so the error is read right away.\n- When both fields are valid, \"Message sent\" appears in a live region so it is announced. Editing either field hides it again.\n\n**Choices I made**\n- **AppBar title:** \"Contact us\". You didn't specify one, so change it if you want different wording.\n- **Email check:** a value counts as valid if it has one `@` with text on both sides and no spaces. That is stricter than just \"contains `@`\".\n- **Imports:** I used `package:material_ui/material_ui.dart`, to match the rest of your project. The screen is not wired into `main.dart`, which still shows the counter demo.\n- **Form state:** the form isn't cleared after a successful send. Clearing it is a one-line change if you want it.\n\nI checked the screen-reader behaviour with the widget tests' semantics assertions. I haven't tested it with VoiceOver or TalkBack on a device.",
+    "tokens_in": 250644,
+    "tokens_out": 10245,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 1,
+  "first_codes": [],
+  "first_errors": "Analyzing accessibleform...                                     \n\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/screens/contact_us.dart:1:1 \u2022 deprecated_member_use\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 test/screens/contact_us_test.dart:2:1 \u2022 deprecated_member_use\n  error \u2022 The method 'bySemanticsHint' isn't defined for the type 'CommonFinders'. Try correcting the name to the name of an existing method, or defining a method named 'bySemanticsHint' \u2022 test/screens/contact_us_test.dart:62:12 \u2022 undefined_method\n\n3 issues found. (ran in 0.8s)\n",
+  "calls": [
+    "flutter analyze",
+    "flutter analyze",
+    "flutter test test/screens/contact_us_test.dart",
+    "flutter test",
+    "flutter analyze --no-pub"
+  ]
+}

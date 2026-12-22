@@ -1,0 +1,27 @@
+use "./payment" { Payment }
+
+// The basket: Checkout opens the payment screen.
+pub screen Basket {
+  view {
+    Screen(title: "Your basket") {
+      Button("Checkout") { go Payment() }
+    }
+  }
+}
+
+test "checkout opens payment" {
+  let shop = launch(Basket())
+  shop.tap("Checkout")
+  shop.waitFor(text: "Pay GHS 50")
+}
+
+test "back to shop returns to the basket, closing payment and done" {
+  let shop = launch(Basket())
+  shop.tap("Checkout")
+  shop.tap("Pay now")
+  shop.waitFor(text: "Order placed")
+  shop.tap("Back to shop")
+  shop.waitFor(text: "Your basket")
+  expect(shop.sees("Order placed") == false)
+  expect(shop.sees("Pay GHS 50") == false)
+}

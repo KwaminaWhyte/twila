@@ -1,0 +1,48 @@
+{
+  "task": "07-login-api",
+  "title": "Sign-in against an API",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 73.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 21,
+    "total_cost_usd": 0.02644807,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 72854,
+    "result": "The sign-in screen is in place. `twila check` passes and `twila test` passes (7 tests), and `twila fmt` reports no changes.\n\n**What's there**\n- `app/screens/login.twl`: `Login` with \"Email\" and \"Password\" (hidden) fields and a \"Sign in\" button. The button is disabled until both fields have text and while a request is running. \"Signing in\u2026\" shows while waiting.\n- Success: `Login` replaces itself with `Account`, which shows \"Hi, Ama\". Wrong details (401) show \"Email or password is wrong\" and stay on the screen. Any other status, or no connection, shows \"Couldn't sign in. Try again.\"\n- `app/api.twl`: `signIn` posts `{\"email\", \"password\"}` as JSON to `https://api.example.com/login` and decodes the reply into a `Session`.\n- `app/model.twl`: new `Session` type (`name`, `token`).\n- `app/app.twl`: `start Login()`, plus `state session: Session? = none` so `Account` can read the name.\n- `mocks/login.json`: I kept the existing success answer and added two entries that match on email. `wrong@example.com` gets 401 and `down@example.com` gets 500, so you can try the error messages.\n\n**Choices I made**\n- The app now starts on `Login` instead of `Home`.\n- The session is kept in memory only, not `secure stored state`, so a relaunch starts on the sign-in screen again. Say if you want it kept.\n- I disabled the button while a request is in flight to stop double taps. That goes beyond your spec.\n- `Account` is a plain screen with no parameters; it reads the name from the app's session.\n\n**Not done**\n- The starter files `app/screens/home.twl`, `detail.twl` and `components/item-row.twl` are still there, along with the `Item` type. The shell here can only run `twila`, so I couldn't delete them. They still check and pass, but nothing links to them. Delete them, and `Item` from `model.twl`, if you don't want them.\n- The tests don't check the \"Signing in\u2026\" text or that the button is disabled. The harness refuses to tap a disabled button, so the disabled state only shows in the tree output.",
+    "tokens_in": 531780,
+    "tokens_out": 15340,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 7,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

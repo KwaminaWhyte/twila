@@ -1,0 +1,57 @@
+use "../model" { Product, catalog }
+use "./favourites" { Favourites }
+
+// One product in the catalog: tapping its row favourites it, or unmarks it.
+component ProductRow(product: Product) {
+  view {
+    Row(gap: 12, padding: 16) {
+      Text(product.name)
+      Spacer()
+      if app.favourites.contains(product.id) {
+        Icon("heart.fill", color: Color.rgb(red: 200, green: 30, blue: 60))
+      }
+    }
+  }
+
+  on tap {
+    if app.favourites.contains(product.id) {
+      app.favourites.removeWhere { it == product.id }
+    } else {
+      app.favourites.append(product.id)
+    }
+  }
+}
+
+pub screen Catalog {
+  view {
+    Screen(title: "Catalog") {
+      Row(gap: 8, padding: 16) {
+        Button("Favourites ({app.favourites.count})") { go Favourites() }
+      }
+      Column(gap: 4) {
+        for p in catalog() {
+          ProductRow(product: p)
+        }
+      }
+    }
+  }
+}
+
+test "tapping a product favourites it, and tapping again unmarks it" {
+  let shop = launch(Catalog())
+  shop.tap("Kente scarf")
+  shop.waitFor(text: "Favourites (1)")
+  shop.tap("Kente scarf")
+  shop.waitFor(text: "Favourites (0)")
+}
+
+test "the favourites screen lists only the favourites" {
+  let shop = launch(Catalog())
+  shop.tap("Shea butter")
+  shop.tap("Moringa tea")
+  shop.tap("Favourites (2)")
+  shop.waitFor(text: "Shea butter")
+  shop.waitFor(text: "Moringa tea")
+  expect(!shop.sees("Kente scarf"))
+  expect(!shop.sees("Cocoa powder"))
+}

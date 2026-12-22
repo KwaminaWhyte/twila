@@ -1,0 +1,75 @@
+// The game: a basket follows the finger, fruit falls faster over time,
+// each fruit caught scores 1, and three missed fruit end the game.
+
+use "./game-over" { GameOver }
+
+pub game CatchGame {
+  canvas(width: 360, height: 640, fit: .contain)
+  state basketX = 180.0
+  state basket = Shape.rect(width: 90, height: 14, at: (135, 600), color: Color.rgb(red: 245, green: 245, blue: 245))
+  state fruits: List<Shape> = []
+  state score = 0
+  state missed = 0
+  state elapsed = 0.0
+  state untilNext = 0.0
+  state over = false
+
+  on tick(dt) {
+    if over {
+      return
+    }
+    elapsed += dt
+    if let t = input.touches.first {
+      basketX = t.position.x.clamp(45.0..315.0)
+    }
+    basket.x = basketX - 45
+    untilNext -= dt
+    if untilNext <= 0 {
+      spawn()
+      untilNext = (1.0 - elapsed * 0.02).max(0.35)
+    }
+    let speed = (150.0 + elapsed * 6.0).min(420.0)
+    var i = fruits.count - 1
+    while i >= 0 {
+      let f = fruits[i]
+      f.y += speed * dt
+      if f.y >= 590 {
+        if f.x >= basket.x - 14 && f.x <= basket.x + 104 {
+          score += 1
+        } else {
+          missed += 1
+        }
+        fruits.remove(at: i)
+      }
+      i -= 1
+    }
+    if missed >= 3 {
+      over = true
+      replace GameOver(score: score)
+    }
+  }
+
+  fn spawn() {
+    let colors = [
+      Color.rgb(red: 230, green: 57, blue: 70),
+      Color.rgb(red: 255, green: 183, blue: 3),
+      Color.rgb(red: 67, green: 170, blue: 139),
+      Color.rgb(red: 144, green: 97, blue: 249)
+    ]
+    let pick = random(0..<4)
+    fruits.append(Shape.circle(radius: 14, at: (random(14.0..346.0), -20), color: colors[pick]))
+  }
+
+  view {
+    draw basket
+    draw fruits
+    Text("Score: {score}", at: (16, 24))
+  }
+}
+
+test "the game shows the score, and ends after three misses" {
+  let play = launch(CatchGame())
+  play.waitFor(text: "Score: 0")
+  play.wait(60)
+  expect(play.sees("Play again"))
+}

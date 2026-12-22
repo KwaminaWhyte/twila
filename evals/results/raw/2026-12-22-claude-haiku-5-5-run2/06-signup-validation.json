@@ -1,0 +1,52 @@
+{
+  "task": "06-signup-validation",
+  "title": "Sign-up form with validation",
+  "category": "form",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 81.8,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 24,
+    "total_cost_usd": 0.029172870000000004,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 81091,
+    "result": "The sign-up form and the Welcome screen are in place. `twila check` passes, `twila test` passes (8 of 8), and `twila fmt` changed nothing.\n\n**What's there**\n- `app/screens/sign-up.twl`: `SignUp`, with the Name, Email (email keyboard) and Password (hidden) fields and a \"Create account\" button. Each problem shows under its field, and nothing shows until the first tap.\n- `app/screens/welcome.twl`: `Welcome`, showing \"Welcome, {name}!\" with the name typed.\n- `app/app.twl`: starts on `SignUp()` and holds the `userName` the form hands to Welcome.\n\n**Choices I made**\n- **Name passed through app state, not a parameter**, since you didn't say Welcome takes one. The name is trimmed.\n- **Email rule**: exactly one `@`, and a `.` somewhere after it. So `ama@example` is refused, and `ama@.` passes, because that is the rule as you wrote it. Tell me if you want it stricter.\n- **Errors refresh on each tap**, not as you type after the first tap.\n- **Welcome has no test block of its own.** Its test is the full-flow test in `sign-up.twl`. A test in `welcome.twl` would need to import `SignUp`, which makes the two files import each other.\n\n**Not done: deleting the starter's list files**\nThis shell only runs `twila` commands, so I couldn't delete anything. `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl` and `app/model.twl` are still there. They are no longer used by the sign-up flow, but they still compile and their two tests still run. `app.twl` still declares `state items` and imports `Item` and `Home` to keep them compiling. Delete those four files, then remove the `items` state, the `Item` import and the `Home` import from `app.twl`, and run `twila check` and `twila test` again.",
+    "tokens_in": 761522,
+    "tokens_out": 16674,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 8,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila test",
+    "twila check --json",
+    "twila test",
+    "twila check --json",
+    "twila test",
+    "twila fmt"
+  ]
+}

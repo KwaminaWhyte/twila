@@ -1,0 +1,16 @@
+use "./basket" { Basket }
+
+// Done: Back to shop returns to the basket that started the flow.
+pub screen Done {
+  view {
+    Screen(title: "Order placed") {
+      Button("Back to shop") { back to Basket }
+    }
+  }
+}
+
+test "done says the order is placed, with a way back to the shop" {
+  let shop = launch(Done())
+  expect(shop.sees("Order placed"))
+  expect(shop.sees("Back to shop"))
+}

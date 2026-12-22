@@ -1,0 +1,51 @@
+{
+  "task": "45-edit-person",
+  "title": "Add an edit screen to a contacts app",
+  "category": "add a feature",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 70.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 25,
+    "total_cost_usd": 0.030769730000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 69583,
+    "result": "The Edit flow is in place. `twila check` passes, `twila fmt` changed nothing, and `twila test` passes all five tests.\n\n- **Detail screen:** `PersonDetail` has an \"Edit\" button in its top bar. It sets `app.editingId` to the person and opens `EditPerson`.\n- **Editor:** `app/screens/edit-person.twl` is a new `EditPerson` screen with \"Name\" and \"Phone\" fields filled from that person, and a \"Save\" button that is disabled while the name is empty.\n- **Save:** it replaces that person in `app.people` and goes back. The detail screen and the list both read `app.people`, so both show the new details.\n- **Shared state:** `app/app.twl` has a new `state editingId: Id? = none`.\n\nChoices I made that you didn't specify:\n- **No parameters on `EditPerson`:** you said screens take no parameters unless named, so the person id goes through `app.editingId` rather than a parameter.\n- **Screen title:** the editor's title is \"Edit\".\n- **Trimming:** Save trims the name and phone. A name that is only spaces counts as empty.\n- **Field labels:** \"Name\" and \"Phone\" are the fields' placeholder text, so they disappear once typing starts.\n\nTests cover the Edit button, saving (old name and number gone, new ones shown), and Save staying on the editor when the name is empty. The harness won't tap a disabled button, so the disabled state isn't asserted directly; the empty-name test only checks that the editor stays open.\n\nI left the starter's `Item` files (`home.twl`, `detail.twl`, `item-row`, `model.twl`) alone because nothing in the contacts flow uses them and they still check.",
+    "tokens_in": 1149969,
+    "tokens_out": 13617,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 6,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json"
+  ]
+}

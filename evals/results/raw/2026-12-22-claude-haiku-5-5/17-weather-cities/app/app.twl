@@ -1,0 +1,10 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                the types
+//   api.twl                  calls to the weather server
+//   screens/weather.twl      the weather for a picked city: the first screen
+
+use "./screens/weather" { Weather }
+
+app Weathercities {
+  start Weather()
+}

@@ -1,0 +1,52 @@
+{
+  "task": "02-profile-follow",
+  "title": "Profile with a follow button",
+  "category": "new screen",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 39.1,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 18,
+    "total_cost_usd": 0.019233760000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 38568,
+    "result": "The `Profile` screen is in `app/screens/profile.twl`. `twila check` passes with no errors, and `twila test` passes: 3 tests, including the new one. `twila fmt` ran and changed nothing.\n\nThe screen has:\n- A round photo (120 pt, radius 60) from `https://picsum.photos/id/64/200`, with the screen-reader description \"Photo of Ama Mensah\".\n- \"Ama Mensah\" as a header, with \"Product designer in Accra\" under it.\n- \"{followers} followers\", starting at \"120 followers\".\n- A button that reads \"Follow\". Tapping it changes it to \"Following\" and the count to 121. Tapping \"Following\" reverts both.\n\nThe new test covers the follow and unfollow round trip.\n\nChoices I made:\n- **Entry screen:** I left `start Home()` in `app.twl` and didn't touch the starter screens. Nothing links to `Profile` yet, so it can't be reached in the running app until you set `start Profile()` or add a `go Profile()`. Say which you want.\n- **Screen title:** you didn't give one, so I used \"Profile\".\n- **Layout:** the photo, name, subtitle and count are centred in a column.\n\nOne cleanup is left for you. While reading the Twila reference I wrote a scratch folder at `.scratch-docs/` inside the project. My tools can't delete folders, so please remove it. It isn't part of the app.",
+    "tokens_in": 479202,
+    "tokens_out": 6770,
+    "denied": [
+      "Read",
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs --llm --out $TMP/twila-eval-02-profile-follow-50l7h0ss/pr",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check"
+  ]
+}

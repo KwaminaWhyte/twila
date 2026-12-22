@@ -1,0 +1,77 @@
+use http
+use "../model" { Forecast }
+
+// The weather for one of three cities. Picking a city loads it again.
+pub screen Weather {
+  state city = "Accra"
+  state forecast: Forecast? = none
+  state failed = false
+
+  view {
+    Screen(title: "Weather") {
+      Column(gap: 16, padding: 16) {
+        Row(gap: 8) {
+          Button("Accra") { city = "Accra" }
+          Button("Kumasi") { city = "Kumasi" }
+          Button("Tamale") { city = "Tamale" }
+        }
+        if let f = forecast {
+          Text("Weather in {f.city}", style: .title)
+          Text("{f.temp}°", style: .title)
+          Text(f.summary)
+        }
+        if failed {
+          Text("Couldn't get the weather for {city}")
+        }
+      }
+    }
+  }
+
+  on appear {
+    await load()
+  }
+
+  // A newer pick cancels a load still waiting, so only the last city shows.
+  on change(city) {
+    await load()
+  }
+
+  fn load() async {
+    forecast = none
+    failed = false
+    let res = await http.get("https://api.example.com/weather", query: ["city": city]) catch e {
+      failed = true
+      return
+    }
+    let data = res.json<Forecast>() catch e {
+      failed = true
+      return
+    }
+    forecast = data
+  }
+}
+
+test "starts with Accra's weather" {
+  let w = launch(Weather())
+  w.waitFor(text: "Weather in Accra")
+  expect(w.sees("31°"))
+  expect(w.sees("Sunny"))
+}
+
+test "picking Kumasi shows Kumasi's weather" {
+  let w = launch(Weather())
+  w.waitFor(text: "Weather in Accra")
+  w.tap("Kumasi")
+  w.waitFor(text: "Weather in Kumasi")
+  expect(w.sees("27°"))
+  expect(w.sees("Cloudy"))
+  expect(!w.sees("Sunny"))
+}
+
+test "a failed request for Tamale says so" {
+  let w = launch(Weather())
+  w.waitFor(text: "Weather in Accra")
+  w.tap("Tamale")
+  w.waitFor(text: "Couldn't get the weather for Tamale")
+  expect(!w.sees("Weather in Tamale"))
+}

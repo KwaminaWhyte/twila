@@ -1,0 +1,11 @@
+use "./person-detail" { PersonDetail }
+
+pub screen People {
+  view {
+    Screen(title: "People") {
+      List(app.people) { p in
+        Button(p.name, style: .plain) { go PersonDetail(personId: p.id) }
+      }
+    }
+  }
+}

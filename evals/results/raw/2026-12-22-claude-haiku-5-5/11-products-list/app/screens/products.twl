@@ -1,0 +1,76 @@
+use "../model" { Product }
+use http
+
+// Where the products screen is: loading, loaded (maybe empty), or failed.
+enum ProductsLoad {
+  loading
+  loaded(items: List<Product>)
+  failed
+}
+
+// The products from the server, one row each, with their price to two decimals.
+pub screen Products {
+  state loadState: ProductsLoad = .loading
+
+  view {
+    Screen(title: "Products") {
+      match loadState {
+        .loading => Spinner("Loading products…", padding: 16)
+        .loaded(items) => {
+          if items.isEmpty {
+            Text("No products yet", padding: 32)
+          } else {
+            List(items) { product in
+              Row(gap: 12, padding: 12) {
+                Text(product.name, grow: 1)
+                Text(product.price.format(decimals: 2))
+              }
+            }
+          }
+        }
+        .failed => Column(gap: 12, padding: 16) {
+          Text("Couldn't load products")
+          Button("Try again") { await load() }
+        }
+      }
+    }
+  }
+
+  on appear { await load() }
+
+  fn load() async {
+    loadState = .loading
+    let res = await http.get("https://api.example.com/products") catch e {
+      loadState = .failed
+      return
+    }
+    let items = res.json<List<Product>>() catch e {
+      loadState = .failed
+      return
+    }
+    loadState = .loaded(items: items)
+  }
+}
+
+test "products load and show each name and price to two decimals" {
+  let shop = launch(Products())
+  shop.waitFor(text: "Shea butter")
+  shop.waitFor(text: "45.00")
+  shop.waitFor(text: "Kente scarf")
+  shop.waitFor(text: "120.00")
+  shop.waitFor(text: "Cocoa powder")
+  shop.waitFor(text: "18.50")
+}
+
+test "products show a spinner while they load" {
+  let shop = launch(Products())
+  expect(shop.sees("Loading products…"))
+}
+
+test "a failed load says so, and Try again loads the products" {
+  let shop = launch(Products(), offline: true)
+  shop.waitFor(text: "Couldn't load products", timeout: 10)
+  shop.goOnline()
+  shop.tap("Try again")
+  shop.waitFor(text: "Shea butter")
+}

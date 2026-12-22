@@ -1,0 +1,11 @@
+pub type Item {
+  id: Id = Id.new()
+  title: String
+  done: Bool = false
+}
+
+// A comment on a post, as the server sends it.
+pub type Comment {
+  author: String
+  text: String
+}

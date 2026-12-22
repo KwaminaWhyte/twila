@@ -1,0 +1,73 @@
+use "../api" { sendFeedback }
+
+// The feedback form: a rating from 1 to 5, a comment, then Send.
+pub screen Feedback {
+  state rating: Int? = none
+  state comment = ""
+  state sending = false
+  state failed = false
+  state sent = false
+
+  view {
+    Screen(title: "Feedback") {
+      if sent {
+        Text("Thanks for your feedback!", style: .title, padding: 32)
+      } else {
+        Column(gap: 16, padding: 16) {
+          Row(gap: 8) {
+            for n in 1..5 {
+              Button("{n}") { rating = n }
+            }
+          }
+          if let r = rating {
+            Text("Your rating: {r}")
+          }
+          TextArea("Tell us more", text: $comment, height: 160)
+          if failed {
+            Text("Couldn't send. Try again.")
+          }
+          Button("Send", enabled: rating != none && !sending) { await send() }
+        }
+      }
+    }
+  }
+
+  fn send() async {
+    if let r = rating {
+      sending = true
+      failed = false
+      await sendFeedback(rating: r, comment: comment) catch e {
+        sending = false
+        failed = true
+        return
+      }
+      sending = false
+      sent = true
+    }
+  }
+}
+
+test "picking a rating shows it" {
+  let form = launch(Feedback())
+  form.tap("4")
+  form.waitFor(text: "Your rating: 4")
+}
+
+test "a rating and a comment are sent, then thanks replaces the form" {
+  let form = launch(Feedback())
+  form.tap("4")
+  form.enter("Great app", into: "Tell us more")
+  form.tap("Send")
+  form.waitFor(text: "Thanks for your feedback!")
+  expect(!form.sees("Send"))
+}
+
+test "a failed send keeps the form and says so" {
+  let form = launch(Feedback())
+  form.goOffline()
+  form.tap("3")
+  form.tap("Send")
+  form.waitFor(text: "Couldn't send. Try again.")
+  expect(form.sees("Your rating: 3"))
+  expect(form.sees("Send"))
+}

@@ -1,0 +1,56 @@
+use "./game-menu" { GameMenu }
+use "./catch-game" { CatchGame }
+
+// The end of a game: the score, and whether it beat the best (which is then saved).
+pub screen GameOver(score: Int) {
+  state newBest = false
+
+  on appear {
+    if score > app.best {
+      app.best = score
+      newBest = true
+    }
+  }
+
+  view {
+    Screen(title: "Game over") {
+      Column(gap: 24, padding: 32, align: .center) {
+        Text("Score: {score}")
+        if newBest {
+          Text("New best!")
+        }
+        Button("Play again") { replace CatchGame() }
+        Button("Menu") { back to GameMenu }
+      }
+    }
+  }
+}
+
+test "a finished game shows its score and saves a new best" {
+  let over = launch(GameOver(score: 7))
+  expect(over.sees("Score: 7"))
+  expect(over.sees("New best!"))
+}
+
+test "a score that doesn't beat the best says so" {
+  let over = launch(GameOver(score: 0))
+  expect(over.sees("Score: 0"))
+  expect(!over.sees("New best!"))
+}
+
+test "Play again starts a new game" {
+  let over = launch(GameOver(score: 3))
+  over.tap("Play again")
+  expect(over.sees("Score: 0"))
+  expect(over.sees("Missed: 0 of 3"))
+}
+
+test "a finished game saves its best, and Menu shows it" {
+  let menu = launch(GameMenu())
+  menu.tap("Play")
+  menu.wait(120)
+  expect(menu.sees("New best!"))
+  menu.tap("Menu")
+  menu.waitFor(text: "Best: ")
+  expect(!menu.sees("Best: 0"))
+}

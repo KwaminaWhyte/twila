@@ -1,0 +1,42 @@
+{
+  "task": "20-pick-returns",
+  "title": "A picker screen that hands back a value",
+  "category": "navigation",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 42.2,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 16,
+    "total_cost_usd": 0.00649541,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 41741,
+    "result": "The shipping country picker is in place. `flutter analyze` reports no issues and `flutter test` passes.\n\nThe project had no `Shipping` screen (it was the default counter app), so I created it. I made these choices:\n\n- **`lib/screens/shipping.dart`** (`Shipping`): shows `Country: not chosen` and a `Choose country` button. Once a country is picked, it shows `Country: <country>`. It is also the app's home screen now, in place of the counter demo.\n- **`lib/screens/choose_country.dart`** (`ChooseCountry`): lists Ghana, Nigeria, Kenya and South Africa. Tapping one closes the sheet and returns that country to `Shipping`. `Shipping` opens it with `showModalBottomSheet`.\n- **`lib/main.dart`**: the counter demo is removed and `home` is `Shipping`. The `material_ui` import and the app title are unchanged.\n- **`test/widget_test.dart`**: the counter test would have failed against the new home screen, so I replaced it with a test that picks Kenya and checks for `Country: Kenya`. I also removed an unused import from it.\n\nIf you wanted `Shipping` added as a route alongside the counter instead of replacing it, say so and I'll change `main.dart`.",
+    "tokens_in": 113326,
+    "tokens_out": 6044,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "Analyzing pickreturns...                                        \n\nwarning \u2022 Unused import: 'package:material_ui/material_ui.dart'. Try removing the import directive \u2022 test/widget_test.dart:2:8 \u2022 unused_import\n\n1 issue found. (ran in 0.9s)\n",
+  "calls": [
+    "flutter analyze",
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze --no-pub"
+  ],
+  "regraded": "first try: the analyzer had only hints and warnings, which the runner counted as errors until 22 Dec 2026"
+}

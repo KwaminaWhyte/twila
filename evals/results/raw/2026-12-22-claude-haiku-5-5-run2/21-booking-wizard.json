@@ -1,0 +1,51 @@
+{
+  "task": "21-booking-wizard",
+  "title": "A three-step booking wizard that keeps its answers",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 61.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 22,
+    "total_cost_usd": 0.02613077,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 60832,
+    "result": "The three-step `Booking` screen is in place. `twila check` and `twila test` pass (3 of 3 tests), and `twila fmt` reports no changes.\n\n**Needs you:** I couldn't delete files, because this session only runs `twila`. I emptied the starter's `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl` and `app/model.twl` instead. Please delete those four files. They're empty and nothing uses them.\n\n**What's built:**\n- `app/screens/booking.twl` holds `pub screen Booking`, with the three steps, state kept on the screen.\n  - **Step 1:** \"Step 1 of 3\", a \"Your name\" field, and a \"Next\" button that's disabled until the name is non-blank.\n  - **Step 2:** \"Step 2 of 3\", the \"Mon\", \"Tue\" and \"Wed\" buttons, and \"Back\" and \"Next\". \"Next\" is disabled until a day is picked.\n  - **Step 3:** \"Step 3 of 3\", the summary line, and \"Back\" plus \"Confirm\". Tapping \"Confirm\" changes its label to \"Booked!\" and disables it.\n- `app/app.twl` starts `Booking()`.\n\n**Choices I made:**\n- The summary reads `\"{name} on {day}\"`, so typing \"Ama\" and picking \"Tue\" gives \"Ama on Tue\". If you wanted the literal text \"Ama on Tue\" no matter what was typed, say so.\n- \"Booked!\" is shown by changing the Confirm button's label, since the brief didn't say where it should appear.\n\n**Tests** (at the bottom of `booking.twl`): the full path to the summary, that Back keeps the name and day, and that Confirm shows \"Booked!\". I didn't write a test that \"Next\" stays disabled, so that is checked only by reading the code.",
+    "tokens_in": 786141,
+    "tokens_out": 12116,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 1,
+  "first_codes": [
+    "E0126"
+  ],
+  "first_errors": "error[E0126]: expected `state`, `derived`, `view`, `on` or `fn` here\n\n    \u250c\u2500 app/screens/booking.twl:48:3\n    \u2502\n 48 \u2502   test \"a name and a day take you to the summary\" {\n    \u2502   ^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: expected `state`, `derived`, `view`, `on` or `fn` here\n\n    \u250c\u2500 app/screens/booking.twl:59:3\n    \u2502\n 59 \u2502   test \"back keeps what was entered\" {\n    \u2502   ^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\nerror[E0126]: expected `state`, `derived`, `view`, `on` or `fn` here\n\n    \u250c\u2500 app/screens/booking.twl:74:3\n    \u2502\n 74 \u2502   test \"confirm shows Booked!\" {\n    \u2502   ^^^^ found this instead\n    \u2502\n    = more: twila explain E0126\n\n\u2717 3 errors in 1 file (checked 6 files)\n",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila check --json",
+    "twila test",
+    "twila fmt"
+  ]
+}

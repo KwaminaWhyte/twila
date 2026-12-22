@@ -1,0 +1,49 @@
+{
+  "task": "46-headline-states",
+  "title": "Add loading, error and empty states to a news list",
+  "category": "add a feature",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 65.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 23,
+    "total_cost_usd": 0.017493050000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 65321,
+    "result": "The `Headlines` screen now has all three states, and `twila check` and `twila test` both pass. The happy path still shows the two headlines.\n\n**What changed** (only `app/screens/headlines.twl`):\n- A new `LoadState` enum (`loading`, `loaded`, `failed`) drives the screen.\n- **Loading:** \"Loading headlines\u2026\" while the request runs, and on every Retry.\n- **Failed:** \"Couldn't load headlines\" with a \"Retry\" button. A network error, a status of 400 or more, or a body that won't decode all land here.\n- **Loaded but empty:** \"No headlines right now\".\n- The request moved into `fn load()`, which `on appear` and Retry both call. The list rendering is unchanged.\n\n**Tests:** two new blocks at the bottom of the file. One checks loading, then the headlines. The other starts offline, checks the failure message, then goes online, taps Retry and checks the headlines load. `twila fmt` changed nothing.\n\n**Not verified:** the empty state has no test. The test harness can't serve an empty list, because `mocks/headlines.json` always returns two headlines. I also couldn't run the empty case by hand, since I can't write a mock file outside the project from here. The branch is a plain `else if` on an empty list, but it hasn't been run. A quick way to check it is to add a temporary empty-list mock and run `twila run --headless --mocks <file>`.",
+    "tokens_in": 402586,
+    "tokens_out": 12408,
+    "denied": [
+      "Write"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless"
+  ]
+}

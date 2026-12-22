@@ -1,0 +1,61 @@
+{
+  "task": "22-deep-links",
+  "title": "Open the app from a link",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 70.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 31,
+    "total_cost_usd": 0.020461090000000005,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 70416,
+    "result": "Links now open the app. `shop://product/<id>` opens `ProductPage`, which says \"Product 42\" for any id. `shop://cart` opens `Cart`, which says \"Your cart is empty\". Other links do nothing. `twila check` passes with no diagnostics, and `twila test` passes 8 of 8.\n\nWhat changed:\n- **`twila.toml`**: added `scheme = \"shop\"` under `[app]`.\n- **`app/app.twl`**: added `on open(link)`, which matches on `link.path`. It sends `product/{id}` to `ProductPage()` and `cart` to `Cart()`, and any other path does nothing. I added four tests here, because link handling belongs to the app.\n- **`app/screens/product-page.twl`** (new): `ProductPage` takes no parameters and always shows \"Product 42\". It has one test.\n- **`app/screens/cart.twl`** (new): `Cart` shows \"Your cart is empty\". It has one test.\n\nChoices I made:\n- `ProductPage` shows the same text for every id, as you wrote it, so the id is ignored.\n- The screen titles are my own words: \"Product\" and \"Cart\". You didn't give titles, so they're not in your list.\n- I ran `twila fmt`, and it changed no files.\n\nOne leftover: I wrote the reference docs to `deeplinks/.docs-scratch/` to read them, and I can't delete files from this shell. It's a hidden folder outside `app/`, so it doesn't affect the build. Delete it with `rm -r deeplinks/.docs-scratch`.\n\nThe project isn't a git repository, so I didn't commit anything.",
+    "tokens_in": 583972,
+    "tokens_out": 13551,
+    "denied": [
+      "Read",
+      "Read",
+      "Grep",
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 8,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the app registers the shop:// scheme",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_note": "app/app.twl\n  eval_grader.twl\n    \u2717 eval: a product link opens that product\n      \"Product 7\" didn't show within 5 s\n      the screen shows:\n        App #1\n          Cart #2 depth=1 (under the screen showing)\n          ProductPage #5 depth=2 (under the screen showing)\n          ProductPage #8 depth=3\n            Screen #9 title=\"Product\"\n              Text #10 padding=16 style=.title value=\"Product 42\"\n      in test \"eval: a product link opens that product\" (eval_grader.twl:3)\n    \u2713 eval: an unknown link does nothing (0 ms)\n\u2717 1 failed, 1 passed\n",
+  "grader_passed": 2,
+  "passed": false,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs --llm --out $TMP/twila-eval-22-deep-links-k5z52xgo/deepli",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

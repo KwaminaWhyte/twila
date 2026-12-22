@@ -1,0 +1,42 @@
+{
+  "task": "18-tab-bar",
+  "title": "Three tabs, and a button that switches tab",
+  "category": "navigation",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 48.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 18,
+    "total_cost_usd": 0.00921415,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 48087,
+    "result": "The app now opens on a `MainTabs` screen with a bottom tab bar. `flutter analyze` reports no issues and `flutter test` passes.\n\n- **`lib/screens/main_tabs.dart`**: the `MainTabs` widget. It uses a Material `NavigationBar` with three destinations: \"Home\" (house icon), \"Search\" (magnifying glass) and \"Profile\" (person). The Home tab shows \"Good morning\" and an \"Open profile\" button that switches to the Profile tab. The Search tab shows \"Search anything\" and the Profile tab shows \"Your profile\".\n- **`lib/main.dart`**: `MyApp` now uses `MainTabs` as its home screen. The counter page is gone.\n- **`test/widget_test.dart`**: the old counter test would have failed against the new app, so I replaced it. The new test checks the tab switching and that \"Open profile\" lands on Profile.\n\nChoices I made:\n- **Import**: the SDK marks `package:flutter/material.dart` as deprecated here and points to `material_ui`, which the project already depends on. I used `material_ui` in all three files.\n- **Tab state**: the tabs sit in an `IndexedStack`, so each tab keeps its state when you switch away.\n- **Tab bodies**: the three tab bodies are private widgets inside `main_tabs.dart`, not separate files in `lib/screens/`, since you only asked for `MainTabs` as a screen.\n\nI didn't change `pubspec.yaml`, and the project was not a git repository, so there was no commit.",
+    "tokens_in": 204682,
+    "tokens_out": 7211,
+    "denied": [
+      "Glob"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "Analyzing tabbar...                                             \n\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/main.dart:1:1 \u2022 deprecated_member_use\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/screens/main_tabs.dart:1:1 \u2022 deprecated_member_use\nwarning \u2022 The declaration '_searchTab' isn't referenced. Try removing the declaration of '_searchTab' \u2022 lib/screens/main_tabs.dart:4:11 \u2022 unused_element\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 test/widget_test.dart:2:1 \u2022 deprecated_member_use\n\n4 issues found. (ran in 0.8s)\n",
+  "calls": [
+    "flutter analyze",
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze --no-pub"
+  ],
+  "regraded": "first try: the analyzer had only hints and warnings, which the runner counted as errors until 22 Dec 2026"
+}

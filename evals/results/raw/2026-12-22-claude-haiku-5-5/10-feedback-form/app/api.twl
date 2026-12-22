@@ -1,0 +1,9 @@
+// Calls to the server. Screens call these functions, not `http` directly.
+
+use http
+use "./model" { FeedbackBody }
+
+// Posts a rating (1 to 5) and a comment. Fails with an HttpError when no answer comes or the server refuses.
+pub fn sendFeedback(rating: Int, comment: String) async ! HttpError {
+  try await http.post("https://api.example.com/feedback", json: FeedbackBody(rating: rating, comment: comment))
+}

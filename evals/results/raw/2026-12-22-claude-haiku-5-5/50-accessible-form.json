@@ -1,0 +1,51 @@
+{
+  "task": "50-accessible-form",
+  "title": "An accessible contact form",
+  "category": "accessibility",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 51.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 19,
+    "total_cost_usd": 0.02351021,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 50446,
+    "result": "The `ContactUs` screen is in place and `twila check`, `twila test` (8 tests, all passing) and `twila fmt` are all clean.\n\n**What I built** (`app/screens/contact-us.twl`):\n- **\"Your email\"** field with the email keyboard. Its error is passed to the field's `error:` argument, so a screen reader reads it with the field.\n- **\"Message\"** box. Twila's `TextArea` has no `error:` argument, so the box's spoken label is a derived value: `\"Message\"`, or `\"Message. Write a message\"` after a failed send. The visible error text is marked `role: .decoration` so it isn't read a second time.\n- **\"Send\"** button with the hint \"Sends your message to our support team\".\n- Tapping Send checks for an `@` in the trimmed email and a non-empty trimmed message. Failures show \"Enter a valid email\" and \"Write a message\" in place. When both pass, \"Message sent\" appears.\n\n**Tests** (in the same file): a missing `@`, an empty message, a successful send, the email error read with its field, the message error read with its box, and the Send hint.\n\n**Choices I made:**\n- I made `ContactUs` the app's start screen in `app/app.twl`, so it's what opens.\n- I left the starter's `Home`, `Detail`, `ItemRow` and `Item` in place rather than deleting them. They still check and pass, so nothing broke. AGENTS.md suggests deleting unused samples; say if you want them removed.\n- The file is named `contact-us.twl` to match the kebab-case of `item-row.twl`.\n- After a successful send the fields are not cleared.\n\nNot checked: I haven't run the screen on a phone or with VoiceOver/TalkBack. The screen-reader behaviour is only verified through the headless `spoken()` output in the tests.",
+    "tokens_in": 628767,
+    "tokens_out": 9694,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 8,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "task": "02-profile-follow",
+  "title": "Profile with a follow button",
+  "category": "new screen",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 90.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 16,
+    "total_cost_usd": 0.01262684,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 89894,
+    "result": "The `Profile` screen is in `lib/screens/profile.dart`. `flutter analyze` reports no issues, and both widget tests in `test/profile_test.dart` pass.\n\nWhat it does:\n- A 120\u00d7120 circular photo from `https://picsum.photos/id/64/200`, with the screen-reader label \"Photo of Ama Mensah\".\n- \"Ama Mensah\" as a header, with \"Product designer in Accra\" below it.\n- \"120 followers\" that becomes \"121 followers\" when you follow.\n- A \"Follow\" button that switches to \"Following\" (outlined) and back on tap.\n- An app bar titled \"Profile\".\n\nChoices I made:\n- **Import:** I used `package:material_ui/material_ui.dart`, not `package:flutter/material.dart`. The analyzer flags the Flutter import as deprecated, and `main.dart` already uses `material_ui`.\n- **Not wired in:** I left `main.dart` alone, so the app still opens the counter demo. To see the profile, set `home: const Profile()` in `MyApp`.\n- **Test workaround:** the test environment returns HTTP 400 for the picsum URL. The tests clear that one expected image error so they can check the rest of the screen.",
+    "tokens_in": 221718,
+    "tokens_out": 10862,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "Analyzing profilefollow...                                      \n\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/screens/profile.dart:1:1 \u2022 deprecated_member_use\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 test/profile_test.dart:1:1 \u2022 deprecated_member_use\n\n2 issues found. (ran in 4.3s)\n",
+  "calls": [
+    "flutter analyze",
+    "flutter test test/profile_test.dart",
+    "flutter analyze",
+    "flutter test test/profile_test.dart",
+    "flutter test test/profile_test.dart",
+    "flutter analyze",
+    "flutter analyze --no-pub"
+  ],
+  "regraded": "first try: the analyzer had only hints and warnings, which the runner counted as errors until 22 Dec 2026"
+}

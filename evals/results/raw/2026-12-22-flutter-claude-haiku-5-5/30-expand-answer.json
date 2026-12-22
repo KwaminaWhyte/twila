@@ -1,0 +1,42 @@
+{
+  "task": "30-expand-answer",
+  "title": "An answer that expands with an animation",
+  "category": "animation",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 48.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 16,
+    "total_cost_usd": 0.00760705,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 48123,
+    "result": "I added the `Faq` screen in `lib/screens/faq.dart`. `flutter analyze` passes with no issues, and the new widget test passes.\n\nThe screen shows the question \"How do refunds work?\" and a \"Show answer\" button. Tapping it reveals \"Refunds reach your account within 3 days.\" with a 300 ms cross-fade and size animation, and the button changes to \"Hide answer\". Tapping again hides the answer with the same animation.\n\nChoices I made:\n- **AppBar title \"FAQ\":** you didn't give one, so I added it. Change or remove it if you want.\n- **Import:** the analyzer flagged `package:flutter/material.dart` as deprecated and pointed to `package:material_ui/material_ui.dart`, so I used that, matching the rest of the project.\n- **Test:** I added `test/faq_test.dart`, which covers the show/hide flow and the button labels.\n\nI didn't run `flutter test` on the whole project. The existing `test/widget_test.dart` tests a counter app that no longer exists, so it will likely fail. I left it alone since you didn't ask about it.",
+    "tokens_in": 178372,
+    "tokens_out": 6640,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "Analyzing expandanswer...                                       \n\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/screens/faq.dart:1:1 \u2022 deprecated_member_use\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 test/faq_test.dart:1:1 \u2022 deprecated_member_use\n\nWaiting for another flutter command to release the startup lock...\n2 issues found. (ran in 0.9s)\n",
+  "calls": [
+    "flutter analyze",
+    "flutter analyze",
+    "flutter test test/faq_test.dart",
+    "flutter test test/faq_test.dart",
+    "flutter analyze",
+    "flutter analyze --no-pub"
+  ],
+  "regraded": "first try: the analyzer had only hints and warnings, which the runner counted as errors until 22 Dec 2026"
+}

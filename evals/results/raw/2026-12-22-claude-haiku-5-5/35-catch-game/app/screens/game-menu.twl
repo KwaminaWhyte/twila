@@ -1,0 +1,19 @@
+use "./catch-game" { CatchGame }
+
+pub screen GameMenu {
+  view {
+    Screen(title: "Catch") {
+      Column(gap: 24, padding: 32, align: .center) {
+        Text("Best: {app.best}")
+        Button("Play") { go CatchGame() }
+      }
+    }
+  }
+}
+
+test "Play starts a game with the score showing" {
+  let menu = launch(GameMenu())
+  expect(menu.sees("Best: 0"))
+  menu.tap("Play")
+  menu.waitFor(text: "Score: 0")
+}

@@ -1,0 +1,50 @@
+{
+  "task": "45-edit-person",
+  "title": "Add an edit screen to a contacts app",
+  "category": "add a feature",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 71.2,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 27,
+    "total_cost_usd": 0.029060690000000007,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 70594,
+    "result": "The Edit flow is in place. `twila check` passes, `twila test` passes (5 tests, including the new ones), and `twila fmt` reports no changes.\n\n- **Detail screen** (`app/screens/person-detail.twl`): an \"Edit\" button under the person's phone number. It stores the person in the app and opens `EditPerson`.\n- **Edit screen** (`app/screens/edit-person.twl`): a new `EditPerson` screen with \"Name\" and \"Phone\" fields filled from the person, and a \"Save\" button that is disabled while the name is empty. Save writes the change into `app.people` and goes back to the detail screen, which and the list both read from there.\n- **App** (`app/app.twl`): one new state, `editing: Person? = none`. It holds the person being edited, so `EditPerson` takes no parameters, as you asked.\n\nChoices I made:\n- Save trims spaces from the name and phone before storing them.\n- The screen title is \"Edit\", since you didn't name one.\n- \"Name\" and \"Phone\" are the fields' placeholders, not separate labels above them.\n- The disabled-Save test takes a snapshot in `app/screens/snapshots/`, because the test harness refuses to tap a disabled button. The snapshot shows `enabled=false`.\n\nI couldn't delete the starter sample files (`home.twl`, `detail.twl`, `item-row.twl`, `model.twl`), because the shell here only runs `twila`. They still compile and don't touch the contacts screens, but AGENTS.md says to remove them, so you may want to delete them yourself.",
+    "tokens_in": 882414,
+    "tokens_out": 13702,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila test"
+  ]
+}

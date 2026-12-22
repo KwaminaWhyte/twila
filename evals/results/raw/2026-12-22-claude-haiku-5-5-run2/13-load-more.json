@@ -1,0 +1,56 @@
+{
+  "task": "13-load-more",
+  "title": "Paged posts with a Load more button",
+  "category": "list from API",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 101.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 28,
+    "total_cost_usd": 0.03515817000000001,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 100642,
+    "result": "The `Posts` screen is built and is the app's first screen. `twila check` passes with no diagnostics, `twila test` passes all 4 tests, and `twila fmt` is clean. I only ran it against the canned mocks, not the live API.\n\n**What it does**\n- Page 1 loads when the screen opens and shows its titles. The headless run shows \"Why we built offline mode\", \"Five tips for slow networks\", and a \"Load more\" button.\n- \"Load more\" fetches the next page and appends its posts under the others. It is disabled while a request is in flight, so requests can't overlap.\n- When a page says `\"hasMore\": false`, the button is replaced by \"That's everything\".\n- If a request fails, the error message appears under the list and \"Load more\" stays, so the user can retry.\n\n**Files**\n- `app/screens/posts.twl`: the `Posts` screen (no parameters), with its two tests at the bottom. It calls `http.get(\"https://api.example.com/posts\", query: [\"page\": ...])`, which matches the canned `mocks/posts.json` pages.\n- `app/model.twl`: added `Post` (`id`, `title`) and `PostsPage` (`posts`, `hasMore`).\n- `app/app.twl`: now `start Posts()`.\n\n**Choices I made**\n- I used a `Scroll` with a `Column` rather than `List(more:)`, because you asked for a visible button.\n- I kept the starter's `Home`, `Detail` and `ItemRow` files. My shell can't delete files, and they still compile and pass their tests. `Home` stays imported in `app.twl`, so its tests have an `app` to run in. If you want them gone, delete `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl`, and the `Item` type in `model.twl`.\n- In `home.twl` I first changed `derived left` while debugging, then reverted it. It's back to the original line.\n\n**Needs your action**\n- I wrote a `.twila-docs/` folder (`llms.txt`, `llms-full.txt`) into the project so I could read the Twila reference. It isn't part of the app, and I couldn't delete it. It's safe to remove.",
+    "tokens_in": 1137363,
+    "tokens_out": 19690,
+    "denied": [
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs --llm --out $TMP/twila-eval-13-load-more-4rglwgvn/loadmor",
+    "twila check --json",
+    "twila test",
+    "twila test app/screens/home.twl",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check --json",
+    "twila run --headless"
+  ]
+}

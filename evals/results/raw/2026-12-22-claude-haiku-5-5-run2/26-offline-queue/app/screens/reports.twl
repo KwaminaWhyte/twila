@@ -1,0 +1,54 @@
+use http
+use "../api" { sendReport }
+
+pub screen Reports {
+  state draft = ""
+
+  view {
+    Screen(title: "Reports") {
+      Column(gap: 12, padding: 16) {
+        TextArea("What happened?", text: $draft)
+        Button("Send", enabled: !draft.trim().isEmpty) { await send() }
+        if http.queued() == 0 {
+          Text("All sent")
+        } else {
+          Text("{http.queued()} waiting to send")
+        }
+      }
+    }
+  }
+
+  fn send() async {
+    let text = draft.trim()
+    draft = ""
+    await sendReport(text) catch e {
+      toast(e.message)
+    }
+  }
+}
+
+test "a report sent online shows All sent" {
+  let r = launch(Reports())
+  r.enter("Pump 3 is leaking", into: "What happened?")
+  r.tap("Send")
+  r.waitFor(text: "All sent")
+}
+
+test "a report sent offline waits, then goes once the phone is back online" {
+  let r = launch(Reports(), offline: true)
+  r.enter("Gate is open at site 4", into: "What happened?")
+  r.tap("Send")
+  r.waitFor(text: "1 waiting to send")
+  r.goOnline()
+  r.wait(5)
+  r.waitFor(text: "All sent")
+}
+
+test "each offline report is counted while it waits" {
+  let r = launch(Reports(), offline: true)
+  r.enter("Generator stopped", into: "What happened?")
+  r.tap("Send")
+  r.enter("Road flooded at the bridge", into: "What happened?")
+  r.tap("Send")
+  r.waitFor(text: "2 waiting to send")
+}

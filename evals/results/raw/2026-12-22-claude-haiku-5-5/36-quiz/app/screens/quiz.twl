@@ -1,0 +1,109 @@
+use "../model" { Question }
+
+pub screen Quiz {
+  state index = 0
+  state picked: String? = none
+  state score = 0
+  state finished = false
+
+  derived questions = [
+    Question(prompt: "What is the capital of Ghana?", choices: ["Kumasi", "Accra", "Tamale"], answer: "Accra"),
+    Question(prompt: "How many days are in a week?", choices: ["5", "7", "10"], answer: "7"),
+    Question(prompt: "Which is a primary colour?", choices: ["Green", "Red", "Purple"], answer: "Red")
+  ]
+  derived total = questions.count
+  derived question = questions[index]
+  derived isLast = index == total - 1
+
+  view {
+    Screen(title: "Quiz") {
+      if finished {
+        Column(gap: 16, padding: 24) {
+          Text("You got {score} of {total}", style: .title)
+          Button("Play again") { playAgain() }
+        }
+      } else {
+        Column(gap: 16, padding: 24) {
+          Text(question.prompt, style: .title)
+          for choice in question.choices {
+            Button(choice, enabled: picked == none) { pick(choice) }
+          }
+          if let answer = picked {
+            Text(if answer == question.answer { "Correct!" } else { "Not quite: the answer is {question.answer}" })
+            Button(if isLast { "See score" } else { "Next question" }) { next() }
+          }
+        }
+      }
+    }
+  }
+
+  fn pick(choice: String) {
+    picked = choice
+    if choice == question.answer {
+      score += 1
+    }
+  }
+
+  fn next() {
+    picked = none
+    if isLast {
+      finished = true
+    } else {
+      index += 1
+    }
+  }
+
+  fn playAgain() {
+    index = 0
+    picked = none
+    score = 0
+    finished = false
+  }
+}
+
+test "a right answer is marked correct" {
+  let quiz = launch(Quiz())
+  quiz.tap("Accra")
+  expect(quiz.sees("Correct!"))
+  expect(quiz.sees("Next question"))
+}
+
+test "a wrong answer shows the right one" {
+  let quiz = launch(Quiz())
+  quiz.tap("Kumasi")
+  expect(quiz.sees("Not quite: the answer is Accra"))
+}
+
+test "answering all three gives the score" {
+  let quiz = launch(Quiz())
+  quiz.tap("Accra")
+  quiz.tap("Next question")
+  quiz.tap("7")
+  quiz.tap("Next question")
+  quiz.tap("Red")
+  quiz.tap("See score")
+  expect(quiz.sees("You got 3 of 3"))
+}
+
+test "a wrong answer lowers the score" {
+  let quiz = launch(Quiz())
+  quiz.tap("Kumasi")
+  quiz.tap("Next question")
+  quiz.tap("7")
+  quiz.tap("Next question")
+  quiz.tap("Red")
+  quiz.tap("See score")
+  expect(quiz.sees("You got 2 of 3"))
+}
+
+test "play again starts over at the first question" {
+  let quiz = launch(Quiz())
+  quiz.tap("Kumasi")
+  quiz.tap("Next question")
+  quiz.tap("7")
+  quiz.tap("Next question")
+  quiz.tap("Red")
+  quiz.tap("See score")
+  quiz.tap("Play again")
+  expect(quiz.sees("What is the capital of Ghana?"))
+}

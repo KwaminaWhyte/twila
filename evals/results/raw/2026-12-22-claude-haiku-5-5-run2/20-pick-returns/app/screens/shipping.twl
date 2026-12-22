@@ -1,0 +1,30 @@
+use "./choose-country" { ChooseCountry }
+
+pub screen Shipping {
+  state country: String? = none
+
+  derived label = country ?? "not chosen"
+
+  view {
+    Screen(title: "Shipping") {
+      Column(gap: 12, padding: 16) {
+        Text("Country: {label}")
+        Button("Choose country") { await choose() }
+      }
+    }
+  }
+
+  fn choose() async {
+    if let picked = await go ChooseCountry() {
+      country = picked
+    }
+  }
+}
+
+test "shipping says no country until one is chosen, then shows the pick" {
+  let shop = launch(Shipping())
+  shop.waitFor(text: "Country: not chosen")
+  shop.tap("Choose country")
+  shop.tap("Kenya")
+  shop.waitFor(text: "Country: Kenya")
+}

@@ -1,0 +1,52 @@
+{
+  "task": "18-tab-bar",
+  "title": "Three tabs, and a button that switches tab",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 45.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 20,
+    "total_cost_usd": 0.022332850000000005,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 45167,
+    "result": "The app now opens on `MainTabs`, a bottom tab bar with Home (house icon, \"Good morning\" and an \"Open profile\" button that switches to Profile), Search (magnifying glass, \"Search anything\") and Profile (person, \"Your profile\"). `twila check` and `twila fmt --check` pass, and `twila test` passes all 5 tests, including 3 new ones in `app/screens/main-tabs.twl`.\n\nChanges:\n- **`app/screens/main-tabs.twl`** (new): the `MainTabs` screen, with no parameters, and its tests at the bottom.\n- **`app/app.twl`**: `start MainTabs()` replaces `start Home()`.\n\nThings you should know:\n- **Starter samples still in the project.** This shell can't delete files, so `app/screens/home.twl`, `app/screens/detail.twl`, `app/components/item-row.twl` and `app/model.twl` are still there. Nothing in the tab bar uses them. To keep their tests passing I kept `state items`, the `Item` import and the `Home` import in `app.twl`. Once you've deleted those four files, remove those three lines from `app.twl` too.\n- **Tab labels.** The tab bar uses SF Symbol names `house`, `magnifyingglass` and `person`. I didn't check them on a device.\n- **Git.** The folder isn't a git repository, so I didn't commit anything.",
+    "tokens_in": 553589,
+    "tokens_out": 8828,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 3,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila check --json",
+    "twila test",
+    "twila fmt --check",
+    "twila test",
+    "twila check --json",
+    "twila fmt --check",
+    "twila run --headless"
+  ]
+}

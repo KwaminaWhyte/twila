@@ -1,0 +1,56 @@
+{
+  "task": "24-stored-notes",
+  "title": "Notes kept on the phone",
+  "category": "offline storage",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 52.4,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 27,
+    "total_cost_usd": 0.02646091,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 51814,
+    "result": "The `Notes` screen is in place. `twila check` and `twila test` both pass (2 tests), and `twila fmt` made no changes.\n\n- **Adding:** a \"New note\" field and a \"Save\" button. Save adds the note at the top of the list and clears the field. Save is disabled while the field is empty or only spaces.\n- **Count:** above the list, \"No notes yet\", \"1 note\", or \"2 notes\" and so on.\n- **Deleting:** swiping a note to the left shows a Delete action, which removes it.\n- **Keeping notes:** the list is `stored state notes: List<Note>` on the app, so it's saved on the phone between launches. There's no server.\n\nFiles:\n- `app/screens/notes.twl`: the `Notes` screen and its two tests.\n- `app/model.twl`: `Item` is replaced by `Note` (`id` and `text`).\n- `app/app.twl`: `start Notes()`, with the shared `notes` state.\n\nDecisions I made:\n- I blanked `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl` rather than leaving the to-do sample in place. I have no way to delete files here, so please delete those three files yourself. They're empty now and nothing uses them.\n- The screen title is \"Notes\", since you didn't name one.\n\nNot verified: the tests run headless, which starts each launch empty, so nothing checks that notes survive closing and reopening the app. Please check that on a phone or in the simulator.",
+    "tokens_in": 911663,
+    "tokens_out": 9591,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 2,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "notes are kept on the phone between launches",
+      "ok": true
+    }
+  ],
+  "grader_total": 3,
+  "grader_missing": [],
+  "grader_passed": 3,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

@@ -1,0 +1,6 @@
+// The answer from `GET https://api.example.com/weather?city=...`.
+pub type Forecast {
+  city: String
+  temp: Int
+  summary: String
+}

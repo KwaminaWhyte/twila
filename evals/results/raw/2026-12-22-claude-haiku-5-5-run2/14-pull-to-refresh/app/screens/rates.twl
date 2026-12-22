@@ -1,0 +1,58 @@
+use "../api" { loadRates }
+use "../model" { Rate }
+
+/// The exchange rates. Pulling the list down fetches them again.
+pub screen Rates {
+  state updated: String? = none
+  state rates: List<Rate> = []
+  state problem: String? = none
+
+  view {
+    Screen(title: "Rates") {
+      if let u = updated {
+        Text("Updated {u}", padding: 16)
+      }
+      if let p = problem {
+        Text(p, padding: 16, color: .danger)
+      }
+      List(rates, refresh: { await load() }) { r in
+        Text(r.label(), padding: 16)
+      }
+    }
+  }
+
+  on appear {
+    await load()
+  }
+
+  fn load() async {
+    let reply = await loadRates() catch e {
+      problem = e.message
+      return
+    }
+    updated = reply.updated
+    rates = reply.rates
+    problem = none
+  }
+}
+
+test "shows each rate to two places, with the time it was updated" {
+  let page = launch(Rates())
+  page.waitFor(text: "Updated 09:00")
+  expect(page.sees("USD 11.40"))
+  expect(page.sees("EUR 12.90"))
+}
+
+test "pulling the list down fetches the rates again" {
+  let page = launch(Rates())
+  page.waitFor(text: "Updated 09:00")
+  page.refresh()
+  page.waitFor(text: "Updated 09:30")
+  expect(page.sees("USD 11.45"))
+}
+
+test "with no connection, no rates are shown" {
+  let page = launch(Rates(), offline: true)
+  page.wait(60)
+  expect(!page.sees("Updated"))
+}

@@ -1,0 +1,46 @@
+{
+  "task": "40-fix-new-enum-case",
+  "title": "Handle a new enum case everywhere",
+  "category": "fix from compiler error",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 26.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 16,
+    "total_cost_usd": 0.00707927,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 25937,
+    "result": "`twila check` passes, `twila test` passes (3 of 3), and `twila fmt` changed nothing.\n\nBoth errors were real gaps: the `match` blocks didn't have a `.refunded` arm.\n\n- **`app/orders.twl`** (`statusText`): added `.refunded => \"Refunded\"`, so the list shows \"Refunded\" like the other statuses.\n- **`app/screens/orders.twl`** (`colorFor`): added `.refunded => .warning`. I picked `.warning` as the colour, which is a judgement call. Change it if you want a different one.\n\nI didn't use the `fail(\"not handled yet\")` the compiler suggested, since that would crash on refunded orders.\n\nThe \"1 refunded\" line already counted refunded orders, so I left it as it was.\n\nI also added one test block at the bottom of `app/screens/orders.twl`. It checks that \"Refunded\" and \"1 refunded\" both appear on the screen.",
+    "tokens_in": 140710,
+    "tokens_out": 5046,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt"
+  ]
+}

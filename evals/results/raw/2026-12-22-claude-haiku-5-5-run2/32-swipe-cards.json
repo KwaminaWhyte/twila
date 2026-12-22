@@ -1,0 +1,51 @@
+{
+  "task": "32-swipe-cards",
+  "title": "Cards you swipe right to like, left to skip",
+  "category": "animation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 62.5,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 13,
+    "total_cost_usd": 0.021904740000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 61973,
+    "result": "The `SwipeDeck` screen is in place. `twila check` passes, and `twila test` passes all 6 tests (4 new, 2 from the starter's Home and Detail). `twila fmt` reports no changes.\n\n**What's there**\n- `app/screens/swipe-deck.twl`: `SwipeDeck` shows the cards in the order Kente scarf, Shea butter, Cocoa powder. A `SwipeCard` component follows the finger sideways. A drag past 100 to the right shows \"Liked Kente scarf\" and brings up the next card. Past 100 to the left shows \"Skipped Kente scarf\". A shorter drag springs back with an animation. After the last card, \"That's all for today\" replaces the card.\n- `app/model.twl`: added `ProductCard`. I didn't call it `Product` because the store module already has a `Product` type.\n- `app/app.twl`: now starts on `SwipeDeck()`.\n\n**Choices I made**\n- The screen title is \"Products\", since you didn't give one.\n- The \"Liked\u2026\" or \"Skipped\u2026\" message stays on screen after the deck ends, above \"That's all for today\".\n- The card jumps to the next one without animating off the screen.\n\n**Not done: the starter samples.** This session's shell only runs `twila` commands, so I couldn't delete files. `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl` are still there, unused, along with `Item` in `model.twl` and `state items` in `app.twl`, which `home.twl` still needs. They compile and their tests pass. To remove them, run:\n\n```\nrm app/screens/home.twl app/screens/detail.twl app/components/item-row.twl\n```\n\nThen delete the `Item` type, `state items`, and the `Home` import from `app.twl`, and run `twila check` again.\n\nI haven't run the app on a device or in the browser preview. The tests use the headless driver.",
+    "tokens_in": 298903,
+    "tokens_out": 13708,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "a short drag springs the card back",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt"
+  ]
+}

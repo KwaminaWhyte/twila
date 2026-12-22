@@ -1,0 +1,71 @@
+// The tip calculator: a bill, a tip picked with three buttons, and the tip and total.
+
+pub screen TipCalculator {
+  state bill = ""
+  state tipPercent = 15
+
+  // The bill as a number, or none while the field is empty or isn't a number.
+  derived amount: Float? = billAmount()
+
+  // The tip and the total for the bill (0 while there's no bill).
+  derived tip: Float = (amount ?? 0.0) * tipPercent.toFloat() / 100.0
+  derived total: Float = (amount ?? 0.0) + tip
+
+  view {
+    Screen(title: "Tip calculator") {
+      Column(gap: 16, padding: 16) {
+        TextField("Bill amount", text: $bill, keyboard: .decimal)
+        Row(gap: 8) {
+          Button("10%", background: if tipPercent == 10 { .primary } else { .surface }) { tipPercent = 10 }
+          Button("15%", background: if tipPercent == 15 { .primary } else { .surface }) { tipPercent = 15 }
+          Button("20%", background: if tipPercent == 20 { .primary } else { .surface }) { tipPercent = 20 }
+        }
+        if amount != none {
+          Text("Tip: {tip.format(decimals: 2)}")
+          Text("Total: {total.format(decimals: 2)}")
+        } else {
+          Text("Enter the bill amount")
+        }
+      }
+    }
+  }
+
+  fn billAmount() -> Float? {
+    let parsed = Float.parse(bill.trim()) catch { return none }
+    return parsed
+  }
+}
+
+test "15% is picked when the screen opens, so the tip and total show" {
+  let shop = launch(TipCalculator())
+  shop.enter("100", into: "Bill amount")
+  shop.waitFor(text: "Tip: 15.00")
+  shop.waitFor(text: "Total: 115.00")
+}
+
+test "the tip buttons change the tip and the total" {
+  let shop = launch(TipCalculator())
+  shop.enter("50", into: "Bill amount")
+  shop.tap("20%")
+  shop.waitFor(text: "Tip: 10.00")
+  shop.waitFor(text: "Total: 60.00")
+  shop.tap("10%")
+  shop.waitFor(text: "Tip: 5.00")
+  shop.waitFor(text: "Total: 55.00")
+}
+
+test "the tip and total always show two decimals" {
+  let shop = launch(TipCalculator())
+  shop.enter("8", into: "Bill amount")
+  shop.tap("10%")
+  shop.waitFor(text: "Tip: 0.80")
+  shop.waitFor(text: "Total: 8.80")
+}
+
+test "an empty or non-number bill asks for the amount" {
+  let shop = launch(TipCalculator())
+  expect(shop.sees("Enter the bill amount"))
+  shop.enter("abc", into: "Bill amount")
+  expect(shop.sees("Enter the bill amount"))
+  expect(!shop.sees("Tip: 15.00"))
+}

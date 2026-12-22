@@ -1,0 +1,49 @@
+{
+  "task": "39-fix-optionals",
+  "title": "Fix code that treats optionals as always there",
+  "category": "fix from compiler error",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 27.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 19,
+    "total_cost_usd": 0.007628169999999999,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 26648,
+    "result": "`twila check` now passes, and `twila test` passes all 4 tests, including the 2 new ones. `twila fmt` changed nothing.\n\nThe two errors were in `app/screens/greeting.twl`. Both values can be `none`, and I handled each case:\n\n- **Line 16** (`Hi, \u2026`): `p.nickname?.uppercase() ?? p.name`. A nickname is shown in capitals (\"Hi, AMA\"). Without one, the full name is shown as it is (\"Hi, Kofi Boateng\").\n- **Line 18** (`First: \u2026`): `people.first?.name ?? \"nobody\"`. This gives \"First: Ama Mensah\" here. The `\"nobody\"` fallback is my choice, since you didn't specify what to show for an empty list.\n\nI added two `test` blocks at the bottom of the same file, one for each behaviour. Nothing else in the file changed.\n\nGreeting isn't the app's start screen (`app/app.twl` starts at `Home()`), so it isn't reachable in the running app yet. Nothing else in the project was touched.",
+    "tokens_in": 181029,
+    "tokens_out": 5122,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila explain E0206",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check --json"
+  ]
+}

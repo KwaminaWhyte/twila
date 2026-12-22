@@ -1,0 +1,79 @@
+use http
+use "../model" { Post, PostsPage }
+
+// The blog's posts, a page at a time. Page 1 loads when the screen opens;
+// "Load more" adds the next page under the others.
+pub screen Posts {
+  state posts: List<Post> = []
+  state page = 0
+  state hasMore = true
+  state loading = false
+  state errorText = ""
+
+  view {
+    Screen(title: "Posts") {
+      Scroll {
+        Column(gap: 0) {
+          for post in posts {
+            Text(post.title, padding: 16)
+            Divider()
+          }
+          if errorText != "" {
+            Text(errorText, padding: 16)
+          }
+          if loading {
+            Spinner()
+          } else if hasMore {
+            Button("Load more") { await loadMore() }
+          } else {
+            Text("That's everything", padding: 16)
+          }
+        }
+      }
+    }
+  }
+
+  on appear {
+    await loadPage(1)
+  }
+
+  fn loadMore() async {
+    await loadPage(page + 1)
+  }
+
+  fn loadPage(n: Int) async {
+    loading = true
+    errorText = ""
+    let res = await http.get("https://api.example.com/posts", query: ["page": "{n}"]) catch e {
+      errorText = e.message
+      loading = false
+      return
+    }
+    let body = res.json<PostsPage>() catch e {
+      errorText = e.message
+      loading = false
+      return
+    }
+    posts += body.posts
+    page = n
+    hasMore = body.hasMore
+    loading = false
+  }
+}
+
+test "shows page one's titles and a Load more button" {
+  let posts = launch(Posts())
+  posts.waitFor(text: "Why we built offline mode")
+  expect(posts.sees("Five tips for slow networks"))
+  expect(posts.sees("Load more"))
+}
+
+test "Load more adds the next page, then says that's everything" {
+  let posts = launch(Posts())
+  posts.waitFor(text: "Five tips for slow networks")
+  posts.tap("Load more")
+  posts.waitFor(text: "Our new pricing")
+  expect(posts.sees("Why we built offline mode"))
+  expect(!posts.sees("Load more"))
+  expect(posts.sees("That's everything"))
+}

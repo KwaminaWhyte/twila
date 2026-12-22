@@ -1,0 +1,43 @@
+{
+  "task": "10-feedback-form",
+  "title": "Feedback form that posts to an API",
+  "category": "form",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 68.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 17,
+    "total_cost_usd": 0.012930200000000001,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 67812,
+    "result": "The `Feedback` screen is built, and `flutter analyze` passes with no issues. All five tests pass: the four new ones and the existing counter test.\n\n**Not wired into the app:** `main.dart` still opens the counter, and nothing navigates to `Feedback`. To show it, set `home: const Feedback()` in `MyApp` or push it from wherever you want.\n\n**`mocks/` does not exist** in the project, so I couldn't use any canned answers from it. The tests use a fake send function instead. If the mocks are elsewhere, point me to them.\n\n**Files**\n- `lib/screens/feedback.dart`: class `Feedback`, with the five buttons, \"Your rating: N\", the \"Tell us more\" box, the \"Send\" button and both messages, all word for word.\n- `lib/api.dart`: `sendFeedback` posts `{\"rating\": ..., \"comment\": ...}` to `https://api.example.com/feedback` and throws on any non-2xx response.\n- `test/feedback_test.dart`: covers the disabled Send button, the rating label, the success message, and the failure message with the form kept.\n- `pubspec.yaml`: added `http` (1.7.0) for the POST request.\n\n**Choices I made**\n- **Imports:** the analyzer marks `package:flutter/material.dart` as deprecated and points to `material_ui`, which the project already uses. I used `material_ui`. I hid its `Feedback` export, since it clashes with the class name.\n- **Title:** the app bar says \"Feedback\", which you didn't ask for.\n- **Comment:** sent exactly as typed, so an empty comment is allowed.\n- **Form state:** while a send is in flight, the rating buttons and Send are disabled. The error message stays until the next attempt.\n- **Injection:** the screen takes an optional `send` function that defaults to `sendFeedback`, so tests don't hit the network.",
+    "tokens_in": 298396,
+    "tokens_out": 11087,
+    "denied": [
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "Analyzing feedbackform...                                       \n\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 lib/screens/feedback.dart:1:1 \u2022 deprecated_member_use\n   info \u2022 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement \u2022 test/feedback_test.dart:2:1 \u2022 deprecated_member_use\n\nWaiting for another flutter command to release the startup lock...\n2 issues found. (ran in 2.1s)\n",
+  "calls": [
+    "flutter pub add http",
+    "flutter analyze",
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze --no-pub"
+  ],
+  "regraded": "first try: the analyzer had only hints and warnings, which the runner counted as errors until 22 Dec 2026"
+}

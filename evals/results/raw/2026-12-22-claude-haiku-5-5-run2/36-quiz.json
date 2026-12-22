@@ -1,0 +1,53 @@
+{
+  "task": "36-quiz",
+  "title": "A three-question quiz with a score",
+  "category": "game",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 55.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 26,
+    "total_cost_usd": 0.02463542,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 54826,
+    "result": "The quiz is built. `twila check` reports no errors and `twila test` passes 3 of 3.\n\nThree starter files are still on disk, empty, because this session can only run `twila` commands and I couldn't delete them. Please delete `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`.\n\n**What's in the project**\n- `app/app.twl`: `app QuizApp { start Quiz() }`.\n- `app/model.twl`: a `Question` type (text, choices, answer). It replaces the starter's `Item`.\n- `app/screens/quiz.twl`: the `Quiz` screen and its three tests.\n\n**Choices I made**\n- The score is a view inside `Quiz`, not a separate screen, since you didn't name one. \"Play again\" resets the index, the pick and the score.\n- The three questions are the `Quiz` screen's own `state`, so the screen takes no parameters.\n- After a tap, the choice buttons are disabled with `enabled:`, and the tap handler also ignores a second answer.\n- The label on the last question's button changes to \"See score\" by comparing the index with the question count.\n\nI drove the app headless: after tapping \"Kumasi\", the three answers were disabled, \"Not quite: the answer is Accra\" showed, and \"Next question\" appeared. I haven't run it in a simulator or on a phone. I didn't check `README.md`, which may still describe the to-do starter.",
+    "tokens_in": 720676,
+    "tokens_out": 10970,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila run --headless",
+    "twila drive launch app/app.twl",
+    "twila drive tap Kumasi",
+    "twila drive tree",
+    "twila drive stop",
+    "twila check",
+    "twila test"
+  ]
+}

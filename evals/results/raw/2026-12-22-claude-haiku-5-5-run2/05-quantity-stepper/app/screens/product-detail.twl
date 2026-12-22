@@ -1,0 +1,40 @@
+pub screen ProductDetail {
+  state price = 120.0
+  state quantity = 1
+  state addedQuantity = 0
+
+  derived total = price * quantity.toFloat()
+
+  view {
+    Screen(title: "Kente scarf") {
+      Column(gap: 12, padding: 16) {
+        Text("Price: {price.format(decimals: 2)}")
+        Stepper("Quantity: {quantity}", value: $quantity, range: 1..10)
+        Text("Total: {total.format(decimals: 2)}")
+        Button("Add to cart") { addToCart() }
+        if addedQuantity > 0 {
+          Text("Added {addedQuantity} to cart")
+        }
+      }
+    }
+  }
+
+  fn addToCart() {
+    addedQuantity = quantity
+  }
+}
+
+// The stepper's − and + buttons can't be tapped from a test (the harness has no
+// name for them), so these check the starting state only.
+test "the product starts at one scarf, 120.00" {
+  let shop = launch(ProductDetail())
+  shop.waitFor(text: "Price: 120.00")
+  shop.waitFor(text: "Quantity: 1")
+  shop.waitFor(text: "Total: 120.00")
+}
+
+test "adding to cart says how many were added" {
+  let shop = launch(ProductDetail())
+  shop.tap("Add to cart")
+  shop.waitFor(text: "Added 1 to cart")
+}

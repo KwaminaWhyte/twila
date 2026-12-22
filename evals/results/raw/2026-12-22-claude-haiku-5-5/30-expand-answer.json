@@ -1,0 +1,60 @@
+{
+  "task": "30-expand-answer",
+  "title": "An answer that expands with an animation",
+  "category": "animation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 79.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 34,
+    "total_cost_usd": 0.018952640000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 79384,
+    "result": "The `Faq` screen is in `app/screens/faq.twl`. `twila check` and `twila test` both pass (4 tests), and `twila fmt` made no changes.\n\n- **The screen:** the question \"How do refunds work?\" and a button that reads \"Show answer\". Tapping it animates the answer in, and the button becomes \"Hide answer\". Tapping again animates the answer out and restores \"Show answer\". The answer stays in the view tree and its opacity and height are animated, so the collapse leaves no gap. The screen takes no parameters.\n- **How you reach it:** the app still starts on `Home`, and I added an \"FAQ\" button to Home's navigation bar that opens `Faq`. I did this because making `Faq` the start screen broke the two sample tests on Home and Detail. I couldn't delete the sample files because the shell only runs `twila` commands, so they're still there. If you want the FAQ to open first, switch `start Home()` to `start Faq()` in `app/app.twl` and delete the list samples.\n- **Choices I made:** the screen title is \"FAQ\", since you didn't give one. The Home test was added to `home.twl` and the Faq test to `faq.twl`.\n- **Not checked:** I only ran the headless tests. The animation hasn't been seen on a phone or in the browser preview.",
+    "tokens_in": 454239,
+    "tokens_out": 15050,
+    "denied": [
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [
+    {
+      "why": "the answer opens and closes with an animation",
+      "ok": true
+    }
+  ],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_note": "app/app.twl\n  eval_grader.twl\n    \u2717 eval: the answer shows and hides\n      fail: expected `!a.sees(\"Refunds reach your account within 3 days.\")`\n      in test \"eval: the answer shows and hides\" (eval_grader.twl:3)\n\u2717 1 failed, 0 passed\n",
+  "grader_passed": 1,
+  "passed": false,
+  "first_try": true,
+  "observed": true,
+  "attempts": 4,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test app/screens/home.twl",
+    "twila explain E0206",
+    "twila test app/screens/home.twl",
+    "twila check --json",
+    "twila fmt",
+    "twila test",
+    "twila check"
+  ]
+}

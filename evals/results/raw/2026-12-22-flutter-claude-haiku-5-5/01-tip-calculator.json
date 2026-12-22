@@ -1,0 +1,39 @@
+{
+  "task": "01-tip-calculator",
+  "title": "Tip calculator",
+  "category": "new screen",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 45.8,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 13,
+    "total_cost_usd": 0.0062105300000000006,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 45413,
+    "result": "The `TipCalculator` screen is in `lib/screens/tip_calculator.dart` and is now the app's home screen. `flutter analyze` reports no issues, and `flutter test` passes (3 tests).\n\nBehaviour:\n- The bill field uses a number keyboard with a decimal point and the placeholder \"Bill amount\".\n- The 10%, 15% and 20% buttons sit in a row. The selected one is filled and 15% is selected on open.\n- The \"Tip: \u2026\" and \"Total: \u2026\" lines show two decimals, and \"Enter the bill amount\" shows instead while the field is empty or not a number.\n\nChoices I made that you didn't specify:\n- **AppBar title \"Tip Calculator\":** this is a label you didn't give. Delete it or rename it if you don't want it.\n- **Placeholder as `hintText`:** \"Bill amount\" is shown as the field's hint, not a floating label.\n- **`MyHomePage` left in `main.dart`:** it's unused now. I didn't delete it because you didn't ask for that.\n- **Test file replaced:** `test/widget_test.dart` tested the old counter, which no longer exists, so I rewrote it to cover the calculator.",
+    "tokens_in": 112403,
+    "tokens_out": 5202,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "flutter analyze",
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze --no-pub"
+  ]
+}

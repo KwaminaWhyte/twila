@@ -1,0 +1,78 @@
+use "../spend" { Expense, thisMonth }
+
+pub screen Spending {
+  state filterCategory: String = "All"
+  state biggestFirst: Bool = false
+
+  derived filtered: List<Expense> = thisMonth.filter { filterCategory == "All" || it.category == filterCategory }
+  derived shown: List<Expense> = if biggestFirst { filtered.sorted(by: { it.amount }).reversed() } else { filtered }
+  derived total: Float = shown.sum { it.amount }
+
+  view {
+    Screen(title: "Spending") {
+      Row(gap: 8, padding: 12) {
+        Button("All") { filterCategory = "All" }
+        Button("Food") { filterCategory = "Food" }
+        Button("Transport") { filterCategory = "Transport" }
+      }
+      Text("Total: {total.format(decimals: 2)}", padding: 12)
+      Toggle("Biggest first", on: $biggestFirst)
+      List(shown) { e in
+        Row(padding: 12) {
+          Text(e.title, grow: 1)
+          Text(e.amount.format(decimals: 2))
+        }
+      }
+    }
+  }
+}
+
+test "all expenses show by default" {
+  let shop = launch(Spending())
+  expect(shop.sees("Total: 139.50"))
+  expect(shop.sees("Data bundle"))
+}
+
+test "food filter shows only food" {
+  let shop = launch(Spending())
+  shop.tap("Food")
+  expect(shop.sees("Total: 85.00"))
+  expect(shop.sees("Groceries"))
+  expect(!shop.sees("Trotro"))
+}
+
+test "transport filter shows only transport" {
+  let shop = launch(Spending())
+  shop.tap("Transport")
+  expect(shop.sees("Total: 34.50"))
+  expect(shop.sees("Taxi"))
+  expect(!shop.sees("Lunch"))
+}
+
+test "biggest first sorts the expenses showing, largest at the top" {
+  let shop = launch(Spending())
+  shop.tap("Biggest first")
+  expect(shop.spoken().join(" | ") == "Spending, heading | All, button | Food, button | Transport, button | Total: 139.50 | Biggest first, switch, on | Groceries | 60.00 | Taxi | 30.00 | Lunch | 25.00 | Data bundle | 20.00 | Trotro | 4.50")
+}
+
+test "biggest first off keeps the original order" {
+  let shop = launch(Spending())
+  shop.tap("Biggest first")
+  shop.tap("Biggest first")
+  expect(shop.spoken().join(" | ") == "Spending, heading | All, button | Food, button | Transport, button | Total: 139.50 | Biggest first, switch, off | Lunch | 25.00 | Trotro | 4.50 | Groceries | 60.00 | Taxi | 30.00 | Data bundle | 20.00")
+}
+
+test "biggest first applies to the filtered expenses" {
+  let shop = launch(Spending())
+  shop.tap("Food")
+  shop.tap("Biggest first")
+  expect(shop.spoken().join(" | ") == "Spending, heading | All, button | Food, button | Transport, button | Total: 85.00 | Biggest first, switch, on | Groceries | 60.00 | Lunch | 25.00")
+}
+
+test "all brings back every expense" {
+  let shop = launch(Spending())
+  shop.tap("Food")
+  shop.tap("All")
+  expect(shop.sees("Total: 139.50"))
+  expect(shop.sees("Trotro"))
+}

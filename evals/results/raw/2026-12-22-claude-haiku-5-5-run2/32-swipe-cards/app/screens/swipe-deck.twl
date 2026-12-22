@@ -1,0 +1,94 @@
+use "../model" { ProductCard }
+
+pub screen SwipeDeck {
+  state cards: List<ProductCard> = [ProductCard(name: "Kente scarf"), ProductCard(name: "Shea butter"), ProductCard(name: "Cocoa powder")]
+  state index = 0
+  state dragX = 0.0
+  state message = ""
+
+  derived current: ProductCard? = cards.get(index)
+
+  view {
+    Screen(title: "Products") {
+      Column(gap: 24, padding: 24, align: .center) {
+        if let card = current {
+          SwipeCard(product: card, x: dragX, onDrag: { dx in moved(dx) }, onRelease: { dx in release(dx) })
+        } else {
+          Text("That's all for today", style: .headline)
+        }
+        Text(message, style: .headline)
+      }
+    }
+  }
+
+  fn moved(dx: Float) {
+    dragX = dx
+  }
+
+  fn release(dx: Float) {
+    if dx > 100.0 {
+      finish("Liked")
+    } else if dx < -100.0 {
+      finish("Skipped")
+    } else {
+      animate(.spring) { dragX = 0.0 }
+    }
+  }
+
+  fn finish(word: String) {
+    if let card = current {
+      message = "{word} {card.name}"
+    }
+    index += 1
+    dragX = 0.0
+  }
+}
+
+component SwipeCard(product: ProductCard, x: Float, onDrag: fn(Float), onRelease: fn(Float)) {
+  on drag(d) {
+    onDrag(d.translation.x)
+  }
+
+  on dragEnd(d) {
+    onRelease(d.translation.x)
+  }
+
+  view {
+    Column(padding: 48, width: 280, background: .surface, radius: 20, shadow: 6, offset: (x, 0), rotation: x / 20.0) {
+      Text(product.name, style: .headline)
+    }
+  }
+}
+
+test "a drag past 100 to the right likes the card and shows the next" {
+  let shop = launch(SwipeDeck())
+  shop.drag("Kente scarf", by: (150, 0))
+  expect(shop.sees("Liked Kente scarf"))
+  expect(shop.sees("Shea butter"))
+}
+
+test "a drag past 100 to the left skips the card and shows the next" {
+  let shop = launch(SwipeDeck())
+  shop.drag("Kente scarf", by: (-150, 0))
+  expect(shop.sees("Skipped Kente scarf"))
+  expect(shop.sees("Shea butter"))
+}
+
+test "a short drag springs the card back and does nothing" {
+  let shop = launch(SwipeDeck())
+  shop.drag("Kente scarf", by: (60, 0))
+  expect(shop.sees("Kente scarf"))
+  expect(!shop.sees("Liked Kente scarf"))
+  expect(!shop.sees("Skipped Kente scarf"))
+}
+
+test "after the last card the deck says that's all for today" {
+  let shop = launch(SwipeDeck())
+  shop.drag("Kente scarf", by: (150, 0))
+  shop.waitFor(text: "Shea butter")
+  shop.drag("Shea butter", by: (-150, 0))
+  shop.waitFor(text: "Cocoa powder")
+  shop.drag("Cocoa powder", by: (150, 0))
+  expect(shop.sees("Liked Cocoa powder"))
+  expect(shop.sees("That's all for today"))
+}

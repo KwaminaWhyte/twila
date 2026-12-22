@@ -1,0 +1,10 @@
+// Calls to the server. Screens call these functions, not `http` directly.
+
+use http
+use "./model" { RatesReply }
+
+/// Gets the exchange rates from the server.
+pub fn loadRates() async -> RatesReply ! HttpError {
+  let res = try await http.get("https://api.example.com/rates")
+  try res.json<RatesReply>()
+}

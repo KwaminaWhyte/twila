@@ -1,0 +1,17 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                the types
+//   screens/login.twl        sign in, then Account
+//   screens/account.twl      "Hi, name" once signed in
+//   screens/home.twl         the list, and adding to it (not shown yet)
+//   screens/detail.twl       one item: done, or deleted
+//   components/item-row.twl  one item in the list
+
+use "./model" { Item, Session }
+use "./screens/login" { Login }
+use "./screens/home" { Home }
+
+app Loginapi {
+  state items: List<Item> = []
+  state session: Session? = none
+  start Login()
+}

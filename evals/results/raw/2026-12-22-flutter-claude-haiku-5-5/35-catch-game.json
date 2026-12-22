@@ -1,0 +1,48 @@
+{
+  "task": "35-catch-game",
+  "title": "A small canvas game with a saved best score",
+  "category": "game",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 160.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 35,
+    "total_cost_usd": 0.029148640000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 160329,
+    "result": "Catch is built: the menu, the game, and the game-over screen all work, and `flutter analyze` is clean. All six `flutter test` tests pass, including one that plays until three fruit are missed and checks that the game-over screen opens.\n\n**Files**\n- `lib/screens/game_menu.dart`: `GameMenu` shows \"Catch\", \"Best: N\" and a \"Play\" button. It reloads the best score when you return to it.\n- `lib/screens/game_page.dart`: `GamePage` is the real-time game. It runs a per-frame ticker and draws on a `CustomPaint` canvas. The basket follows your finger (drag or tap) and fruit falls as coloured circles. The fall speed and spawn rate increase over time. The HUD shows \"Score: N\" and \"Missed: N / 3\". The game ends on the third miss.\n- `lib/screens/game_over.dart`: `GameOver(score:)` shows \"Score: N\". If the score beats the saved best, it saves it and shows \"New best!\". \"Play again\" starts a new game. \"Menu\" returns to the menu.\n- `lib/storage.dart`: loads and saves the best score with `shared_preferences`, which I added to `pubspec.yaml`.\n- `lib/main.dart`: the app now opens on `GameMenu`. The counter demo is gone.\n- `test/widget_test.dart`: replaced the counter test with tests for the screens and the game-over flow.\n\n**Choices I made**\n- **Imports:** this SDK (Flutter 3.50.1) marks `package:flutter/material.dart` as deprecated and points to `material_ui`, so every file imports `material_ui`. `Ticker` isn't exported by it, so `game_page.dart` also imports `package:flutter/scheduler.dart`.\n- **Game over:** `GameOver` loads the best score and saves it itself, so it works on its own. \"New best!\" requires a score strictly greater than the previous best.\n- **Extra text:** the only text beyond your labels is the HUD (\"Score: N\", \"Missed: N / 3\").\n- **Not verified on a device:** I tested with widget tests only. I haven't played it on a phone, so the touch feel and difficulty curve are untested.",
+    "tokens_in": 521209,
+    "tokens_out": 29812,
+    "denied": [
+      "Glob"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 6,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "flutter --version",
+    "dart pub add shared_preferences",
+    "dart pub deps --style=compact",
+    "flutter analyze",
+    "flutter analyze",
+    "flutter analyze",
+    "flutter test",
+    "flutter test",
+    "flutter test",
+    "flutter analyze",
+    "flutter analyze --no-pub"
+  ]
+}

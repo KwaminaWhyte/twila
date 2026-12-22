@@ -1,0 +1,42 @@
+{
+  "task": "19-contact-call",
+  "title": "Contacts list, detail and a call",
+  "category": "navigation",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 41.2,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 16,
+    "total_cost_usd": 0.00826957,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 40768,
+    "result": "The `Contacts` and `ContactDetail` screens are in place. `flutter analyze` reports no issues, and `flutter test` passes.\n\n- **`lib/screens/contacts.dart`**: the `Contacts` widget lists the three people sorted A to Z (Ama Mensah, Efua Owusu, Kofi Boateng). Tapping one opens `ContactDetail`.\n- **`lib/screens/contact_detail.dart`**: the `ContactDetail` widget shows the name and number, a \"Call\" button that opens `tel:` and a \"Send a text\" button that opens `sms:`.\n- **`lib/models/contact.dart`**: a small `Contact` class and the list of three people, shared by both screens.\n- **`lib/main.dart`**: the home screen is now `Contacts`. I replaced the default counter app.\n- **`test/widget_test.dart`**: the counter test would have failed against the new home screen, so I replaced it with tests for the sorted list and for opening a contact's detail.\n- **`pubspec.yaml`**: added `url_launcher` for the call and text buttons.\n\nChoices I made that you didn't specify:\n- The contact name is the `ContactDetail` app bar title.\n- If the phone or messages app can't be opened, a snackbar says \"Could not open the app.\" This is the only message I added.\n- I used `material_ui` for the widgets, matching the existing `main.dart`.\n\nI haven't added the platform entries `url_launcher` may need on Android 11+ and iOS (`<queries>` for `tel`/`sms` in the Android manifest, `LSApplicationQueriesSchemes` in iOS `Info.plist`). I also haven't tried the buttons on a device, so the call and text behaviour is unverified.",
+    "tokens_in": 182330,
+    "tokens_out": 5922,
+    "denied": [
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "flutter pub add url_launcher",
+    "dart pub deps --style=list",
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze --no-pub"
+  ]
+}

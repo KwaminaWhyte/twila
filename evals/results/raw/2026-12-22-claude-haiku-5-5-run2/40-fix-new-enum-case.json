@@ -1,0 +1,47 @@
+{
+  "task": "40-fix-new-enum-case",
+  "title": "Handle a new enum case everywhere",
+  "category": "fix from compiler error",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 22.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 17,
+    "total_cost_usd": 0.00538883,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 22121,
+    "result": "`twila check` and `twila test` both pass now. The cause was that `refunded` was missing from two `match` blocks, and I added it to each.\n\n**The fix**\n- `app/orders.twl` `statusText`: added `.refunded => \"Refunded\"`, so the row shows \"Refunded\" like the other statuses.\n- `app/screens/orders.twl` `colorFor`: added `.refunded => .muted`. You didn't specify a color, so I picked `muted` from the theme's named colors. Change it if you want something else.\n- The \"1 refunded\" line at the top was already in `app/screens/orders.twl` and already counts `.refunded`, so I left it alone.\n\n**Test**\n- Added `test \"a refunded order shows as Refunded and is counted\"` at the bottom of `app/screens/orders.twl`. It checks for the \"Refunded\" label and the \"1 refunded\" line.\n\n**Results**\n- `twila check --json`: ok, no diagnostics.\n- `twila test`: 3 passed.\n- `twila fmt`: 0 files changed.\n\nOne thing to check: the project has a second `orders.twl` at `app/orders.twl`, outside the `app/screens/` and `app/model.twl` layout that AGENTS.md describes. It holds the `OrderStatus` type and `statusText`. I didn't move it, since you asked me not to rewrite parts that work.",
+    "tokens_in": 154200,
+    "tokens_out": 4199,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila check --json",
+    "twila test",
+    "twila fmt"
+  ]
+}

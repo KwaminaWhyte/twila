@@ -1,0 +1,42 @@
+{
+  "task": "15-recipe-detail",
+  "title": "Recipe list that opens a detail screen",
+  "category": "navigation",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 68.2,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 24,
+    "total_cost_usd": 0.014097750000000001,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 67799,
+    "result": "Both screens are built, `flutter analyze` reports no issues, and `flutter test` passes (3 tests).\n\n**Heads-up:** there is no `mocks/` folder in the project, so I couldn't use your canned answers. I took the sample JSON from your description and put it inline in the tests. If the mocks exist elsewhere, point me to them and I'll switch the tests over.\n\n**What's in place**\n- `lib/screens/recipes.dart`: `Recipes` loads `GET /recipes` and shows each title with \"45 min\". Tapping a row pushes `RecipeDetail` for that id.\n- `lib/screens/recipe_detail.dart`: `RecipeDetail(id:)` loads `GET /recipes/{id}` and shows the title, an \"Ingredients\" heading with each ingredient, and a \"Steps\" heading with \"1. Wash the rice\" style numbering. While loading it shows \"Loading recipe\u2026\".\n- `lib/api.dart` (new): `fetchRecipes()` and `fetchRecipe(id)`, with `RecipeSummary` and `Recipe` models.\n- `lib/main.dart`: the counter demo is replaced; the app now opens on `Recipes`.\n- `test/widget_test.dart`: the counter test is replaced with tests for the list, the tap-to-detail flow, and the loading state. They inject the loaders, so they don't touch the network.\n\n**Choices I made**\n- Added the `http` package (`flutter pub add http`) so the code also works on web, which this project targets.\n- Screen titles are \"Recipes\" and \"Recipe\". Error messages are \"Could not load recipes.\" and \"Could not load recipe.\", and the list shows a spinner while loading. You didn't specify any of these, so change them if you want different wording.\n- The app still uses `package:material_ui`, as `main.dart` did, rather than `package:flutter/material.dart`.",
+    "tokens_in": 339765,
+    "tokens_out": 11959,
+    "denied": [
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": false,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 1,
+  "first_codes": [],
+  "first_errors": "Analyzing recipedetail...                                       \n\n  error \u2022 The name 'MaterialApp' isn't a class. Try correcting the name to match an existing class \u2022 test/widget_test.dart:19:13 \u2022 creation_with_non_type\n  error \u2022 The name 'MaterialApp' isn't a class. Try correcting the name to match an existing class \u2022 test/widget_test.dart:31:13 \u2022 creation_with_non_type\n  error \u2022 The function 'MaterialApp' isn't defined. Try importing the library that defines 'MaterialApp', correcting the name to the name of an existing function, or defining a function named 'MaterialApp' \u2022 test/widget_test.dart:56:7 \u2022 undefined_function\n\n3 issues found. (ran in 0.8s)\n",
+  "calls": [
+    "flutter pub add http",
+    "flutter analyze",
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze --no-pub"
+  ]
+}

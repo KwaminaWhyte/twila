@@ -1,0 +1,9 @@
+// The app: the first screen. Each screen keeps its own state for now.
+//   model.twl              the Person type
+//   screens/people.twl     the searchable list of people
+
+use "./screens/people" { People }
+
+app Peoplesearch {
+  start People()
+}

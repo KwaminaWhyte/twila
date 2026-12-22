@@ -1,0 +1,18 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl               the ShopItem type
+//   screens/catalog.twl     the four products; tap a row to mark or unmark it
+//   screens/favourites.twl  only the marked products
+
+use "./model" { ShopItem }
+use "./screens/catalog" { Catalog }
+
+app FavouritesApp {
+  state products: List<ShopItem> = [
+    ShopItem(id: "kente-scarf", name: "Kente scarf"),
+    ShopItem(id: "shea-butter", name: "Shea butter"),
+    ShopItem(id: "cocoa-powder", name: "Cocoa powder"),
+    ShopItem(id: "moringa-tea", name: "Moringa tea"),
+  ]
+  stored state favourites: List<String> = []
+  start Catalog()
+}

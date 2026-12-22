@@ -1,0 +1,42 @@
+use "../model" { Contact }
+use "./contact-detail" { ContactDetail }
+
+// The contacts, sorted A to Z. Tapping one opens its ContactDetail.
+pub screen Contacts {
+  derived byName: List<Contact> = app.contacts.sorted(by: .name)
+
+  view {
+    Screen(title: "Contacts") {
+      List(byName) { c in
+        ContactRow(contact: c)
+      }
+    }
+  }
+}
+
+// One person in the list: tapping it opens ContactDetail.
+component ContactRow(contact: Contact) {
+  view {
+    Row(gap: 12, padding: 12) {
+      Text(contact.name)
+    }
+  }
+
+  on tap {
+    app.selected = contact
+    go ContactDetail()
+  }
+}
+
+test "contacts are listed A to Z" {
+  let list = launch(Contacts())
+  list.waitFor(text: "Ama Mensah")
+  list.waitFor(text: "Efua Owusu")
+  list.waitFor(text: "Kofi Boateng")
+}
+
+test "tapping a person opens their details" {
+  let list = launch(Contacts())
+  list.tap("Efua Owusu")
+  list.waitFor(text: "0551234567")
+}

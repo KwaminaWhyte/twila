@@ -1,0 +1,81 @@
+use http
+use "../model" { Post, PostsPage }
+
+// The blog's posts: page one on open, then more each time "Load more" is tapped.
+pub screen Posts {
+  state posts: List<Post> = []
+  state pageNumber = 0
+  state hasMore = true
+  state loading = false
+  state problem: String? = none
+
+  on appear {
+    await loadNext()
+  }
+
+  view {
+    Screen(title: "Posts") {
+      Scroll {
+        Column(gap: 12, padding: 16) {
+          for post in posts {
+            Text(post.title)
+          }
+          if loading {
+            Spinner()
+          }
+          if let message = problem {
+            Text(message)
+          }
+          if hasMore {
+            Button("Load more", enabled: !loading) { await loadNext() }
+          } else {
+            Text("That's everything")
+          }
+        }
+      }
+    }
+  }
+
+  // Fetches the page after the last one shown, and adds its posts under the others.
+  fn loadNext() async {
+    if loading || !hasMore {
+      return
+    }
+    loading = true
+    problem = none
+    let next = pageNumber + 1
+    let res = await http.get("https://api.example.com/posts", query: ["page": "{next}"]) catch e {
+      problem = e.message
+      loading = false
+      return
+    }
+    let body = res.json<PostsPage>() catch e {
+      problem = e.message
+      loading = false
+      return
+    }
+    posts += body.posts
+    pageNumber = next
+    hasMore = body.hasMore
+    loading = false
+  }
+}
+
+test "page one shows its titles, with Load more under them" {
+  let blog = launch(Posts())
+  blog.waitFor(text: "Why we built offline mode")
+  expect(blog.sees("Five tips for slow networks"))
+  expect(blog.sees("Load more"))
+  expect(!blog.sees("That's everything"))
+}
+
+test "Load more adds the next page under the others, then says that's everything" {
+  let blog = launch(Posts())
+  blog.waitFor(text: "Why we built offline mode")
+  blog.tap("Load more")
+  blog.waitFor(text: "Our new pricing")
+  expect(blog.sees("Why we built offline mode"))
+  expect(blog.sees("Five tips for slow networks"))
+  expect(blog.sees("That's everything"))
+  expect(!blog.sees("Load more"))
+}

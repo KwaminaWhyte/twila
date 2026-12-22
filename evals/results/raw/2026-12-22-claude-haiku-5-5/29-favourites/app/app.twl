@@ -1,0 +1,11 @@
+// The app: the favourites every screen shares, and the first screen.
+//   model.twl                 the products
+//   screens/catalog.twl       the four products; tap one to favourite it
+//   screens/favourites.twl    the favourites, kept between launches
+
+use "./screens/catalog" { Catalog }
+
+app FavouritesApp {
+  stored state favourites: List<String> = []
+  start Catalog()
+}

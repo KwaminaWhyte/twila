@@ -1,14 +1,19 @@
 `twila check` fails on my app and I can't see why. Here's what it says:
 
 ```
-error[E0203]: an optional `String?` has no `uppercase`
+error[E0206]: `p.nickname` might be `none`
 
-    ┌─ app/screens/greeting.twl:16:33
+    ┌─ app/screens/greeting.twl:16:22
     │
  16 │           Text("Hi, {p.nickname.uppercase()}")
-    │                                 ^^^^^^^^^ not a field or method of it
+    │                      ^^^^^^^^^^ check it before calling `.uppercase()`
     │
-    = more: twila explain E0203
+help: use `?.`
+    │
+ 16 │           Text("Hi, {p.nickname?.uppercase()}")
+    │
+    = `?.` gives `none` if it's `none`; `if let` checks it first; `?? fallback` gives a value for `none`
+    = more: twila explain E0206
 
 error[E0206]: `people.first` might be `none`
 

@@ -1,0 +1,51 @@
+{
+  "task": "39-fix-optionals",
+  "title": "Fix code that treats optionals as always there",
+  "category": "fix from compiler error",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 26.0,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 14,
+    "total_cost_usd": 0.0065076100000000005,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 25370,
+    "result": "`twila check` now passes, `twila test` passes (4 of 4, including the 2 new ones), and `twila fmt` changed nothing.\n\nThe fix is in `app/screens/greeting.twl`, and only the two lines that failed changed:\n\n- **Nickname line:** `p.nickname?.uppercase() ?? p.name` gives \"Hi, AMA\" for Ama and \"Hi, Kofi Boateng\" for Kofi. The full name stays in its original case, as your spec shows, so it isn't uppercased.\n- **First-person line:** `people.first` can be `none`, so it's now inside `if let top = people.first { ... }`, which gives \"First: Ama Mensah\".\n\nI also added two `test` blocks at the bottom of the file, one per behaviour, as AGENTS.md asks. Nothing else in the file was touched: the `Person` type, the state, the screen name and the `Screen` title are unchanged.\n\n`Greeting` isn't reachable from the app yet, because `app/app.twl` still starts at `Home`. I didn't change that, since you didn't ask for it.",
+    "tokens_in": 184071,
+    "tokens_out": 4660,
+    "denied": [
+      "Read",
+      "Read",
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila explain E0206",
+    "twila check --json",
+    "twila test",
+    "twila fmt"
+  ]
+}

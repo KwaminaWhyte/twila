@@ -1,0 +1,48 @@
+{
+  "task": "03-settings-toggles",
+  "title": "Settings with switches",
+  "category": "new screen",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 30.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 15,
+    "total_cost_usd": 0.017770530000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 29667,
+    "result": "I added the `Settings` screen with both switches, the summary line and the Reset button. `twila check` passes with no errors, `twila fmt` changed nothing, and `twila test` passes all 6 tests.\n\n- **Settings screen** (`app/screens/settings.twl`): \"Notifications\" (on) and \"Dark mode\" (off) switches, then the summary line \"Notifications on, dark mode off\", then a \"Reset\" button. It takes no parameters.\n- **How to reach it:** I added a \"Settings\" button in the Home screen's top bar. You didn't ask for an entry point, so this is my choice. It's the only change to `Home` beyond the import.\n- **Tests:** three in `settings.twl` (starting values, the summary following the switches, Reset) and one in `home.twl` (the Settings button opens the screen).\n\nThe switch states live only on the screen, so they reset when you leave Settings and reopen it. You didn't ask for them to persist, so I didn't use `stored state`. The starter's list and detail screens are unchanged.",
+    "tokens_in": 408482,
+    "tokens_out": 5791,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 6,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

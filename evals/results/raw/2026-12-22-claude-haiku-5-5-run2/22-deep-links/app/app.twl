@@ -1,0 +1,37 @@
+// The app: the state every screen shares, and the first screen.
+//   model.twl                the types
+//   screens/home.twl         the list, and adding to it
+//   screens/detail.twl       one item: done, or deleted
+//   components/item-row.twl  one item in the list
+
+use "./model" { Item }
+use "./screens/home" { Home }
+use "./screens/product-page" { ProductPage }
+use "./screens/cart" { Cart }
+
+app Deeplinks {
+  state items: List<Item> = []
+  start Home()
+
+  // shop://product/{id} and shop://cart open their screens; any other link does nothing.
+  on open(link) {
+    match link.path {
+      "product/{id}" => showProduct(id)
+      "cart" => {
+        go Cart()
+      }
+      _ => {}
+    }
+  }
+
+  fn showProduct(id: String) {
+    go ProductPage(productId: id)
+  }
+}
+
+test "an unknown link does nothing" {
+  let shop = launch(Home())
+  shop.open("shop://nope")
+  expect(shop.sees("Nothing yet. Add your first item above."))
+  expect(!shop.sees("Your cart is empty"))
+}

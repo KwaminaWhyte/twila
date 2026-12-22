@@ -1,0 +1,5 @@
+/// One market price: what an item costs.
+pub type Price {
+  item: String
+  price: Float
+}

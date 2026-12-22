@@ -1,0 +1,53 @@
+{
+  "task": "03-settings-toggles",
+  "title": "Settings with switches",
+  "category": "new screen",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 67.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 27,
+    "total_cost_usd": 0.031179400000000003,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 67387,
+    "result": "The `Settings` screen is in place as the app's first screen. `twila check` and `twila test` both pass (5 tests, 3 of them new), and `twila fmt` changed nothing.\n\nThe screen is in `app/screens/settings.twl`:\n- \"Notifications\" switch, on to start.\n- \"Dark mode\" switch, off to start.\n- One line under them: \"Notifications on, dark mode off\", updated as the switches change.\n- A \"Reset\" button that puts both switches back to on and off.\n\nChoices I made:\n- **The to-do screens are still there.** `Home`, `Detail` and `ItemRow` are unchanged, but the app no longer opens to them. I kept the `Home` import in `app.twl` so its tests still build. Delete those files if you don't want them.\n- **Dark mode only changes the switch.** It doesn't restyle the app. Wiring it to Twila's `Appearance` would be a small change if you want it.\n- **Settings reset on relaunch.** The switches are plain `state`, not `stored state`, so they don't survive a restart.",
+    "tokens_in": 1158275,
+    "tokens_out": 12401,
+    "denied": []
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 2,
+  "grader_missing": [],
+  "grader_passed": 2,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 6,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila check --json",
+    "twila test",
+    "twila test",
+    "twila test",
+    "twila run --headless app/app.twl",
+    "twila test",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test"
+  ]
+}

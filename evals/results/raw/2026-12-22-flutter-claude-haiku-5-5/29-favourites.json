@@ -1,0 +1,43 @@
+{
+  "task": "29-favourites",
+  "title": "Favourites, kept, on their own screen",
+  "category": "offline storage",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 65.6,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 21,
+    "total_cost_usd": 0.012630700000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 65092,
+    "result": "The favourites feature is in place. `flutter analyze` reports no issues and `flutter test` passes all 4 tests.\n\n**What's there**\n- **`lib/screens/catalog.dart`**: class `Catalog`. It shows a top button labelled `Favourites (N)` with the live count, then the four products. Tapping a row toggles its favourite state and shows a filled red heart on the right of favourited rows.\n- **`lib/screens/favourites.dart`**: class `Favourites`. It lists only the favourited products, or shows `No favourites yet` when there are none.\n- **`lib/product.dart`**: the product list (Kente scarf, Shea butter, Cocoa powder, Moringa tea) and a `Product` model.\n- **`lib/favourites_store.dart`**: load and save of favourite IDs using `shared_preferences`, so they survive app restarts.\n- **`lib/main.dart`**: the app now opens on `Catalog` instead of the counter demo.\n- **`test/widget_test.dart`**: replaced the default counter test, which no longer matched the app, with tests for toggling, the favourites list, the empty message, and persistence.\n\n**Choices I made**\n- I added `shared_preferences` with `flutter pub add`, so `pubspec.yaml` and `pubspec.lock` changed.\n- Unfavourited rows show no heart at all, rather than an outline heart.\n- The `Catalog` and `Favourites` AppBar titles are `Catalog` and `Favourites`. The app title is `Catalog`. You didn't specify these, so change them if you want different wording.\n- The `Favourites` screen is read-only. Removing a favourite happens on the `Catalog` screen.\n- I kept the `package:material_ui/material_ui.dart` import that your existing code uses, rather than switching to `flutter/material.dart`.",
+    "tokens_in": 323160,
+    "tokens_out": 10003,
+    "denied": [
+      "Read"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 2,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "flutter pub add shared_preferences",
+    "flutter analyze",
+    "flutter test",
+    "flutter test",
+    "flutter analyze",
+    "flutter analyze --no-pub"
+  ]
+}

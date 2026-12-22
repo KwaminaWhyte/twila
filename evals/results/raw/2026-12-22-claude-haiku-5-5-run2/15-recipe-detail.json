@@ -1,0 +1,54 @@
+{
+  "task": "15-recipe-detail",
+  "title": "Recipe list that opens a detail screen",
+  "category": "navigation",
+  "framework": "twila",
+  "model": "claude-haiku-5-5",
+  "wall_s": 79.3,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 29,
+    "total_cost_usd": 0.02712497,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 78786,
+    "result": "The two screens are built, and `twila check`, `twila fmt` and `twila test` all pass (4 tests). `twila run --headless` shows the list with \"Jollof rice / 45 min\" and \"Red red / 30 min\".\n\n**What's in the app**\n\n- **`Recipes`** (`app/screens/recipes.twl`) loads `GET https://api.example.com/recipes` on appear. Each row shows the title and \"45 min\". Tapping a row opens `RecipeDetail` for that recipe. The row is a `RecipeRow` component kept in the same file, since only this screen uses it.\n- **`RecipeDetail(recipeId: Int)`** (`app/screens/recipe-detail.twl`) loads `GET .../recipes/{id}`. It shows \"Loading recipe\u2026\" while loading, then an \"Ingredients\" heading with each ingredient, and a \"Steps\" heading with steps numbered \"1. Wash the rice\". It takes `recipeId` because you said it opens \"for that recipe\". Nothing else takes a parameter.\n- **`app/api.twl`** holds the two GET calls, so the screens don't call `http` directly. **`app/model.twl`** holds `Recipe` and `RecipeInfo`. `app/app.twl` now starts at `Recipes()`.\n- The mocks in `mocks/recipes.json` answer the requests, including a second recipe, \"Red red\", that your list example didn't have.\n\n**Choices I made that you didn't specify**\n\n- Failed loads show \"Couldn't load recipes.\" and \"Couldn't load this recipe.\". Change these if you want other wording.\n- The list shows a spinner while it loads, with no text.\n- The detail screen's nav title is the recipe's title.\n\n**Things you need to clean up by hand**\n\nMy tools can't delete files, so I could only blank these. Please delete them:\n- `app/screens/home.twl`, `app/screens/detail.twl` and `app/components/item-row.twl`. Each now holds only a comment.\n- The `.twila-docs/` folder in the project root. I wrote the Twila reference there because the shell couldn't show me the full output. It isn't part of the app.",
+    "tokens_in": 540617,
+    "tokens_out": 16945,
+    "denied": [
+      "Read",
+      "Grep"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "final_codes": [],
+  "own_tests": {
+    "passed": 4,
+    "failed": 0
+  },
+  "source_checks": [],
+  "grader_total": 1,
+  "grader_missing": [],
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "twila docs --llm",
+    "twila docs --help",
+    "twila docs --llm --out $TMP/twila-eval-15-recipe-detail-g2jucyq0/rec",
+    "twila check --json",
+    "twila test",
+    "twila fmt",
+    "twila check",
+    "twila test",
+    "twila run --headless"
+  ]
+}

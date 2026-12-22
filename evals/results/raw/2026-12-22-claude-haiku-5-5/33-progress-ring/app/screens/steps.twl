@@ -1,0 +1,54 @@
+// Steps: a ring that fills toward a daily step goal.
+
+pub screen Steps {
+  state steps = 3000
+  state goal = 10000
+
+  derived fraction = (steps.toFloat() / goal.toFloat()).clamp(0.0..1.0)
+  derived ringLabel = "{steps.format()} of {goal.format()} steps"
+  derived reached = steps >= goal
+
+  view {
+    Screen(title: "Steps") {
+      Column(gap: 24, padding: 24, align: .center) {
+        Progress(fraction, style: .ring, label: ringLabel, width: 220)
+        if reached {
+          Text("Goal reached!", style: .title)
+        }
+        Button("Add 1,000 steps", enabled: !reached) { addSteps() }
+      }
+    }
+  }
+
+  fn addSteps() {
+    animate(.spring) {
+      steps = (steps + 1000).min(goal)
+    }
+  }
+}
+
+test "the ring starts at 3,000 of 10,000 steps" {
+  let steps = launch(Steps())
+  steps.waitFor(text: "3,000 of 10,000 steps")
+}
+
+test "adding 1,000 steps moves the ring on" {
+  let steps = launch(Steps())
+  steps.tap("Add 1,000 steps")
+  steps.waitFor(text: "4,000 of 10,000 steps")
+}
+
+test "reaching the goal stops at 10,000 and says so" {
+  let steps = launch(Steps())
+  for _ in 0..<7 {
+    steps.tap("Add 1,000 steps")
+  }
+  steps.waitFor(text: "10,000 of 10,000 steps")
+  steps.waitFor(text: "Goal reached!")
+}
+
+test "no goal message before the goal" {
+  let steps = launch(Steps())
+  steps.tap("Add 1,000 steps")
+  expect(!steps.sees("Goal reached!"))
+}

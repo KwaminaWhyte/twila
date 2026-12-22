@@ -1,0 +1,59 @@
+use "../model" { Recipe }
+use "../api" { loadRecipes }
+use "./recipe-detail" { RecipeDetail }
+
+// The list of recipes. Tapping one opens its RecipeDetail.
+pub screen Recipes {
+  state recipes: List<Recipe> = []
+  state loaded = false
+  state failed = false
+
+  view {
+    Screen(title: "Recipes") {
+      if failed {
+        Text("Couldn't load recipes.", padding: 16)
+      } else if loaded {
+        List(recipes) { r in
+          RecipeRow(recipe: r)
+        }
+      } else {
+        Spinner()
+      }
+    }
+  }
+
+  on appear {
+    recipes = await loadRecipes() catch e {
+      failed = true
+      return
+    }
+    loaded = true
+  }
+}
+
+// One row: the title, and how many minutes it takes.
+component RecipeRow(recipe: Recipe) {
+  view {
+    Row(gap: 12, padding: 12) {
+      Text(recipe.title)
+      Spacer()
+      Text("{recipe.minutes} min")
+    }
+  }
+
+  on tap { go RecipeDetail(recipeId: recipe.id) }
+}
+
+test "each recipe shows its title and minutes" {
+  let shop = launch(Recipes())
+  shop.waitFor(text: "Jollof rice")
+  expect(shop.sees("45 min"))
+}
+
+test "tapping a recipe opens its ingredients" {
+  let shop = launch(Recipes())
+  shop.waitFor(text: "Jollof rice")
+  shop.tap("Jollof rice")
+  shop.waitFor(text: "Ingredients")
+  expect(shop.sees("2 cups rice"))
+}

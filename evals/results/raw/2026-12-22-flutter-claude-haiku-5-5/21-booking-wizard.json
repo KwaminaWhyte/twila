@@ -1,0 +1,40 @@
+{
+  "task": "21-booking-wizard",
+  "title": "A three-step booking wizard that keeps its answers",
+  "category": "navigation",
+  "framework": "flutter",
+  "model": "claude-haiku-5-5",
+  "wall_s": 46.9,
+  "agent_rc": 0,
+  "agent": {
+    "num_turns": 13,
+    "total_cost_usd": 0.009530300000000002,
+    "is_error": false,
+    "subtype": "success",
+    "stop_reason": "end_turn",
+    "terminal_reason": "completed",
+    "duration_ms": 46407,
+    "result": "The booking flow is in place as a `Booking` widget in `lib/screens/booking.dart`. `flutter analyze` reports no issues, and the new widget test passes under `flutter test`.\n\n**What it does**\n- **Step 1:** \"Step 1 of 3\" with a \"Your name\" field. \"Next\" stays disabled until the trimmed name is non-empty.\n- **Step 2:** \"Step 2 of 3\" with \"Mon\", \"Tue\" and \"Wed\" buttons. The picked day shows filled. \"Next\" stays disabled until a day is picked. \"Back\" returns to step 1.\n- **Step 3:** \"Step 3 of 3\" and the summary `\"<name> on <day>\"`, which reads \"Ama on Tue\" for that input. \"Back\" returns to step 2, and \"Confirm\" replaces \"Next\".\n- Name and day live in the screen's state, so going back keeps what was entered.\n\n**Choices I made where the request was open**\n- \"Confirm \u2026 which shows 'Booked!'\" is read as: pressing Confirm changes its label to \"Booked!\" and disables it. No other confirmation screen is added.\n- The screen's app bar title is \"Booking\".\n- `lib/main.dart` now opens `Booking` as its home. I removed the template counter, and the app title is now \"Booking\". The project's existing `material_ui` import is kept.\n- `test/widget_test.dart` was the template counter test, which would have failed against the new home screen. I replaced it with a test that walks the whole flow.",
+    "tokens_in": 158819,
+    "tokens_out": 8607,
+    "denied": [
+      "Glob"
+    ]
+  },
+  "compiles": true,
+  "final_errors": "",
+  "grader_total": 1,
+  "grader_passed": 1,
+  "passed": true,
+  "first_try": true,
+  "observed": true,
+  "attempts": 1,
+  "failed_before_pass": 0,
+  "first_codes": [],
+  "first_errors": "",
+  "calls": [
+    "flutter analyze",
+    "flutter test",
+    "flutter analyze --no-pub"
+  ]
+}
