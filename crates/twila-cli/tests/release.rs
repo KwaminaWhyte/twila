@@ -44,6 +44,26 @@ fn the_formula_and_installer_name_this_version() {
 }
 
 #[test]
+fn the_site_names_this_version() {
+    let version = env!("CARGO_PKG_VERSION");
+    for file in [
+        "site/site.config.json",
+        "site/docs/docs/install.md",
+        "site/docs/docs/contributing.md",
+    ] {
+        let text = read(file);
+        assert!(text.contains(version), "{file} should say {version}");
+        for (at, _) in text.match_indices("0.1.0-alpha.") {
+            assert!(
+                text[at..].starts_with(version),
+                "{file} names another version than {version}: {}",
+                text[at..].lines().next().unwrap_or_default()
+            );
+        }
+    }
+}
+
+#[test]
 fn version_names_the_release() {
     let out = Command::new(env!("CARGO_BIN_EXE_twila"))
         .arg("--version")

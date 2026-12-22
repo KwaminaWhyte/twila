@@ -50,7 +50,7 @@ results ok
 and packaging ends with:
 
 ```text
- DONE  Packaged: editors/vscode/twila-0.1.0.vsix (323 files, 472.99 KB)
+ DONE  Packaged: editors/vscode/twila-0.2.0.vsix (327 files, 480.35 KB)
 ```
 
 To try it without installing, open `editors/vscode` in VS Code and press F5.

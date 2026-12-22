@@ -1,7 +1,7 @@
 ---
 title: Twila 0.1.0-alpha.2
 description: The second alpha of Twila. Loops with two names, if let with a pattern, throw and new list functions; then Bluetooth, and games and speed checked on a real phone.
-prev: { text: Development notes, link: /blog }
+prev: { text: Twila 0.1.0-alpha.7, link: /blog/alpha-7 }
 next: { text: Twila 0.1.0-alpha.1, link: /blog/alpha }
 ---
 
