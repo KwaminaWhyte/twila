@@ -87,51 +87,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "twila-diagnostics"
-version = "0.0.0"
-
-[[package]]
-name = "twila-fuzz"
-version = "0.0.0"
-dependencies = [
- "twila-syntax",
- "twila-types",
- "twila-ui-proto",
- "libfuzzer-sys",
-]
-
-[[package]]
-name = "twila-hir"
-version = "0.0.0"
-dependencies = [
- "twila-diagnostics",
- "twila-syntax",
- "rowan",
-]
-
-[[package]]
-name = "twila-syntax"
-version = "0.0.0"
-dependencies = [
- "twila-diagnostics",
- "logos",
- "rowan",
-]
-
-[[package]]
-name = "twila-types"
-version = "0.0.0"
-dependencies = [
- "twila-diagnostics",
- "twila-hir",
- "twila-syntax",
-]
-
-[[package]]
-name = "twila-ui-proto"
-version = "0.0.0"
-
-[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -276,6 +231,51 @@ name = "text-size"
 version = "1.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f18aa187839b2bdb1ad2fa35ead8c4c2976b64e4363c386d45ac0f7ee85c9233"
+
+[[package]]
+name = "twila-diagnostics"
+version = "0.1.0-alpha.6"
+
+[[package]]
+name = "twila-fuzz"
+version = "0.0.0"
+dependencies = [
+ "libfuzzer-sys",
+ "twila-syntax",
+ "twila-types",
+ "twila-ui-proto",
+]
+
+[[package]]
+name = "twila-hir"
+version = "0.1.0-alpha.6"
+dependencies = [
+ "rowan",
+ "twila-diagnostics",
+ "twila-syntax",
+]
+
+[[package]]
+name = "twila-syntax"
+version = "0.1.0-alpha.6"
+dependencies = [
+ "logos",
+ "rowan",
+ "twila-diagnostics",
+]
+
+[[package]]
+name = "twila-types"
+version = "0.1.0-alpha.6"
+dependencies = [
+ "twila-diagnostics",
+ "twila-hir",
+ "twila-syntax",
+]
+
+[[package]]
+name = "twila-ui-proto"
+version = "0.1.0-alpha.6"
 
 [[package]]
 name = "unicode-ident"

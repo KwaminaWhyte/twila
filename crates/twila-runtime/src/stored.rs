@@ -76,6 +76,8 @@ fn shape_name(p: &Program, s: &Shape) -> String {
         Shape::Token => "Case".into(),
         Shape::Fields(_) => "Any".into(),
         Shape::Location => "Location".into(),
+        // As stored.lock files already say it.
+        Shape::Set(_) => "Any".into(),
     }
 }
 
@@ -118,6 +120,7 @@ fn fits(shape: &Shape, v: &Value) -> bool {
         | (Shape::Duration, Value::Duration(_))
         | (Shape::Money, Value::Money(..)) => true,
         (Shape::List(s), Value::List(items)) => items.iter().all(|x| fits(s, x)),
+        (Shape::Set(s), Value::Set(items) | Value::List(items)) => items.iter().all(|x| fits(s, x)),
         (Shape::Map(s), Value::Map(kv)) => kv.iter().all(|(_, x)| fits(s, x)),
         (Shape::Type(t), Value::Record(u, _) | Value::Entity(u, _) | Value::Case(u, ..)) => t == u,
         _ => false,

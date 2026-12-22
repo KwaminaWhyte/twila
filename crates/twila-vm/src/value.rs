@@ -139,6 +139,7 @@ pub struct UiRef {
 #[derive(Debug)]
 pub enum Iter {
     Items(Rc<Vec<Value>>, usize),
+    /// The next number and the last one, which is included.
     Ints(i64, i64),
 }
 
@@ -327,8 +328,13 @@ impl PartialEq for Value {
             (Money(a, c), Money(b, d)) => a == b && (c == d || c.is_empty() || d.is_empty()),
             (Point(a, b), Point(c, d)) => a == c && b == d,
             (Range(a, i), Range(b, j)) => a == b && i == j,
-            (List(a), List(b)) | (Set(a), Set(b)) => a == b,
-            (Map(a), Map(b)) => a == b,
+            (List(a), List(b)) => a == b,
+            // The order things went into a set or a map doesn't count. (A
+            // set saved by an older version may be held as a list.)
+            (Set(a), Set(b)) | (Set(a), List(b)) | (List(a), Set(b)) => {
+                a == b || (a.len() == b.len() && a.iter().all(|x| b.contains(x)))
+            }
+            (Map(a), Map(b)) => a == b || (a.len() == b.len() && a.iter().all(|e| b.contains(e))),
             (Record(t, a), Record(u, b)) => t == u && a == b,
             (Entity(_, a), Entity(_, b)) => Rc::ptr_eq(a, b),
             (Case(t, k, a), Case(u, l, b)) => t == u && k == l && a == b,

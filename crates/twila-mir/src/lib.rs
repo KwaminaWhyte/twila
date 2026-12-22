@@ -343,6 +343,8 @@ pub enum Shape {
     Fields(Vec<(String, Shape)>),
     /// `{"latitude": 5.6, "longitude": -0.19, "accuracy": 12}`, a `Location`.
     Location,
+    /// A list, each item kept once.
+    Set(Box<Shape>),
 }
 
 impl Program {

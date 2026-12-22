@@ -1058,7 +1058,19 @@ impl<'c> Lower<'c> {
                 let tails = std::mem::take(&mut self.tails);
                 self.match_(*scrutinee, arms, tails)
             }
-            hir::Expr::List(items) => Expr::List(items.iter().map(|x| self.expr(*x)).collect()),
+            hir::Expr::List(items) => {
+                let list = Expr::List(items.iter().map(|x| self.expr(*x)).collect());
+                // `[1, 1, 2]` where a `Set` goes: a set of two.
+                if self.is_set(e) {
+                    Expr::Call {
+                        callee: Callee::Method("toSet".into()),
+                        args: vec![Some(list)],
+                        extra: Vec::new(),
+                    }
+                } else {
+                    list
+                }
+            }
             hir::Expr::Map(kv) => Expr::Map(
                 kv.iter()
                     .map(|(k, v)| (self.expr(*k), self.expr(*v)))
@@ -1183,6 +1195,7 @@ impl<'c> Lower<'c> {
                     "Duration" => Shape::Duration,
                     "Money" => Shape::Money,
                     "List" => Shape::List(arg(0)),
+                    "Set" => Shape::Set(arg(0)),
                     "Map" => Shape::Map(arg(1)),
                     "Location" => Shape::Location,
                     _ if matches!(

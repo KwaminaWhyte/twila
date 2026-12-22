@@ -1,0 +1,265 @@
+// The far ends of the built-in types: what each gives, or how it traps.
+// Run on both backends. A test named "traps: <message>" must crash with
+// that message, the same on each.
+use json
+
+type Tagged {
+  name: String
+  tags: Set<Int> = []
+  next: Child? = none
+}
+
+type Child {
+  n: Int = 0
+}
+
+type TooBig {
+  message: String
+}
+
+enum Step {
+  idle
+  at(n: Int)
+  held(by: Tagged)
+}
+
+entity Node {
+  var v: Int = 0
+  var kids: List<Node> = []
+}
+
+app Edges {
+  view { Text("edges") }
+}
+
+fn small(n: Int) -> Int ! TooBig {
+  if n > 2 { throw TooBig(message: "{n} is too big") }
+  n
+}
+
+fn both(n: Int) -> Int ! TooBig {
+  let a = try small(n)
+  let b = try small(a + 1)
+  a + b
+}
+
+fn deep(n: Int) -> Int {
+  if n == 0 { 0 } else { 1 + deep(n - 1) }
+}
+
+// A call through `map` at each level: the deepest stacks there are.
+fn mapped(n: Int) -> Int {
+  if n == 0 { 0 } else { [n - 1].map { mapped(it) } [0] + 1 }
+}
+
+fn count(n: Node) -> Int {
+  1 + n.kids.sum { count(it) }
+}
+
+fn firstAbove(xs: List<List<Int>>, limit: Int) -> Int? {
+  for row in xs {
+    for x in row {
+      if x > limit { return x }
+    }
+  }
+  none
+}
+
+fn least() -> Int { -9223372036854775807 - 1 }
+
+fn most() -> Int { 9223372036854775807 }
+
+// Zero the compiler can't see.
+fn zero() -> Int { [0].first ?? 0 }
+
+fn nan() -> Float { zero().toFloat() / zero().toFloat() }
+
+test "text counts the characters a person sees" {
+  expect("👨‍👩‍👧".count == 1)
+  expect("🇬🇭🇬🇧".count == 2)
+  expect("e\u{301}a".count == 2)
+  expect("👍🏽 ok".take(1) == "👍🏽")
+  expect("abc".take(9) == "abc")
+  expect("abc".take(-1) == "")
+  expect("aé👍🏽".split("") == ["a", "é", "👍🏽"])
+  expect("a,,b,".split(",") == ["a", "", "b", ""])
+  expect("".split(",") == [""])
+}
+
+test "sets hold each item once, in any order" {
+  let a: Set<Int> = [1, 1, 2]
+  var b: Set<Int> = [2]
+  expect(a.count == 2)
+  expect(a != b)
+  b.insert(1)
+  b.insert(1)
+  expect(a == b)
+  expect([3, 1, 3].toSet() == [1, 3].toSet())
+  expect(Tagged(name: "x", tags: [1, 2]) == Tagged(name: "x", tags: [2, 1, 1]))
+}
+
+test "maps are equal in any order" {
+  expect(["a": 1, "b": 2] == ["b": 2, "a": 1])
+  expect(["a": 1] != ["a": 2])
+  expect(["a": 1, "a": 2].count == 1)
+}
+
+test "whole numbers at their ends" {
+  var n = 0
+  for i in 9223372036854775806..most() { n += 1 }
+  expect(n == 2)
+  for i in 0..<least() { n += 1 }
+  for i in 5..1 { n += 1 }
+  expect(n == 2)
+  expect((0..<least()).toList().isEmpty)
+  expect(5.clamp(1..<5) == 4)
+  expect(5.clamp(10..1) == 10)
+  expect(-7 / 2 == -3)
+  expect(-7 % 3 == -1)
+  expect((1..3).contains(random(1..3)))
+  expect(random(least()..most()) <= most())
+}
+
+test "floats that aren't numbers" {
+  expect(nan() != nan())
+  expect(nan().round() == 0)
+  expect(0.5.clamp(nan()..nan()) == 0.5)
+  let sorted = [3.0, nan(), 1.0, 2.0].sorted(by: { it })
+  expect(sorted.take(3) == [1.0, 2.0, 3.0])
+  expect((Float.parse("nan") catch { -1.0 }) == -1.0)
+  expect((Float.parse("infinity") catch { -1.0 }) == -1.0)
+  expect((Float.parse("1e3") catch { -1.0 }) == 1000.0)
+  expect((Int.parse("9223372036854775808") catch { -1 }) == -1)
+}
+
+test "a value shows what's in it" {
+  let t = Tagged(name: "a, b", tags: [1, 2], next: Child(n: 3))
+  expect("{t}" == "Tagged(name: \"a, b\", tags: [1, 2], next: Child(n: 3))")
+  expect("{Step.idle} {Step.at(n: 3)}" == "idle at(n: 3)")
+  expect("{[Step.at(n: 1), Step.idle]}" == "[at(n: 1), idle]")
+  expect("{["k": Child()]}" == "[k: Child(n: 0)]")
+  let n = Node()
+  n.kids.append(n)
+  expect("{n}" == "Node")
+}
+
+test "JSON gives back what went in" {
+  let x = 5.603712345678901
+  let again: Float = json.decode(json.encode(x)) catch { 0.0 }
+  expect(again == x)
+  expect(json.encode(nan()) == "null")
+  let t = Tagged(name: "\"\\\n😀", tags: [1, 2], next: Child(n: most()))
+  let same: Tagged = json.decode(json.encode(t)) catch e { fail(e.message) }
+  expect(same == t)
+  let set: Set<Int> = json.decode("[2, 1, 2]") catch e { fail(e.message) }
+  expect(set == [1, 2].toSet())
+  let huge: Float = json.decode("1e999") catch { -1.0 }
+  expect(huge == -1.0)
+}
+
+test "only real days parse" {
+  let never = Date(1970, month: 1, day: 1)
+  expect((Date.parse("2026-02-30") catch { never }) == never)
+  expect((Date.parse("2028-02-29") catch { never }) == Date(2028, month: 2, day: 29))
+  expect(Date(2024, month: 1, day: 31).addingMonths(1) == Date(2024, month: 2, day: 29))
+}
+
+test "copies are apart, entities are shared" {
+  var xs = [1, 2, 3]
+  let ys = xs
+  for x in xs { xs.append(x) }
+  expect(xs.count == 6)
+  expect(ys.count == 3)
+  let a = Node()
+  let b = a
+  b.v = 5
+  expect(a.v == 5)
+  expect(a != Node())
+}
+
+test "leaving from inside loops, closures and failures" {
+  expect(firstAbove([[1], [2, 3], [4]], limit: 2) == 3)
+  expect(firstAbove([], limit: 0) == none)
+  var fs: List<fn() -> Int> = []
+  for i in 0..<3 { fs.append({ i }) }
+  expect(fs.map { it() } == [0, 1, 2])
+  var n = 0
+  let add = { n += 1 }
+  add()
+  add()
+  expect(n == 2)
+  expect((both(1) catch { -1 }) == 3)
+  let said = both(2) catch e {
+    expect(e.message == "3 is too big")
+    -1
+  }
+  expect(said == -1)
+  expect(deep(200) == 200)
+  expect(mapped(40) == 40)
+}
+
+test "traps: this number is too big (Int overflow)" {
+  log("{most() + 1}")
+}
+
+test "traps: this number is too big (Int overflow)" {
+  log("{least().abs()}")
+}
+
+test "traps: this number is too big (Int overflow)" {
+  log("{least() / -1}")
+}
+
+test "traps: this number is too big (Int overflow)" {
+  log("{10.0.pow(300.0).round()}")
+}
+
+test "traps: division by zero" {
+  log("{5 / zero()}")
+}
+
+test "traps: division by zero" {
+  log("{5 % zero()}")
+}
+
+test "traps: index 3 is outside the list (it has 3 items)" {
+  log("{[1, 2, 3][zero() + 3]}")
+}
+
+test "traps: index -1 is outside the list (it has 1 items)" {
+  var xs = [1]
+  xs[zero() - 1] = 2
+}
+
+test "traps: can't insert at 5: the list has 0 items" {
+  var xs: List<Int> = []
+  xs.insert(1, at: 5)
+}
+
+test "traps: `deep` calls itself too deeply" {
+  log("{deep(-1)}")
+}
+
+test "traps: calls itself too deeply" {
+  log("{mapped(-1)}")
+}
+
+test "traps: calls itself too deeply" {
+  let n = Node()
+  n.kids.append(n)
+  log("{count(n)}")
+}
+
+test "traps: this can't be JSON" {
+  let n = Node()
+  n.kids.append(n)
+  log(json.encode(n))
+}
+
+test "traps: is too long to list" {
+  log("{(least()..most()).toList().count}")
+}
+
+test "traps: fail: gave up" {
+  fail("gave up")
+}

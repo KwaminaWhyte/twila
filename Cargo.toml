@@ -46,3 +46,17 @@ all = { level = "warn", priority = -1 }
 [profile.release]
 lto = true
 codegen-units = 1
+
+# The compiler's own tests parse and check thousands of broken programs
+# (every deleted character of every example): minutes without this. Checks
+# for overflow and `debug_assert!` stay on.
+[profile.dev.package."*"]
+opt-level = 2
+[profile.dev.package.twila-diagnostics]
+opt-level = 2
+[profile.dev.package.twila-syntax]
+opt-level = 2
+[profile.dev.package.twila-hir]
+opt-level = 2
+[profile.dev.package.twila-types]
+opt-level = 2

@@ -66,6 +66,12 @@ fn ui_tests_pass_on_both_backends() {
             .collect();
         assert_eq!(vm, native, "{}", p.name);
         for (name, failure) in &native {
+            // "traps: <message>" (cases/edges.twl): it must crash, so.
+            if let Some(message) = name.strip_prefix("traps: ") {
+                let said = failure.as_deref().unwrap_or("nothing: it passed");
+                assert!(said.contains(message), "{} / {name}: {said}", p.name);
+                continue;
+            }
             assert!(failure.is_none(), "{} / {name}: {failure:?}", p.name);
         }
         ran += native.len();

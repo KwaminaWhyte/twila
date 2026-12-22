@@ -3,13 +3,15 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use unicode_segmentation::UnicodeSegmentation;
+
 use crate::value::{Iter, Object, Value};
 use crate::{Crash, Host, Result, Vm, compare};
 
 /// Fields of built-in values.
 pub(crate) fn field(v: &Value, name: &str) -> Option<Value> {
     Some(match (v, name) {
-        (Value::Str(s), "count") => Value::Int(s.chars().count() as i64),
+        (Value::Str(s), "count") => Value::Int(characters(s).count() as i64),
         (Value::Str(s), "isEmpty") => Value::Bool(s.is_empty()),
         (Value::List(l) | Value::Set(l), "count") => Value::Int(l.len() as i64),
         (Value::List(l) | Value::Set(l), "isEmpty") => Value::Bool(l.is_empty()),
@@ -65,16 +67,51 @@ fn wrong(name: &str, v: &Value) -> Crash {
     Crash::new(format!("{} has no `{name}`", v.kind()))
 }
 
+/// The characters a person sees: "👍🏽" and "é" are one each, however many
+/// code points they're made of.
+pub(crate) fn characters(s: &str) -> impl Iterator<Item = &str> {
+    // ASCII, most text there is, needs no table. "\r\n" is one character.
+    let ascii = s.is_ascii() && !s.contains('\r');
+    let (plain, rest) = if ascii { (s, "") } else { ("", s) };
+    plain
+        .char_indices()
+        .map(|(i, _)| &plain[i..i + 1])
+        .chain(rest.graphemes(true))
+}
+
+/// A `Float` rounded to a whole number, as an `Int`. One too big for an
+/// `Int` traps, like any overflow; "not a number" (0.0 / 0.0) is 0.
+fn whole(x: f64) -> Result<Value> {
+    const LIMIT: f64 = 9_223_372_036_854_775_808.0; // 2^63
+    if x.is_nan() || (-LIMIT..LIMIT).contains(&x) {
+        return Ok(Value::Int(x as i64));
+    }
+    Err(crate::overflow())
+}
+
 /// A number in the range's bounds.
 fn clamp(v: &Value, range: &Value) -> Option<Value> {
-    let Value::Range(r, _) = range else {
+    let Value::Range(r, inclusive) = range else {
         return None;
     };
     Some(match v {
-        Value::Int(n) => Value::Int((*n).clamp(r.0.as_int()?, r.1.as_int()?.max(r.0.as_int()?))),
+        Value::Int(n) => {
+            let (lo, hi) = (r.0.as_int()?, r.1.as_int()?);
+            // `1..<5` ends at 4.
+            let hi = if *inclusive { hi } else { hi.saturating_sub(1) };
+            Value::Int((*n).clamp(lo, hi.max(lo)))
+        }
         _ => {
-            let (lo, hi) = (r.0.as_f64()?, r.1.as_f64()?);
-            Value::Float(v.as_f64()?.clamp(lo, hi.max(lo)))
+            // Not `f64::clamp`, which panics when a bound isn't a number.
+            let (x, lo, hi) = (v.as_f64()?, r.0.as_f64()?, r.1.as_f64()?);
+            let hi = hi.max(lo);
+            Value::Float(if x < lo {
+                lo
+            } else if x > hi {
+                hi
+            } else {
+                x
+            })
         }
     })
 }
@@ -107,12 +144,13 @@ impl Vm {
                     "`{name}` needs a range of whole numbers, like 1..10"
                 )));
             };
-            let (lo, hi) = (*lo, if *inclusive { *hi } else { hi - 1 });
+            // Wider than an `Int`: the ends can be as far apart as they like.
+            let (lo, hi) = (*lo as i128, *hi as i128 - i128::from(!*inclusive));
             if hi - lo > 10_000_000 {
                 return Err(Crash::new(format!("{lo}..{hi} is too long to list")));
             }
             let mut args = args;
-            args[0] = Value::list((lo..=hi).map(Value::Int).collect());
+            args[0] = Value::list((lo..=hi).map(|n| Value::Int(n as i64)).collect());
             if name == "toList" {
                 return Ok(args.swap_remove(0));
             }
@@ -129,7 +167,7 @@ impl Vm {
             // ------------------------------------------------ numbers
             (Value::Int(n), "format") => Value::Str(self.locale().int(*n).into()),
             (Value::Int(n), "toFloat") => Value::Float(*n as f64),
-            (Value::Int(n), "abs") => Value::Int(n.abs()),
+            (Value::Int(n), "abs") => Value::Int(n.checked_abs().ok_or_else(crate::overflow)?),
             (Value::Int(n), "min") => Value::Int((*n).min(arg(a, 0).as_int().unwrap_or(*n))),
             (Value::Int(n), "max") => Value::Int((*n).max(arg(a, 0).as_int().unwrap_or(*n))),
             (Value::Int(_) | Value::Float(_), "clamp") => {
@@ -139,9 +177,9 @@ impl Vm {
                 Some(d) => Value::Str(self.locale().places(*x, d.clamp(0, 12) as usize).into()),
                 None => Value::Str(self.locale().float(*x).into()),
             },
-            (Value::Float(x), "floor") => Value::Int(x.floor() as i64),
-            (Value::Float(x), "ceil") => Value::Int(x.ceil() as i64),
-            (Value::Float(x), "round") => Value::Int(x.round() as i64),
+            (Value::Float(x), "floor") => whole(x.floor())?,
+            (Value::Float(x), "ceil") => whole(x.ceil())?,
+            (Value::Float(x), "round") => whole(x.round())?,
             (Value::Float(x), "abs") => Value::Float(x.abs()),
             (Value::Float(x), "min") => Value::Float(x.min(f64_arg(a, 0, *x))),
             (Value::Float(x), "max") => Value::Float(x.max(f64_arg(a, 0, *x))),
@@ -209,13 +247,18 @@ impl Vm {
             (Value::Str(s), "endsWith") => Value::Bool(s.ends_with(&str_arg(a, 0))),
             (Value::Str(s), "split") => {
                 let sep = str_arg(a, 0);
-                Value::list(s.split(sep.as_str()).map(Value::str).collect())
+                if sep.is_empty() {
+                    // Between every two characters.
+                    Value::list(characters(s).map(Value::str).collect())
+                } else {
+                    Value::list(s.split(sep.as_str()).map(Value::str).collect())
+                }
             }
             (Value::Str(s), "replacing") => Value::str(&s.replace(&str_arg(a, 0), &str_arg(a, 1))),
             // The first `count` characters: "Ama".take(1) is "A".
             (Value::Str(s), "take") => {
                 let n = usize::try_from(arg(a, 0).as_int().unwrap_or(0)).unwrap_or(0);
-                Value::str(&s.chars().take(n).collect::<String>())
+                Value::str(&characters(s).take(n).collect::<String>())
             }
             // ------------------------------------------------ lists
             (Value::List(l), "get") => {
@@ -305,7 +348,7 @@ impl Vm {
                     Some(Value::Missing) | None => ", ".to_string(),
                     _ => str_arg(a, 0),
                 };
-                let parts: Vec<String> = l.iter().map(|v| v.to_string()).collect();
+                let parts: Vec<String> = l.iter().map(|v| self.show(v)).collect();
                 Value::str(&parts.join(&sep))
             }
             (Value::List(l), "reversed") => Value::list(l.iter().rev().cloned().collect()),
@@ -370,19 +413,10 @@ impl Vm {
                 }
                 acc
             }
-            (Value::List(l), "unique" | "toSet") => {
-                let mut out: Vec<Value> = Vec::with_capacity(l.len());
-                for x in l.iter() {
-                    if !out.contains(x) {
-                        out.push(x.clone());
-                    }
-                }
-                if name == "unique" {
-                    Value::list(out)
-                } else {
-                    Value::Set(Rc::new(out))
-                }
-            }
+            (Value::List(l), "unique" | "toSet") => match set_of(l) {
+                Value::Set(items) if name == "unique" => Value::List(items),
+                set => set,
+            },
             // A set from a `[...]` literal may still be held as a list.
             (Value::List(s) | Value::Set(s), "toList") => Value::List(s.clone()),
             (Value::List(l), "sorted") => {
@@ -391,7 +425,7 @@ impl Vm {
                 for x in l.iter() {
                     keyed.push((call1(self, &f, x.clone(), host)?, x.clone()));
                 }
-                keyed.sort_by(|p, q| compare(&p.0, &q.0).unwrap_or(std::cmp::Ordering::Equal));
+                keyed.sort_by(|p, q| crate::total_order(&p.0, &q.0));
                 Value::list(keyed.into_iter().map(|p| p.1).collect())
             }
             (Value::Map(m), "get") => {
@@ -714,7 +748,11 @@ impl Vm {
                 };
                 Value::Duration(f64_arg(a, 0, 0.0) * per)
             }
-            ("money", cur) => crate::value::money(f64_arg(a, 0, 0.0), cur),
+            ("money", cur) => {
+                let amount = f64_arg(a, 0, 0.0);
+                whole(amount * 1000.0)?;
+                crate::value::money(amount, cur)
+            }
             ("color", "rgb") => {
                 let c = |i| arg(a, i).as_int().unwrap_or(0).clamp(0, 255);
                 Value::Color(format!("#{:02X}{:02X}{:02X}", c(0), c(1), c(2)).into())
@@ -738,14 +776,22 @@ impl Vm {
                 Err(_) => parse_error(&str_arg(a, 0), "a whole number"),
             },
             ("float", "parse") => match str_arg(a, 0).trim().parse::<f64>() {
-                Ok(x) => Value::Float(x),
-                Err(_) => parse_error(&str_arg(a, 0), "a number"),
+                // Not "nan", "inf" or "1e999", which Rust takes too.
+                Ok(x) if x.is_finite() => Value::Float(x),
+                _ => parse_error(&str_arg(a, 0), "a number"),
             },
             ("crypto", "sha256") => crate::Object::value(
                 "Hash",
                 vec![("hex", Value::str(&sha256_hex(str_arg(a, 0).as_bytes())))],
             ),
-            ("json", "encode") => Value::Str(json::encode(self, &arg(a, 0)).into()),
+            ("json", "encode") => match json::nested(self, &arg(a, 0), 0) {
+                Some(text) => Value::Str(text.into()),
+                None => {
+                    return Err(Crash::new(
+                        "this can't be JSON: it's nested more than 256 deep, or holds itself",
+                    ));
+                }
+            },
             ("json", "decode") => {
                 let fail = |m: &str| {
                     Value::Err(Rc::new(Object::value(
@@ -778,9 +824,9 @@ impl Vm {
             ("global", "random") => match arg(a, 0) {
                 Value::Range(r, inclusive) => match (&r.0, &r.1) {
                     (Value::Int(lo), Value::Int(hi)) => {
-                        let hi = if inclusive { *hi } else { hi - 1 };
-                        let span = (hi - lo + 1).max(1) as u64;
-                        Value::Int(lo + (random() % span) as i64)
+                        let (lo, hi) = (*lo as i128, *hi as i128 - i128::from(!inclusive));
+                        let span = (hi - lo + 1).max(1);
+                        Value::Int((lo + random() as i128 % span) as i64)
                     }
                     (lo, hi) => {
                         let (lo, hi) = (lo.as_f64().unwrap_or(0.0), hi.as_f64().unwrap_or(1.0));
@@ -1058,6 +1104,17 @@ fn new_id() -> String {
     format!("{:016x}", random())
 }
 
+/// The set of `items`: each once, in the order they first came.
+fn set_of(items: &[Value]) -> Value {
+    let mut out: Vec<Value> = Vec::with_capacity(items.len());
+    for x in items {
+        if !out.contains(x) {
+            out.push(x.clone());
+        }
+    }
+    Value::Set(Rc::new(out))
+}
+
 /// List methods a range of whole numbers takes too.
 const RANGE_AS_LIST: &[&str] = &[
     "map", "filter", "find", "sum", "count", "any", "all", "toList",
@@ -1069,7 +1126,14 @@ pub(crate) fn iter(v: Value) -> Result<Value> {
         Value::Map(m) => Iter::Items(Rc::new(m.iter().map(|e| e.0.clone()).collect()), 0),
         Value::Range(r, inclusive) => {
             let (lo, hi) = (r.0.as_int().unwrap_or(0), r.1.as_int().unwrap_or(0));
-            Iter::Ints(lo, if inclusive { hi + 1 } else { hi })
+            match if inclusive {
+                Some(hi)
+            } else {
+                hi.checked_sub(1)
+            } {
+                Some(last) => Iter::Ints(lo, last),
+                None => Iter::Ints(1, 0),
+            }
         }
         v => return Err(Crash::new(format!("can't loop over {}", v.kind()))),
     };
@@ -1084,12 +1148,16 @@ pub(crate) fn next(it: &mut Iter) -> Option<Value> {
             v
         }
         Iter::Ints(lo, hi) => {
-            if lo < hi {
-                *lo += 1;
-                Some(Value::Int(*lo - 1))
-            } else {
-                None
+            if lo > hi {
+                return None;
             }
+            let n = *lo;
+            match n.checked_add(1) {
+                Some(next) => *lo = next,
+                // The largest `Int` was the last one.
+                None => (*lo, *hi) = (1, 0),
+            }
+            Some(Value::Int(n))
         }
     }
 }
@@ -1099,48 +1167,60 @@ pub(crate) fn next(it: &mut Iter) -> Option<Value> {
 pub mod json {
     use std::rc::Rc;
 
-    use crate::value::{Value, float};
+    use crate::value::Value;
     use crate::{Host, Vm};
     use twila_bytecode::mir::{Shape, TypeKind};
 
     pub fn encode(vm: &Vm, v: &Value) -> String {
+        nested(vm, v, 0).unwrap_or_else(|| "null".into())
+    }
+
+    /// [`encode`], or `None` for what's nested more than 256 deep, as
+    /// decoding allows: an entity that holds itself has no end.
+    pub fn nested(vm: &Vm, v: &Value, depth: u32) -> Option<String> {
+        if depth > 256 {
+            return None;
+        }
         let p = &vm.module.program;
-        match v {
+        let encode = |v: &Value| nested(vm, v, depth + 1);
+        Some(match v {
             Value::None | Value::Unit => "null".into(),
             Value::Bool(b) => b.to_string(),
             Value::Int(n) => n.to_string(),
-            Value::Float(x) => float(*x),
+            Value::Float(x) => number(*x),
             Value::Str(s) | Value::Id(s) | Value::Token(s) | Value::Color(s) => quote(s),
             Value::Money(a, c) => format!(
                 "{{\"amount\":{},\"currency\":{}}}",
-                float(crate::value::money_amount(*a, c)),
+                number(crate::value::money_amount(*a, c)),
                 quote(c)
             ),
             Value::List(l) | Value::Set(l) => {
-                let items: Vec<String> = l.iter().map(|x| encode(vm, x)).collect();
+                let items: Vec<String> = l.iter().map(&encode).collect::<Option<_>>()?;
                 format!("[{}]", items.join(","))
             }
             Value::Map(m) => {
                 let items: Vec<String> = m
                     .iter()
-                    .map(|(k, v)| format!("{}:{}", quote(&k.to_string()), encode(vm, v)))
-                    .collect();
+                    .map(|(k, v)| Some(format!("{}:{}", quote(&k.to_string()), encode(v)?)))
+                    .collect::<Option<_>>()?;
                 format!("{{{}}}", items.join(","))
             }
-            Value::Record(t, fields) => object(vm, p.ty(*t).fields.iter().map(|f| &f.name), fields),
+            Value::Record(t, fields) => {
+                object(p.ty(*t).fields.iter().map(|f| &f.name), fields, encode)?
+            }
             Value::Entity(t, fields) => object(
-                vm,
                 p.ty(*t).fields.iter().map(|f| &f.name),
                 &fields.borrow(),
-            ),
+                encode,
+            )?,
             Value::Case(t, k, fields) => {
                 let case = &p.ty(*t).cases[*k as usize];
                 if case.fields.is_empty() {
-                    return quote(&case.name);
+                    return Some(quote(&case.name));
                 }
                 let mut items = vec![format!("\"case\":{}", quote(&case.name))];
                 for (n, v) in case.fields.iter().zip(fields.iter()) {
-                    items.push(format!("{}:{}", quote(n), encode(vm, v)));
+                    items.push(format!("{}:{}", quote(n), encode(v)?));
                 }
                 format!("{{{}}}", items.join(","))
             }
@@ -1151,22 +1231,36 @@ pub mod json {
                 let items: Vec<String> = o
                     .fields
                     .iter()
-                    .map(|(n, v)| format!("{}:{}", quote(n), encode(vm, v)))
-                    .collect();
+                    .map(|(n, v)| Some(format!("{}:{}", quote(n), encode(v)?)))
+                    .collect::<Option<_>>()?;
                 format!("{{{}}}", items.join(","))
             }
             // Seconds: what native code and most APIs take.
-            Value::Duration(s) => float(*s),
+            Value::Duration(s) => number(*s),
             v => quote(&v.to_string()),
+        })
+    }
+
+    /// Every digit, so decoding gives the same number back. JSON has no
+    /// way to write "not a number" or infinity: they're `null`.
+    fn number(x: f64) -> String {
+        if x.is_finite() {
+            format!("{x}")
+        } else {
+            "null".into()
         }
     }
 
-    fn object<'a>(vm: &Vm, names: impl Iterator<Item = &'a String>, vals: &[Value]) -> String {
+    fn object<'a>(
+        names: impl Iterator<Item = &'a String>,
+        vals: &[Value],
+        encode: impl Fn(&Value) -> Option<String>,
+    ) -> Option<String> {
         let items: Vec<String> = names
             .zip(vals.iter())
-            .map(|(n, v)| format!("{}:{}", quote(n), encode(vm, v)))
-            .collect();
-        format!("{{{}}}", items.join(","))
+            .map(|(n, v)| Some(format!("{}:{}", quote(n), encode(v)?)))
+            .collect::<Option<_>>()?;
+        Some(format!("{{{}}}", items.join(",")))
     }
 
     /// What a JSON value is, for messages.
@@ -1315,7 +1409,13 @@ pub mod json {
                 }
                 Value::list(out)
             }
-            (Shape::List(_), v) => return wrong("a list", &v),
+            (Shape::Set(s), v @ Value::List(_)) => {
+                let Value::List(items) = fit(vm, host, &Shape::List(s.clone()), v, path)? else {
+                    unreachable!("a list fits as a list")
+                };
+                super::set_of(&items)
+            }
+            (Shape::List(_) | Shape::Set(_), v) => return wrong("a list", &v),
             (Shape::Map(s), Value::Map(m)) => {
                 let mut out = Vec::with_capacity(m.len());
                 for (k, x) in m.iter() {
@@ -1421,12 +1521,15 @@ pub mod json {
             return None;
         }
         let (y, mo, d) = (num(0..4)?, num(5..7)?, num(8..10)?);
-        if !(1..=12).contains(&mo) || !(1..=31).contains(&d) {
+        let days = days_from_civil(y, mo.clamp(1, 12), d);
+        // 30 February isn't a day: it would come back as 2 March.
+        if civil(days) != (y, mo, d) {
             return None;
         }
-        let mut t = days_from_civil(y, mo, d) as f64 * 86_400.0;
+        let mut t = days as f64 * 86_400.0;
         if b.len() == 10 {
-            return Some(t);
+            // A day with no time is that day where the phone is.
+            return Some(t - crate::value::utc_offset() as f64);
         }
         if !matches!(b[10], b'T' | b't' | b' ') || b.len() < 19 || b[13] != b':' || b[16] != b':' {
             return None;
@@ -1619,7 +1722,11 @@ pub mod json {
                     if let Ok(n) = t.parse::<i64>() {
                         Some(Value::Int(n))
                     } else {
-                        t.parse::<f64>().ok().map(Value::Float)
+                        t.parse::<f64>()
+                            .ok()
+                            // 1e999 is too big for a `Float`.
+                            .filter(|x| x.is_finite())
+                            .map(Value::Float)
                     }
                 }
             }

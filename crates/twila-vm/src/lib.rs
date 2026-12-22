@@ -32,8 +32,6 @@ pub struct Crash {
     pub message: String,
     /// The functions that were running, innermost first.
     pub trace: Vec<String>,
-    /// The bytecode frames have been added (by the innermost run).
-    traced: bool,
 }
 
 impl Crash {
@@ -41,7 +39,6 @@ impl Crash {
         Crash {
             message: message.into(),
             trace: Vec::new(),
-            traced: false,
         }
     }
 }
@@ -81,15 +78,32 @@ pub trait Host {
     fn call(&mut self, vm: &Vm, module: &str, name: &str, args: &[Value]) -> Option<Result<Value>>;
 }
 
+/// Functions a crash names, innermost first: runaway recursion says the
+/// same few hundreds of times.
+const MAX_TRACE: usize = 50;
+/// Calls inside each other before "calls itself too deeply": as many as fit
+/// in [`MAX_STACK`] as native code, at about 1.3 KB each.
+const MAX_DEPTH: u32 = 450;
+/// The stack those calls may use. An iPhone's main thread has 1 MB for
+/// everything; past its end the app is killed, with no crash report. Debug
+/// builds use several times more for each call, on a computer's bigger stack.
+const MAX_STACK: usize = if cfg!(debug_assertions) {
+    1_400 * 1024
+} else {
+    640 * 1024
+};
+
 pub struct Vm {
     pub module: Rc<Module>,
     consts: RefCell<Vec<Option<Value>>>,
     /// Release builds: functions compiled to Rust (ADR-003, ADR-015), by
     /// `FnId`. A function without one runs as bytecode.
     natives: Vec<Option<Native>>,
-    /// How deep native calls are nested, for the "calls itself too
-    /// deeply" crash.
+    /// How many calls are running inside each other, bytecode or native,
+    /// for the "calls itself too deeply" crash.
     depth: std::cell::Cell<u32>,
+    /// Where the thread's stack was at the outermost of them.
+    stack_start: std::cell::Cell<usize>,
     /// The program's functions entered so far, as bytecode or native code:
     /// the work the program has done. Budgets check it stays still while the
     /// platform animates (docs/06 §2).
@@ -150,6 +164,7 @@ impl Vm {
             consts: RefCell::new(vec![None; n]),
             natives: Vec::new(),
             depth: std::cell::Cell::new(0),
+            stack_start: std::cell::Cell::new(0),
             entered: std::cell::Cell::new(0),
             locale: RefCell::new(Rc::new(locale::Locale::default())),
             stacks: RefCell::new(Vec::new()),
@@ -258,18 +273,34 @@ impl Vm {
         Ok((user, args))
     }
 
-    fn native(&self, f: FnId, nf: Native, args: Vec<Value>, host: &mut dyn Host) -> Result<Value> {
-        if self.depth.get() > 1000 {
+    /// Before `f` runs inside the calls already running: a crash when it's
+    /// one too many. The same number on both backends, so what works in
+    /// `twila dev` works in a release build.
+    fn go_deeper(&self, f: FnId) -> Result<()> {
+        // Where this thread's stack is now: a variable's address, near
+        // enough. The outermost call says where it began.
+        let here = std::hint::black_box(&f) as *const FnId as usize;
+        if self.depth.get() == 0 {
+            self.stack_start.set(here);
+        }
+        if self.depth.get() >= MAX_DEPTH || self.stack_start.get().abs_diff(here) > MAX_STACK {
             return Err(Crash::new(format!(
                 "`{}` calls itself too deeply",
                 self.module.code(f).name
             )));
         }
         self.depth.set(self.depth.get() + 1);
+        Ok(())
+    }
+
+    fn native(&self, f: FnId, nf: Native, args: Vec<Value>, host: &mut dyn Host) -> Result<Value> {
+        self.go_deeper(f)?;
         let r = nf(self, args, host);
         self.depth.set(self.depth.get() - 1);
         r.map_err(|mut c| {
-            c.trace.push(self.frame_name(f));
+            if c.trace.len() < MAX_TRACE {
+                c.trace.push(self.frame_name(f));
+            }
             c
         })
     }
@@ -301,6 +332,7 @@ impl Vm {
     /// Continue a fiber that was waiting, with the result it waited for.
     pub fn resume(&self, mut fiber: Fiber, result: Value, host: &mut dyn Host) -> Result<Outcome> {
         fiber.stack.push(result);
+        self.depth.set(self.depth.get() + fiber.frames.len() as u32);
         self.run(fiber, host)
     }
 
@@ -355,12 +387,7 @@ impl Vm {
             args.extend_from_slice(captures);
             return self.native(f, *nf, args, host).map(Some);
         }
-        if fiber.frames.len() > 2000 {
-            return Err(Crash::new(format!(
-                "`{}` calls itself too deeply",
-                self.module.code(f).name
-            )));
-        }
+        self.go_deeper(f)?;
         let base = fiber.stack.len();
         if base == 0 && fiber.stack.capacity() == 0 {
             // A fresh fiber: the arguments' stack becomes its stack.
@@ -407,7 +434,12 @@ impl Vm {
     }
 
     fn run(&self, mut fiber: Fiber, host: &mut dyn Host) -> Result<Outcome> {
-        match self.exec(&mut fiber, host) {
+        // The fiber's frames are counted; however it ends, they no longer
+        // are (one that waits counts them again when it resumes).
+        let before = self.depth.get() - fiber.frames.len() as u32;
+        let ended = self.exec(&mut fiber, host);
+        self.depth.set(before);
+        match ended {
             Ok(Some(v)) => {
                 self.give_back(fiber.stack);
                 Ok(Outcome::Done(v))
@@ -421,13 +453,11 @@ impl Vm {
                 Ok(Outcome::Waiting(fiber, id))
             }
             Err(mut c) => {
-                // Natives add their names as the crash passes through them;
-                // a nested run has already added its frames.
-                if !c.traced {
-                    c.trace
-                        .extend(fiber.frames.iter().rev().map(|f| self.frame_name(f.func)));
-                    c.traced = true;
-                }
+                // Natives add their names as the crash passes through them,
+                // and so does each run inside another.
+                let room = MAX_TRACE.saturating_sub(c.trace.len());
+                let frames = fiber.frames.iter().rev().take(room);
+                c.trace.extend(frames.map(|f| self.frame_name(f.func)));
                 Err(c)
             }
         }
@@ -516,6 +546,7 @@ impl Vm {
                 Op::Return => {
                     let v = pop!();
                     let f = fb.frames.pop().expect("a frame");
+                    self.depth.set(self.depth.get() - 1);
                     fb.stack.truncate(f.base);
                     if fb.frames.is_empty() {
                         return Ok(Some(v));
@@ -526,6 +557,7 @@ impl Vm {
                     if matches!(s.last(), Some(Value::Err(_))) {
                         let v = pop!();
                         let f = fb.frames.pop().expect("a frame");
+                        self.depth.set(self.depth.get() - 1);
                         fb.stack.truncate(f.base);
                         if fb.frames.is_empty() {
                             return Ok(Some(v));
@@ -844,7 +876,7 @@ impl Vm {
                 let mut out = String::new();
                 for p in parts {
                     let p = self.deref(p, host)?;
-                    out.push_str(&p.to_string());
+                    self.write(&p, &mut out);
                 }
                 s.push(Value::Str(out.into()));
             }
@@ -907,7 +939,7 @@ impl Vm {
             }
             Op::Fail(n) => {
                 let parts = s.split_off(s.len() - n as usize);
-                let msg: Vec<String> = parts.iter().map(|p| p.to_string()).collect();
+                let msg: Vec<String> = parts.iter().map(|p| self.show(p)).collect();
                 return Err(Crash::new(format!("fail: {}", msg.join(" "))));
             }
             Op::Nav(kind, n) => {
@@ -930,6 +962,83 @@ impl Vm {
             op => unreachable!("{op:?} isn't a stack op"),
         }
         Ok(())
+    }
+
+    /// `v` as `"{v}"` shows it: `Item(title: "Bread", done: false)`, an enum
+    /// case by its name, anything else as [`Value`]'s own `Display`.
+    pub fn show(&self, v: &Value) -> String {
+        let mut out = String::new();
+        self.write(v, &mut out);
+        out
+    }
+
+    fn write(&self, v: &Value, out: &mut String) {
+        use std::fmt::Write;
+        let p = &self.module.program;
+        match v {
+            Value::Record(t, vals) => {
+                let td = p.ty(*t);
+                out.push_str(&td.name);
+                self.write_fields(td.fields.iter().map(|f| f.name.as_str()), vals, out);
+            }
+            // By name only: entities can hold each other in a circle.
+            Value::Entity(t, _) => out.push_str(&p.ty(*t).name),
+            Value::Case(t, k, vals) => {
+                let case = &p.ty(*t).cases[*k as usize];
+                out.push_str(&case.name);
+                if !case.fields.is_empty() {
+                    self.write_fields(case.fields.iter().map(String::as_str), vals, out);
+                }
+            }
+            Value::List(items) | Value::Set(items) => {
+                out.push('[');
+                for (i, x) in items.iter().enumerate() {
+                    if i > 0 {
+                        out.push_str(", ");
+                    }
+                    self.write(x, out);
+                }
+                out.push(']');
+            }
+            Value::Map(kv) if !kv.is_empty() => {
+                out.push('[');
+                for (i, (k, x)) in kv.iter().enumerate() {
+                    if i > 0 {
+                        out.push_str(", ");
+                    }
+                    self.write(k, out);
+                    out.push_str(": ");
+                    self.write(x, out);
+                }
+                out.push(']');
+            }
+            v => {
+                let _ = write!(out, "{v}");
+            }
+        }
+    }
+
+    /// `(name: "Ama", age: 3)`. Text is quoted here, so a comma in it
+    /// can't be taken for the next field's.
+    fn write_fields<'a>(
+        &self,
+        names: impl Iterator<Item = &'a str>,
+        vals: &[Value],
+        out: &mut String,
+    ) {
+        out.push('(');
+        for (i, (name, v)) in names.zip(vals).enumerate() {
+            if i > 0 {
+                out.push_str(", ");
+            }
+            out.push_str(name);
+            out.push_str(": ");
+            match v {
+                Value::Str(s) => out.push_str(&json::quote(s)),
+                v => self.write(v, out),
+            }
+        }
+        out.push(')');
     }
 
     /// Read through bindings and boxes.
@@ -1190,9 +1299,23 @@ pub fn set_index(c: Value, i: &Value, v: Value) -> Result<Value> {
     }
 }
 
+fn overflow() -> Crash {
+    Crash::new("this number is too big (Int overflow)")
+}
+
+/// Units of money (pesewas) after a multiplication or a division.
+fn money_units(minor: f64) -> Result<i64> {
+    let minor = minor.round();
+    // 2^63: past it (or not a number) there is no such amount.
+    if minor.abs() < 9_223_372_036_854_775_808.0 {
+        Ok(minor as i64)
+    } else {
+        Err(overflow())
+    }
+}
+
 pub fn binary(op: BinOp, a: Value, b: Value) -> Result<Value> {
     use Value::*;
-    let overflow = || Crash::new("this number is too big (Int overflow)");
     Ok(match (op, a, b) {
         (BinOp::Eq, a, b) => Bool(a == b),
         (BinOp::Ne, a, b) => Bool(a != b),
@@ -1241,7 +1364,7 @@ pub fn binary(op: BinOp, a: Value, b: Value) -> Result<Value> {
         }
         // Rounds to the smallest unit: GHS 10.00 * 0.125 is GHS 1.25.
         (BinOp::Mul, Money(x, c), n) | (BinOp::Mul, n, Money(x, c)) if n.as_f64().is_some() => {
-            Money((x as f64 * n.as_f64().unwrap_or(0.0)).round() as i64, c)
+            Money(money_units(x as f64 * n.as_f64().unwrap_or(0.0))?, c)
         }
         (BinOp::Add, Point(a, b), Point(c, d)) => Point(a + c, b + d),
         (BinOp::Sub, Point(a, b), Point(c, d)) => Point(a - c, b - d),
@@ -1261,7 +1384,7 @@ pub fn binary(op: BinOp, a: Value, b: Value) -> Result<Value> {
             Duration(d / n.as_f64().unwrap_or(1.0))
         }
         (BinOp::Div, Money(x, c), n) if n.as_f64().is_some_and(|n| n != 0.0) => {
-            Money((x as f64 / n.as_f64().unwrap_or(1.0)).round() as i64, c)
+            Money(money_units(x as f64 / n.as_f64().unwrap_or(1.0))?, c)
         }
         (BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge, a, b) => {
             let ord = compare(&a, &b).ok_or_else(|| {
@@ -1306,6 +1429,22 @@ pub fn compare(a: &Value, b: &Value) -> Option<std::cmp::Ordering> {
         (Bool(x), Bool(y)) => Some(x.cmp(y)),
         (x, y) => x.as_f64()?.partial_cmp(&y.as_f64()?),
     }
+}
+
+/// [`compare`] for `sorted`, which needs every two values to have an order:
+/// "not a number" goes last, and money goes by currency, then amount.
+fn total_order(a: &Value, b: &Value) -> std::cmp::Ordering {
+    if let Some(o) = compare(a, b) {
+        return o;
+    }
+    if let (Value::Money(_, c), Value::Money(_, d)) = (a, b) {
+        return c.cmp(d);
+    }
+    let nan = |v: &Value| match v {
+        Value::Date(x) | Value::Duration(x) => x.is_nan(),
+        v => v.as_f64().is_none_or(f64::is_nan),
+    };
+    nan(a).cmp(&nan(b))
 }
 
 /// The next item from the iterator in `slot`, for generated code's loops.

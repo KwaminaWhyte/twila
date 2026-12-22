@@ -12,6 +12,7 @@ workspace = true
 
 [dependencies]
 twila-bytecode = { path = "../twila-bytecode" }
+unicode-segmentation = "1"   # `"👍🏽".count` is 1: the characters people see (docs/02 §1)
 
 [dev-dependencies]
 twila-types.workspace = true
