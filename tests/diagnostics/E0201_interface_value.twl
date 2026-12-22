@@ -1,0 +1,13 @@
+interface Named {
+  name: String
+}
+
+type Dog: Named {
+  name: String
+}
+
+fn show(n: Named) -> String {
+  "a name"
+}
+
+let rex = show(Dog(name: "Rex"))

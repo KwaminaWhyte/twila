@@ -24,7 +24,8 @@ Read `README.md`, then `docs/07-roadmap.md` to find the current phase. Only work
 ```
 cargo test --workspace          # all Rust tests
 cargo insta review              # review diagnostic snapshots
-cd fuzz && cargo +nightly fuzz run parser -- -max_total_time=600   # targets: lexer parser check fmt ui_proto
+scripts/fuzz.sh parser 600      # targets: lexer parser check fmt ui_proto
+scripts/budgets.py              # performance budgets, as CI does (--apk: the APK too)
 twila check examples/           # must pass on every commit (rule 3)
 twila fmt --check examples/     # examples stay formatted
 cargo run -p twila-syntax --example dump -- file.twl   # print a syntax tree

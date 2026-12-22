@@ -1,0 +1,7 @@
+interface Named {
+  name: String
+}
+
+type Dog implements Named {
+  name: String
+}

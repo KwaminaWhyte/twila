@@ -1,0 +1,112 @@
+// Enums, optionals, generics, interfaces, patterns and text, on both backends.
+
+enum Shape {
+  circle(r: Float)
+  rect(w: Float, h: Float)
+  empty
+}
+
+type Node {
+  name: String
+  kids: List<Node> = []
+}
+
+enum Tree {
+  leaf(v: Int)
+  pair(a: List<Tree>)
+}
+
+fn sum(t: Tree) -> Int {
+  match t {
+    .leaf(v) => v
+    .pair(xs) => xs.map { sum(it) }.sum { it }
+  }
+}
+
+fn depth(n: Node) -> Int {
+  1 + (n.kids.map { depth(it) }.max(by: { it }) ?? 0)
+}
+
+fn area(s: Shape) -> Float {
+  match s {
+    .circle(r) => r * r * 3.0
+    .rect(w, h) => w * h
+    .empty => 0
+  }
+}
+
+interface Named {
+  fn label() -> String
+}
+
+type Dog: Named {
+  name: String
+
+  fn label() -> String {
+    "dog {name}"
+  }
+}
+
+fn first<T>(xs: List<T>, or: T) -> T {
+  if let x = xs.first {
+    x
+  } else {
+    or
+  }
+}
+
+test "enums, recursion, generics" {
+  expect(sum(.pair([.leaf(1), .pair([.leaf(2), .leaf(3)])])) == 6)
+  expect(depth(Node(name: "a", kids: [Node(name: "b", kids: [Node(name: "c")])])) == 3)
+  expect([Shape.circle(1), .rect(2, h: 3), .empty].map { area(it) } == [3.0, 6.0, 0.0])
+  expect(first([], or: 9) == 9)
+  expect(first(["x"], or: "y") == "x")
+}
+
+test "optionals nest and chain" {
+  let a: Node? = none
+  expect(a?.name?.count == none)
+  expect((a?.name ?? "zz").count == 2)
+  let m: Map<String, List<Int>> = ["a": [1, 2]]
+  expect(m["a"]?.first == 1)
+  expect(m["b"]?.first == none)
+  var n = Node(name: "r")
+  n.kids.append(Node(name: "k"))
+  n.kids[0].kids.append(Node(name: "g"))
+  expect(n.kids[0].kids[0].name == "g")
+}
+
+fn kind(s: String, n: Int) -> String {
+  let a = match s {
+    "a", "b" => "ab"
+    "x/{rest}" => "x:{rest}"
+    _ => "?"
+  }
+  let b = match n {
+    0 => "zero"
+    1, 9 => "small"
+    - 5 => "neg"
+    _ => "big"
+  }
+  "{a} {b}"
+}
+
+fn show<T: Named>(n: T) -> String {
+  n.label()
+}
+
+test "match on text and ranges, interfaces" {
+  expect(kind("b", n: 0) == "ab zero")
+  expect(kind("x/9/z", n: 9) == "x:9/z small")
+  expect(kind("", n: -5) == "? neg")
+  expect(show(Dog(name: "Rex")) == "dog Rex")
+}
+
+test "text" {
+  expect("a,b,,c".split(",") == ["a", "b", "", "c"])
+  expect("".split(",") == [""])
+  expect("Ærø".lowercase() == "ærø")
+  expect("  x ".trim() == "x")
+  expect("abc".contains(""))
+  expect("aaa".replacing("a", with: "aa") == "aaaaaa")
+}

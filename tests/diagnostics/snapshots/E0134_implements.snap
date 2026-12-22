@@ -1,0 +1,15 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: Twila has no `implements`
+
+   ┌─ E0134_implements.twl:5:10
+   │
+ 5 │ type Dog implements Named {
+   │          ^^^^^^^^^^ an interface goes after a `:`
+   │
+help: use `:`
+   │
+ 5 │ type Dog: Named {
+   │
+   = more: twila explain E0134

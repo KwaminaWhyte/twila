@@ -1,0 +1,12 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0134]: a pattern can't be a range
+
+   ┌─ E0134_range_pattern.twl:3:5
+   │
+ 3 │     1..9 => "small"
+   │     ^^^^ a pattern is one value, like `1` or `1, 2, 3`
+   │
+   = for a range use `if (1..9).contains(n) { ... } else { ... }`
+   = more: twila explain E0134

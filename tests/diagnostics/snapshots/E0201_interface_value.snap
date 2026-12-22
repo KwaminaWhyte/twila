@@ -1,0 +1,12 @@
+---
+source: crates/twila-types/tests/diagnostics.rs
+---
+error[E0201]: `show` needs a `Named`, but this is a `Dog`
+
+    ┌─ E0201_interface_value.twl:13:16
+    │
+ 13 │ let rex = show(Dog(name: "Rex"))
+    │                ^^^^^^^^^^^^^^^^ this is a `Dog`
+    │
+    = `Named` is an interface: to take any type that has it, write `fn f<T: Named>(x: T)`
+    = more: twila explain E0201

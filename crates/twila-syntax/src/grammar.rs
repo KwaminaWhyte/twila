@@ -705,7 +705,21 @@ fn adt(p: &mut Parser, kind: SyntaxKind) -> SyntaxKind {
     if p.at(LT) {
         generic_params(p);
     }
-    if p.at(COLON) {
+    // `type Dog implements Named`, `extends`, `conforms`.
+    let word = p.nth_text(0);
+    let foreign =
+        p.at(IDENT) && matches!(word, "implements" | "extends" | "conforms") && p.nth_at(1, IDENT);
+    if foreign {
+        let before = Span::new(p.prev_end(), p.current_span().end);
+        let mut d = Diagnostic::error("E0134", format!("Twila has no `{word}`"), p.current_span())
+            .with_label("an interface goes after a `:`")
+            .with_fix(Fix::replace("use `:`", before, ":"));
+        if word == "extends" {
+            d = d.with_note("types don't inherit from each other: only an `interface` goes there");
+        }
+        p.report(d);
+    }
+    if foreign || p.at(COLON) {
         let c = p.start();
         p.bump();
         type_path(p);
@@ -3161,6 +3175,25 @@ fn pattern(p: &mut Parser) {
         }
         UNDERSCORE => {
             p.bump();
+            WILDCARD_PAT
+        }
+        // `1..9 => ...`: patterns are single values.
+        INT | FLOAT if matches!(p.nth(1), DOT2 | DOT2_LT) => {
+            let start = p.current_span().start;
+            p.bump();
+            p.bump();
+            if matches!(p.current(), INT | FLOAT) {
+                p.bump();
+            }
+            let span = Span::new(start, p.prev_end());
+            let range = p.between(span.start, span.end);
+            p.report(
+                Diagnostic::error("E0134", "a pattern can't be a range", span)
+                    .with_label("a pattern is one value, like `1` or `1, 2, 3`")
+                    .with_note(format!(
+                        "for a range use `if ({range}).contains(n) {{ ... }} else {{ ... }}`"
+                    )),
+            );
             WILDCARD_PAT
         }
         INT | FLOAT | TRUE_KW | FALSE_KW | NONE_KW => {

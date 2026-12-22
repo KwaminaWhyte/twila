@@ -1,0 +1,6 @@
+fn size(n: Int) -> String {
+  match n {
+    1..9 => "small"
+    _ => "big"
+  }
+}

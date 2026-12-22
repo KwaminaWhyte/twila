@@ -13,7 +13,7 @@ Every release of Twila, newest first. During the alpha a release may change the 
 
 - **`screen`, `component` and `game` can be names** inside braces and parentheses (ADR-065): `let game = launch(Dodge())`.
 - **`catch { none }`** works where an optional goes: `let n: Int? = Int.parse(text) catch { none }`.
-- **Clearer errors** for a list with a missing comma, `use float`, `sheet Rates()`, `#E4572E` and `0xFF` in code, `n %= 3`, a type written `(Int) -> Bool`, and `page.type(...)` in a test. Most come with a fix.
+- **Clearer errors** for a list with a missing comma, `use float`, `sheet Rates()`, `#E4572E` and `0xFF` in code, `n %= 3`, a type written `(Int) -> Bool`, `type Dog implements Named`, `1..9 =>` in a `match`, and `page.type(...)` in a test. Most come with a fix.
 - **A sample file the app no longer uses** that still asks for a type you removed is a warning in `twila check`, and `twila test` skips it. It stopped both.
 
 ### Breaking

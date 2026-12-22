@@ -31,6 +31,8 @@ Buy the low-end phone in Phase 0. It sits on the desk from day one.
 
 ### Always-on budgets (CI fails if exceeded)
 
+`scripts/budgets.py` holds `twila check` and the editor to theirs on every push, and `--apk` the APK's size every night; the `perf` test holds launch, list rows and state updates on a desktop. The rows that need a low-end phone are checked by hand with `twila bench` until there's one on a runner. (No job has run on GitHub since the account's billing lock; the commands pass locally, 22 Dec 2026.)
+
 | Budget | Limit |
 |---|---|
 | Hello-world release APK (per ABI) | ≤ 4 MB |
@@ -93,10 +95,10 @@ Matches the video so results are comparable, then goes further.
 - A panic in the runtime never crosses into Swift or Kotlin: every entry point catches it and shows it as an error; an update that panics before its first screen is rolled back
 
 **From the process**
-- Parser, type checker and op-buffer decoder fuzzed continuously (`cargo-fuzz`)
+- Lexer, parser, type checker, formatter and op-buffer decoder fuzzed (`scripts/fuzz.sh`): a minute each on every push, an hour each every night. Each find's input stays in `crates/twila-syntax/test_data/fuzz`
 - Property tests for the reactive runtime (any sequence of state changes yields the same UI as a fresh render)
 - Snapshot test for every diagnostic; every fix-it applied and recompiled in CI
-- Device CI: examples + benchmark app run on real Android devices (Firebase Test Lab or your own phones via a runner) and iOS simulators on every merge to `main`
+- Device CI: three examples' tests on an iOS simulator every night (`.github/workflows/nightly.yml`). Android devices (Firebase Test Lab, or your own phones via a runner) are still to do
 - Target: **≥ 99.95 % crash-free sessions** across showcase apps
 
 ## 6. Testing pyramid
@@ -106,7 +108,8 @@ Matches the video so results are comparable, then goes further.
 | Compiler unit tests | `cargo test` | every commit |
 | Diagnostics snapshots | `insta` | every commit |
 | Twila programs, headless | `twila test` | every commit |
-| UI tests with the driver | `twila test --ios`, `twila test --android` | every merge to `main` |
-| Benchmarks | `twila bench` | nightly + before releases |
-| Fuzzing | `cargo-fuzz` | nightly, 1 h per target |
-| Agent evals | `bench/agent-evals` | monthly |
+| Budgets | `scripts/budgets.py`, the `perf` test | every push; APK size nightly |
+| UI tests with the driver | `twila test --ios`, `twila test --android` | iOS simulator nightly; Android by hand |
+| Benchmarks | `twila bench` | by hand, before releases |
+| Fuzzing | `scripts/fuzz.sh` | every push, 1 min per target; nightly, 1 h |
+| Agent evals | `scripts/eval.sh` | monthly, and after changes to errors or the reference |

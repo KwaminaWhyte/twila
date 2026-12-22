@@ -2922,6 +2922,17 @@ impl<'p> Checker<'p> {
             None => format!("this should be {want}, but it's {got}"),
         };
         let mut d = Diagnostic::error("E0201", message, span).with_label(format!("this is {got}"));
+        // `fn show(n: Named)`: an interface isn't what a value is, it's what
+        // a type parameter must have.
+        if let Ty::Named(i, _) = exp
+            && matches!(self.item(*i).kind, ItemKind::Interface(_))
+            && i.file != self.std.file
+        {
+            let name = self.def_name(*i).to_string();
+            d = d.with_note(format!(
+                "`{name}` is an interface: to take any type that has it, write `fn f<T: {name}>(x: T)`"
+            ));
+        }
         if self.is(exp, self.std.string) && !matches!(found, Ty::Fn(_) | Ty::Unit) {
             d = d.with_fix(replace(
                 "put it in text",
