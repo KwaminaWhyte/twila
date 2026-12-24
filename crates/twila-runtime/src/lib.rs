@@ -376,6 +376,8 @@ pub struct Runtime {
     early: HashMap<u64, Value>,
     /// Workers for `background { }`; without them it runs inline.
     pool: Option<pool::Pool>,
+    /// `background { }` runs on workers, which start with the first one.
+    workers: bool,
     /// URL prefixes to send elsewhere (dev builds against a local server).
     pub rewrites: Vec<(String, String)>,
     /// Virtual seconds since launch.
@@ -598,6 +600,7 @@ impl Runtime {
             acting: None,
             early: HashMap::new(),
             pool: None,
+            workers: false,
             rewrites: Vec::new(),
             now: 0.0,
             ticked: None,
@@ -776,7 +779,7 @@ impl Runtime {
         new.window = self.window;
         new.dark = self.dark;
         new.phone_dark = self.phone_dark;
-        if self.pool.is_some() {
+        if self.workers {
             new.start_workers();
         }
         new.rewrites = self.rewrites;
@@ -877,10 +880,18 @@ impl Runtime {
     }
 
     /// Run `background { }` on worker threads, as many as the device has
-    /// spare cores (devices and previews; tests run it inline).
+    /// spare cores (devices and previews; tests run it inline). They start
+    /// with the first one: each reads the whole program, and an app may
+    /// never need them.
     pub fn start_workers(&mut self) {
-        let bytes = std::sync::Arc::new(self.vm.module.to_bytes());
-        self.pool = Some(pool::Pool::sized(bytes, self.vm.natives().to_vec()));
+        self.workers = true;
+    }
+
+    fn need_workers(&mut self) {
+        if self.workers && self.pool.is_none() {
+            let bytes = std::sync::Arc::new(self.vm.module.to_bytes());
+            self.pool = Some(pool::Pool::sized(bytes, self.vm.natives().to_vec()));
+        }
     }
 
     /// Send requests no mock answers over the network.
@@ -1427,7 +1438,7 @@ impl Runtime {
         new.phone_dark = self.phone_dark;
         new.mem_files = self.mem_files;
         // Workers run the old code: new ones for the new build.
-        if self.pool.is_some() {
+        if self.workers {
             new.start_workers();
         }
         new.rewrites = self.rewrites;
@@ -4699,7 +4710,8 @@ impl Host for Runtime {
                 self.animation = Some((style, duration as f32));
                 Some(vm.call(&change, Vec::new(), self).map(|_| Value::Unit))
             }
-            ("background", "run") if self.pool.is_some() => {
+            ("background", "run") if self.workers || self.pool.is_some() => {
+                self.need_workers();
                 self.next_pending += 1;
                 let id = self.next_pending;
                 let block = args.first().cloned().unwrap_or_default();

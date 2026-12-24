@@ -27,7 +27,6 @@ mod net;
 pub use twila_host::App;
 #[cfg(feature = "dev")]
 use twila_host::Drive;
-use twila_host::FILES;
 
 thread_local! {
     static APP: RefCell<Option<App>> = const { RefCell::new(None) };
@@ -323,7 +322,7 @@ pub extern "system" fn Java_dev_twila_TwilaNative_setFilesDir<'l>(
     path: JString<'l>,
 ) {
     let p = string(&mut env, &path);
-    let _ = FILES.set(std::path::PathBuf::from(p));
+    twila_host::set_files(std::path::PathBuf::from(p));
 }
 
 /// Dark mode, as the host last said; a new app starts in it.

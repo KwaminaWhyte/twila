@@ -9,6 +9,8 @@ Every release of Twila, newest first. During the alpha a release may change the 
 - **`filter`, `map`, `count`, `sum` and the others over a list** run their closure about 5 to 8 times faster, in release and in `twila dev` (ADR-068). A tick in a 10,000-row list that counts the done ones takes a quarter of the time it did.
 - **Release code that works on numbers** runs about 20 to 30 times faster: loops, arithmetic and functions that call each other hold an `Int` as the processor does (ADR-068). Code that is mostly records, texts and lists gains less.
 - **Changing a field or an item of a local** (`next.x += 1`, `xs[i] = v`) no longer copies the whole value.
+- **Android apps are 0.25 MB smaller** (hello world, arm64: 4.01 to 3.76 MB).
+- **Launch waits less:** stored state opens while the phone is still making the window, and `background` workers start with the first `background`.
 
 ## 0.1.0-alpha.7 (2026-12-22)
 

@@ -15,7 +15,7 @@ use std::ffi::{CStr, CString, c_char, c_void};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, OnceLock};
 
-use twila_host::{App, FILES};
+use twila_host::App;
 use twila_layout::Measure;
 use twila_runtime::{HttpReply, HttpRequest};
 use twila_ui_proto::Prop;
@@ -556,7 +556,7 @@ pub extern "C" fn twila_native_event(
 /// The app's files folder, for stored state; before `twila_start`.
 #[unsafe(no_mangle)]
 pub extern "C" fn twila_set_files_dir(path: *const c_char) {
-    let _ = FILES.set(std::path::PathBuf::from(text(path)));
+    twila_host::set_files(std::path::PathBuf::from(text(path)));
 }
 
 /// The device's time zone now, for showing dates.

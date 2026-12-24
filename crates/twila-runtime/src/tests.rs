@@ -677,6 +677,20 @@ fn background_runs_on_workers() {
     assert!(h.rt.crash.is_none());
 }
 
+/// On a phone the workers start with the first `background`, not at launch.
+#[test]
+fn workers_start_when_needed() {
+    let m = test_app("bg.twl");
+    let mut h = Headless::new(m, Box::new(MemoryStorage::default()), Vec::new());
+    h.rt.start_workers();
+    h.launch();
+    assert!(h.rt.pool.is_none());
+    h.tap("Go").unwrap();
+    assert!(h.rt.busy(), "on a worker, not inline");
+    assert!(wait_real(&mut h, "sum 499500"), "{}", h.dump());
+    assert!(h.rt.pool.is_some());
+}
+
 #[test]
 fn background_without_workers_runs_inline() {
     let mut h = Headless::new(

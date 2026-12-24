@@ -4,13 +4,45 @@
 
 pub mod updates;
 
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::thread::JoinHandle;
+
 use twila_layout::{Layout, Measure};
 use twila_runtime::{MemoryStorage, Runtime};
+use twila_std::storage::SqliteStorage;
 use twila_vm::bytecode::Module;
 
 /// The app's private files folder, where stored state lives: set by the
 /// host before the app starts.
 pub static FILES: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+
+/// Stored state, being opened by [`set_files`] for the first app.
+static OPENING: Mutex<Option<JoinHandle<SqliteStorage>>> = Mutex::new(None);
+
+/// The app's private files folder; before the app starts. Its stored state
+/// starts opening now, on another thread, while the platform is still
+/// making the window: a few ms of disk that launch needn't wait for.
+pub fn set_files(dir: PathBuf) {
+    if FILES.set(dir.clone()).is_err() {
+        return;
+    }
+    let open = std::thread::Builder::new()
+        .name("twila-open".into())
+        .spawn(move || SqliteStorage::open(state_db(&dir)));
+    *OPENING.lock().unwrap_or_else(|e| e.into_inner()) = open.ok();
+}
+
+fn state_db(files: &Path) -> PathBuf {
+    files.join("twila").join("state.db")
+}
+
+fn open_storage(files: &Path) -> SqliteStorage {
+    let opening = (OPENING.lock().unwrap_or_else(|e| e.into_inner())).take();
+    opening
+        .and_then(|t| t.join().ok())
+        .unwrap_or_else(|| SqliteStorage::open(state_db(files)))
+}
 
 /// Check and compile a dev build on the device.
 #[cfg(not(feature = "dev"))]
@@ -107,7 +139,7 @@ impl App {
         let mut problem = None;
         let storage: Box<dyn twila_runtime::Storage> = match FILES.get() {
             Some(dir) => {
-                let s = twila_std::storage::SqliteStorage::open(dir.join("twila").join("state.db"));
+                let s = open_storage(dir);
                 problem = s.problem.clone();
                 Box::new(s)
             }
