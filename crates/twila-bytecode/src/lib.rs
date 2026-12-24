@@ -7,6 +7,9 @@
 
 use std::collections::HashMap;
 
+mod places;
+
+use places::mentions;
 pub use twila_mir as mir;
 use twila_mir::{
     AssignOp, BinOp, Callee, ConstId, Expr, FnId, Lit, Nav, Pat, Place, Program, Slot, TypeId,
@@ -190,20 +193,6 @@ impl Module {
     pub fn code(&self, f: FnId) -> &Code {
         &self.code[f.index()]
     }
-}
-
-/// Whether any of `args` reads local `slot`.
-fn mentions(args: &[Option<Expr>], slot: Slot) -> bool {
-    let mut found = false;
-    for a in args.iter().flatten() {
-        a.walk(&mut |e| match e {
-            Expr::Local(s) => found |= *s == slot,
-            Expr::Closure(_, caps) => found |= caps.contains(&slot),
-            Expr::Binding(Place::Local(s) | Place::Deref(s)) => found |= *s == slot,
-            _ => {}
-        });
-    }
-    found
 }
 
 pub fn compile(program: Program) -> Module {
@@ -847,83 +836,6 @@ impl Compiler<'_> {
         self.op(Op::Trap(m));
         for j in to_end {
             self.patch(j);
-        }
-    }
-
-    /// Push the value at a place.
-    fn read(&mut self, p: &Place) {
-        match p {
-            Place::Local(s) => self.load(*s),
-            Place::Deref(s) => {
-                self.load(*s);
-                self.op(Op::Deref);
-            }
-            Place::Member(e, k) => {
-                self.expr(e);
-                self.op(Op::Member(*k));
-            }
-            Place::UiParam(e, k) => {
-                self.expr(e);
-                self.op(Op::UiParam(*k));
-                self.op(Op::Deref);
-            }
-            Place::Field(p, name) => {
-                self.read(p);
-                let n = self.name(name);
-                self.op(Op::Field(n));
-            }
-            Place::Index(p, i) => {
-                self.read(p);
-                self.expr(i);
-                self.op(Op::Index);
-            }
-            Place::Value(e) => self.expr(e),
-        }
-    }
-
-    /// Store the value on top of the stack into a place (popping it).
-    fn store(&mut self, p: &Place) {
-        match p {
-            Place::Local(s) => {
-                if self.boxed[*s as usize] {
-                    self.op(Op::StoreBox(*s));
-                } else {
-                    self.op(Op::Store(*s));
-                }
-            }
-            Place::Deref(s) => {
-                self.load(*s);
-                self.op(Op::Swap);
-                self.op(Op::SetBinding);
-            }
-            Place::Member(e, k) => {
-                self.expr(e);
-                self.op(Op::Swap);
-                self.op(Op::SetMember(*k));
-            }
-            Place::UiParam(e, k) => {
-                self.expr(e);
-                self.op(Op::UiParam(*k));
-                self.op(Op::Swap);
-                self.op(Op::SetBinding);
-            }
-            Place::Field(inner, name) => {
-                self.read(inner);
-                self.op(Op::Swap);
-                let n = self.name(name);
-                self.op(Op::SetField(n));
-                self.store(inner);
-            }
-            Place::Index(inner, i) => {
-                self.read(inner);
-                self.op(Op::Swap);
-                self.expr(i);
-                self.op(Op::SetIndex);
-                self.store(inner);
-            }
-            Place::Value(_) => {
-                self.op(Op::Pop);
-            }
         }
     }
 

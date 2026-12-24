@@ -263,3 +263,57 @@ test "traps: is too long to list" {
 test "traps: fail: gave up" {
   fail("gave up")
 }
+
+type Spot {
+  x: Int
+  y: Int = 0
+}
+
+type Pair {
+  a: Spot
+  b: Spot
+}
+
+// Changing a local's field or item in place must not show in a copy of it.
+test "a change in place stays out of copies" {
+  var a = Spot(x: 1)
+  let before = a
+  a.x += 1
+  a.x = a.x * 10 + a.y
+  expect(before.x == 1 && a.x == 20)
+
+  var xs = [1, 2, 3]
+  let old = xs
+  let held = { xs.count }
+  xs[0] = 5
+  expect(old == [1, 2, 3] && xs == [5, 2, 3] && held() == 3)
+
+  var ys = [2, 0, 1]
+  let was = ys
+  var i = 1
+  ys[ys[0]] = 9
+  ys[i + 1 - 1] = ys[2] + ys.count
+  ys[i - 1] += 1
+  ys[ys.count - 1] += 1
+  expect(ys == [3, 12, 10] && was == [2, 0, 1])
+
+  var p = Pair(a: Spot(x: 1), b: Spot(x: 2))
+  let q = p
+  p.a.x = 7
+  p.b = p.a
+  p.b.y = 8
+  expect(q.a.x == 1 && q.b.x == 2 && p.a.x == 7 && p.a.y == 0 && p.b.y == 8)
+
+  var rows = [Spot(x: 1), Spot(x: 2)]
+  let kept = rows[1]
+  rows[1].x = 5
+  for n in 0..<2 {
+    rows[n].y = n + 1
+  }
+  expect(kept.x == 2 && rows[1].x == 5 && rows[0].y == 1 && rows[1].y == 2)
+}
+
+test "traps: is outside the list" {
+  var xs = [1]
+  xs[3] = 1
+}
