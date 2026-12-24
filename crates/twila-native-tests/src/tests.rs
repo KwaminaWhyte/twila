@@ -50,6 +50,20 @@ fn most_functions_are_native() {
     }
 }
 
+/// Runaway recursion ends at 450 calls in a release build, where CI compares
+/// all of what it says. A debug build's calls take more of the stack, which
+/// runs out first, so which function it's in then differs.
+fn comparable(results: &[(String, Option<String>)]) -> Vec<(&str, Option<&str>)> {
+    let deep = "calls itself too deeply";
+    let said = |f: &'_ Option<String>| -> bool {
+        cfg!(debug_assertions) && f.as_deref().is_some_and(|f| f.contains(deep))
+    };
+    results
+        .iter()
+        .map(|(name, f)| (&**name, if said(f) { Some(deep) } else { f.as_deref() }))
+        .collect()
+}
+
 #[test]
 fn ui_tests_pass_on_both_backends() {
     let mut ran = 0;
@@ -64,7 +78,7 @@ fn ui_tests_pass_on_both_backends() {
             .into_iter()
             .map(|r| (r.name, r.failure))
             .collect();
-        assert_eq!(vm, native, "{}", p.name);
+        assert_eq!(comparable(&vm), comparable(&native), "{}", p.name);
         for (name, failure) in &native {
             // "traps: <message>" (cases/edges.twl): it must crash, so.
             if let Some(message) = name.strip_prefix("traps: ") {

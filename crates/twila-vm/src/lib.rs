@@ -10,6 +10,9 @@
 mod builtins;
 #[cfg(feature = "debug")]
 pub mod debug;
+mod each;
+mod lists;
+mod quick;
 
 pub use builtins::{json, location, metres_between, region, seed, sha256_hex};
 pub mod locale;
@@ -18,7 +21,7 @@ pub mod value;
 #[cfg(test)]
 mod tests;
 
-use std::cell::RefCell;
+use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
 
 use twila_bytecode::mir::{BinOp, ConstId, FnId, Nav, TypeKind, UiId, UnOp};
@@ -109,13 +112,13 @@ pub struct Vm {
     natives: Vec<Option<Native>>,
     /// How many calls are running inside each other, bytecode or native,
     /// for the "calls itself too deeply" crash.
-    depth: std::cell::Cell<u32>,
+    depth: Cell<u32>,
     /// Where the thread's stack was at the outermost of them.
-    stack_start: std::cell::Cell<usize>,
+    stack_start: Cell<usize>,
     /// The program's functions entered so far, as bytecode or native code:
     /// the work the program has done. Budgets check it stays still while the
     /// platform animates (docs/06 §2).
-    entered: std::cell::Cell<u64>,
+    entered: Cell<u64>,
     /// The language the app shows (ADR-024).
     locale: RefCell<Rc<locale::Locale>>,
     /// Emptied value stacks, kept for the next call: a call's arguments,
@@ -126,7 +129,10 @@ pub struct Vm {
     /// Per field name, the record type it was last read from and where the
     /// field is in it: `it.done` on each of a list's items finds the field
     /// once.
-    fields: RefCell<Vec<(mir::TypeId, u32)>>,
+    fields: Vec<Cell<(mir::TypeId, u32)>>,
+    /// Per name, the text a string literal of it is, made when first used:
+    /// `it.status == "paid"` doesn't make a new one for each item.
+    texts: Vec<OnceCell<Value>>,
 }
 
 /// Room a fresh stack starts with: a small function's slots and stack.
@@ -189,12 +195,13 @@ impl Vm {
             module,
             consts: RefCell::new(vec![None; n]),
             natives: Vec::new(),
-            depth: std::cell::Cell::new(0),
-            stack_start: std::cell::Cell::new(0),
-            entered: std::cell::Cell::new(0),
+            depth: Cell::new(0),
+            stack_start: Cell::new(0),
+            entered: Cell::new(0),
             locale: RefCell::new(Rc::new(locale::Locale::default())),
             stacks: RefCell::new(Vec::new()),
-            fields: RefCell::new(vec![(mir::TypeId(u32::MAX), 0); names]),
+            fields: vec![Cell::new((mir::TypeId(u32::MAX), 0)); names],
+            texts: vec![OnceCell::new(); names],
         }
     }
 
@@ -341,6 +348,8 @@ impl Vm {
     }
 
     /// Start calling the function `f` directly.
+    // One stack frame with `call_fn`: calls inside calls have a limit.
+    #[inline(always)]
     pub fn start_fn(&self, f: FnId, args: Vec<Value>, host: &mut dyn Host) -> Result<Outcome> {
         let mut fiber = Fiber::new();
         if let Some(v) = self.enter(&mut fiber, f, args, &[], host)? {
@@ -642,7 +651,7 @@ impl Vm {
             Op::Bool(b) => s.push(Value::Bool(b)),
             Op::Int(n) => s.push(Value::Int(n)),
             Op::Float(x) => s.push(Value::Float(x)),
-            Op::Str(n) => s.push(Value::Str(m.name(n).into())),
+            Op::Str(n) => s.push(self.text(n).clone()),
             Op::Color(n) => s.push(Value::Color(m.name(n).into())),
             Op::Token(n) => s.push(Value::Token(m.name(n).into())),
             Op::KeyPath(n) => s.push(Value::KeyPath(m.name(n).into())),
@@ -733,27 +742,12 @@ impl Vm {
             }
             Op::Field(n) => {
                 let v = pop!();
-                let v = match &v {
-                    Value::Record(t, fields) => {
-                        let hit = self.fields.borrow().get(n as usize).copied();
-                        match hit {
-                            Some((u, i)) if u == *t => fields[i as usize].clone(),
-                            _ => {
-                                let name = m.name(n);
-                                match m.program.ty(*t).field(name) {
-                                    Some(i) => {
-                                        if let Some(slot) =
-                                            self.fields.borrow_mut().get_mut(n as usize)
-                                        {
-                                            *slot = (*t, i as u32);
-                                        }
-                                        fields[i].clone()
-                                    }
-                                    None => self.field(&v, name, host)?,
-                                }
-                            }
-                        }
-                    }
+                let at = match &v {
+                    Value::Record(t, _) => self.field_at(*t, n),
+                    _ => None,
+                };
+                let v = match (&v, at) {
+                    (Value::Record(_, fields), Some(i)) => fields[i].clone(),
                     _ => self.field(&v, m.name(n), host)?,
                 };
                 s.push(v);
@@ -1177,6 +1171,23 @@ impl Vm {
                 set_index(c, i, inner)
             }
         }
+    }
+
+    /// The text of a string literal.
+    fn text(&self, n: bytecode::Name) -> &Value {
+        self.texts[n as usize].get_or_init(|| Value::str(self.module.name(n)))
+    }
+
+    /// Where the field `n` is in the type `t`, if it has one.
+    fn field_at(&self, t: mir::TypeId, n: bytecode::Name) -> Option<usize> {
+        let last = &self.fields[n as usize];
+        let (u, i) = last.get();
+        if u == t {
+            return Some(i as usize);
+        }
+        let i = self.module.program.ty(t).field(self.module.name(n))?;
+        last.set((t, i as u32));
+        Some(i)
     }
 
     /// `v.name`

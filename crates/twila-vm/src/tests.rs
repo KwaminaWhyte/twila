@@ -3,7 +3,7 @@ use twila_bytecode::mir::{Nav, UiId};
 use crate::{Crash, Host, InstanceId, Outcome, Result, Value, Vm};
 
 /// A host with no screens: enough for plain functions.
-struct NoScreens;
+pub(crate) struct NoScreens;
 
 impl Host for NoScreens {
     fn member(&mut self, _: &Vm, _: InstanceId, _: u32) -> Result<Value> {
@@ -32,7 +32,7 @@ impl Host for NoScreens {
     }
 }
 
-fn vm(src: &str) -> Vm {
+pub(crate) fn vm(src: &str) -> Vm {
     let c = twila_types::check_single(src);
     let errors: Vec<String> = c
         .user_files()

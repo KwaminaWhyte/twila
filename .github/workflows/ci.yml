@@ -52,6 +52,8 @@ jobs:
       - run: cargo build --release --locked -p twila-cli
       - name: Checking 10,000 lines, and errors as you type
         run: scripts/budgets.py
+      - name: Both backends say the same in a release build, runaway recursion too
+        run: cargo test --release --locked -p twila-native-tests
       - name: Launch, list rows and state updates, on both backends
         run: cargo test --release --locked -p twila-native-tests -- --ignored --nocapture perf
 

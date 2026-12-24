@@ -5,8 +5,9 @@ use std::rc::Rc;
 
 use unicode_segmentation::UnicodeSegmentation;
 
+use crate::lists::OVER_ITEMS;
 use crate::value::{Iter, Object, Value};
-use crate::{Crash, Host, Result, Vm, compare};
+use crate::{Crash, Host, Result, Vm};
 
 /// Fields of built-in values.
 pub(crate) fn field(v: &Value, name: &str) -> Option<Value> {
@@ -124,6 +125,18 @@ impl Vm {
         args: Vec<Value>,
         host: &mut dyn Host,
     ) -> Result<Value> {
+        // Apart from the rest, which needs a lot of stack: these call the
+        // program back, which can be here again, hundreds of calls deep.
+        if let Value::List(l) = &args[0]
+            && OVER_ITEMS.contains(&name)
+        {
+            return self.over_items(l, name, &args[1..], host);
+        }
+        self.plain_method(name, args, host)
+    }
+
+    #[inline(never)]
+    fn plain_method(&self, name: &str, args: Vec<Value>, host: &mut dyn Host) -> Result<Value> {
         // `(1..10).map { ... }`: a range of whole numbers works as the list
         // of them.
         if let (Value::Range(r, inclusive), "contains") = (&args[0], name) {
@@ -158,11 +171,6 @@ impl Vm {
         }
         let recv = args[0].clone();
         let a = &args[1..];
-        let call1 = |vm: &Vm, f: &Value, x: Value, host: &mut dyn Host| {
-            let mut a = vm.stack();
-            a.push(x);
-            vm.call(f, a, host)
-        };
         Ok(match (&recv, name) {
             // ------------------------------------------------ numbers
             (Value::Int(n), "format") => Value::Str(self.locale().int(*n).into()),
@@ -269,78 +277,6 @@ impl Vm {
                     .cloned()
                     .unwrap_or(Value::None)
             }
-            (Value::List(l), "map") => {
-                let f = arg(a, 0);
-                let mut out = Vec::with_capacity(l.len());
-                for x in l.iter() {
-                    out.push(call1(self, &f, x.clone(), host)?);
-                }
-                Value::list(out)
-            }
-            (Value::List(l), "filter") => {
-                let f = arg(a, 0);
-                let mut out = Vec::new();
-                for x in l.iter() {
-                    if call1(self, &f, x.clone(), host)?.truthy() {
-                        out.push(x.clone());
-                    }
-                }
-                Value::list(out)
-            }
-            (Value::List(l), "find") => {
-                let f = arg(a, 0);
-                for x in l.iter() {
-                    if call1(self, &f, x.clone(), host)?.truthy() {
-                        return Ok(x.clone());
-                    }
-                }
-                Value::None
-            }
-            (Value::List(l), "count") => {
-                let f = arg(a, 0);
-                let mut n = 0;
-                for x in l.iter() {
-                    if call1(self, &f, x.clone(), host)?.truthy() {
-                        n += 1;
-                    }
-                }
-                Value::Int(n)
-            }
-            (Value::List(l), "any") => {
-                let f = arg(a, 0);
-                for x in l.iter() {
-                    if call1(self, &f, x.clone(), host)?.truthy() {
-                        return Ok(Value::Bool(true));
-                    }
-                }
-                Value::Bool(false)
-            }
-            (Value::List(l), "all") => {
-                let f = arg(a, 0);
-                for x in l.iter() {
-                    if !call1(self, &f, x.clone(), host)?.truthy() {
-                        return Ok(Value::Bool(false));
-                    }
-                }
-                Value::Bool(true)
-            }
-            (Value::List(l), "sum") => {
-                let f = arg(a, 0);
-                let mut total: Option<Value> = None;
-                for x in l.iter() {
-                    let v = call1(self, &f, x.clone(), host)?;
-                    total = Some(match total {
-                        None => v,
-                        Some(t) => crate::binary(twila_bytecode::mir::BinOp::Add, t, v)?,
-                    });
-                }
-                // An empty list sums to the zero the checker asked for
-                // (`0.0` for a `Float`), else `0`.
-                total.unwrap_or(match arg(a, 1) {
-                    Value::Missing => Value::Int(0),
-                    zero => zero,
-                })
-            }
             (Value::List(l) | Value::Set(l), "contains") => Value::Bool(l.contains(&arg(a, 0))),
             // `["a", "b"].join(", ")`: each item as text, `separator` between.
             (Value::List(l), "join") => {
@@ -361,57 +297,11 @@ impl Vm {
                 let n = usize::try_from(arg(a, 0).as_int().unwrap_or(0)).unwrap_or(0);
                 Value::list(l.iter().take(n).cloned().collect())
             }
-            // The smallest or largest item, by itself or by `by:`; the
-            // first of equals; `none` for an empty list.
-            (Value::List(l), "min" | "max") => {
-                let f = arg(a, 0);
-                let mut best: Option<(Value, Value)> = None;
-                for x in l.iter() {
-                    let key = match f {
-                        Value::Missing | Value::None => x.clone(),
-                        _ => call1(self, &f, x.clone(), host)?,
-                    };
-                    let better = best.as_ref().is_none_or(|(k, _)| {
-                        let o = compare(&key, k);
-                        if name == "min" {
-                            o == Some(std::cmp::Ordering::Less)
-                        } else {
-                            o == Some(std::cmp::Ordering::Greater)
-                        }
-                    });
-                    if better {
-                        best = Some((key, x.clone()));
-                    }
-                }
-                best.map_or(Value::None, |b| b.1)
-            }
             (Value::List(l), "indexOf") => {
                 let x = arg(a, 0);
                 l.iter()
                     .position(|y| *y == x)
                     .map_or(Value::None, |i| Value::Int(i as i64))
-            }
-            (Value::List(l), "flatMap") => {
-                let f = arg(a, 0);
-                let mut out = Vec::new();
-                for x in l.iter() {
-                    match call1(self, &f, x.clone(), host)? {
-                        Value::List(inner) | Value::Set(inner) => out.extend(inner.iter().cloned()),
-                        v => out.push(v),
-                    }
-                }
-                Value::list(out)
-            }
-            (Value::List(l), "reduce") => {
-                let f = arg(a, 1);
-                let mut acc = arg(a, 0);
-                for x in l.iter() {
-                    let mut args = self.stack();
-                    args.push(acc);
-                    args.push(x.clone());
-                    acc = self.call(&f, args, host)?;
-                }
-                acc
             }
             (Value::List(l), "unique" | "toSet") => match set_of(l) {
                 Value::Set(items) if name == "unique" => Value::List(items),
@@ -419,15 +309,6 @@ impl Vm {
             },
             // A set from a `[...]` literal may still be held as a list.
             (Value::List(s) | Value::Set(s), "toList") => Value::List(s.clone()),
-            (Value::List(l), "sorted") => {
-                let f = arg(a, 0);
-                let mut keyed = Vec::with_capacity(l.len());
-                for x in l.iter() {
-                    keyed.push((call1(self, &f, x.clone(), host)?, x.clone()));
-                }
-                keyed.sort_by(|p, q| crate::total_order(&p.0, &q.0));
-                Value::list(keyed.into_iter().map(|p| p.1).collect())
-            }
             (Value::Map(m), "get") => {
                 let k = arg(a, 0);
                 m.iter()

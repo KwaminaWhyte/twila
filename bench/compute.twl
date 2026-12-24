@@ -1,0 +1,131 @@
+// What a program's own code costs, on both backends: loops, numbers, lists
+// and calls, with no screen in the way (`compute` in twila-native-tests).
+
+type Ball {
+  x: Float
+  y: Float
+  dx: Float
+  dy: Float
+  hits: Int = 0
+}
+
+type Sale {
+  id: Int
+  shop: String
+  amount: Int
+  paid: Bool
+}
+
+fn sumLoop(n: Int) -> Int {
+  var total = 0
+  for i in 0..<n {
+    if i % 3 == 0 {
+      total += i * 2
+    } else {
+      total -= i
+    }
+  }
+  return total
+}
+
+fn fib(n: Int) -> Int {
+  if n < 2 {
+    return n
+  }
+  return fib(n - 1) + fib(n - 2)
+}
+
+fn primes(limit: Int) -> Int {
+  var found = 0
+  var n = 2
+  while n < limit {
+    var d = 2
+    var prime = true
+    while d * d <= n {
+      if n % d == 0 {
+        prime = false
+        break
+      }
+      d += 1
+    }
+    if prime {
+      found += 1
+    }
+    n += 1
+  }
+  return found
+}
+
+fn step(b: Ball) -> Ball {
+  var next = b
+  next.x += b.dx
+  next.y += b.dy
+  if next.x < 0.0 || next.x > 100.0 {
+    next.dx = -next.dx
+    next.hits += 1
+  }
+  if next.y < 0.0 || next.y > 100.0 {
+    next.dy = -next.dy
+    next.hits += 1
+  }
+  return next
+}
+
+fn balls(steps: Int) -> Int {
+  var all: List<Ball> = []
+  for i in 0..<20 {
+    let f = i.toFloat()
+    all.append(Ball(x: f * 5.0, y: f * 3.0, dx: 1.5 + f * 0.1, dy: 0.7 + f * 0.2))
+  }
+  for _ in 0..<steps {
+    all = all.map { step(it) }
+  }
+  return all.sum { it.hits }
+}
+
+fn orbit(steps: Int) -> Float {
+  var x = 1.0
+  var y = 0.0
+  var vx = 0.0
+  var vy = 1.0
+  for _ in 0..<steps {
+    let r2 = x * x + y * y
+    let k = 0.01 / (r2 * r2.sqrt())
+    vx -= x * k
+    vy -= y * k
+    x += vx * 0.01
+    y += vy * 0.01
+  }
+  return x + y
+}
+
+fn sales(n: Int) -> List<Sale> {
+  var all: List<Sale> = []
+  for i in 0..<n {
+    all.append(Sale(id: i, shop: "Shop {i % 7}", amount: i * 37 % 1000, paid: i % 3 != 0))
+  }
+  return all
+}
+
+fn report(rows: List<Sale>) -> Int {
+  let paid = rows.filter { it.paid && it.shop == "Shop 3" }
+  let total = paid.sum { it.amount }
+  let best = rows.sorted(by: { it.amount }).last?.id ?? 0
+  let ids = rows.map { it.id }
+  return total + best + ids.count
+}
+
+app Compute {
+  view {
+    Text("compute")
+  }
+}
+
+test "the numbers are right" {
+  expect(sumLoop(10) == 9)
+  expect(fib(10) == 55)
+  expect(primes(100) == 25)
+  expect(balls(100) == 93)
+  expect(report(sales(100)) == 4925)
+  expect((orbit(100) - 1.374581757751979).abs() < 0.000000001)
+}

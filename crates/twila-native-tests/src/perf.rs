@@ -168,3 +168,60 @@ fn perf() {
         }
     }
 }
+
+/// The program's own code: `bench/compute.twl`'s functions, median of 7.
+///
+/// `cargo test -p twila-native-tests --release -- --ignored --nocapture compute`
+#[test]
+#[ignore]
+fn compute() {
+    use twila_runtime::MemoryStorage;
+    use twila_runtime::headless::Headless;
+    use twila_vm::Value;
+    use twila_vm::mir::FnId;
+
+    let p = PROGRAMS.iter().find(|p| p.name == "compute").unwrap();
+    let m = module(p);
+    let func = |name: &str| {
+        let i = m.program.fns.iter().position(|f| f.name == name);
+        FnId(i.unwrap_or_else(|| panic!("no `{name}`")) as u32)
+    };
+    println!("{:22} {:>10} {:>10}", "median, us", "vm", "native");
+    for (name, n) in [
+        ("sumLoop", 20_000),
+        ("fib", 18),
+        ("primes", 3_000),
+        ("balls", 200),
+        ("orbit", 5_000),
+        ("sales", 2_000),
+        ("report", 2_000),
+    ] {
+        let mut took = Vec::new();
+        let mut gave = Vec::new();
+        for natives in [&[][..], p.natives] {
+            let vm = Vm::with_natives(m.clone(), natives);
+            let mut h = Headless::with_vm(
+                Vm::with_natives(m.clone(), natives),
+                Box::new(MemoryStorage::default()),
+                Vec::new(),
+            );
+            let mut arg = Value::Int(n);
+            if name == "report" {
+                arg = vm.call_fn(func("sales"), vec![arg], &mut h.rt).unwrap();
+            }
+            let mut times = Vec::new();
+            let mut last = Value::Unit;
+            for _ in 0..7 {
+                let start = Instant::now();
+                last = vm
+                    .call_fn(func(name), vec![arg.clone()], &mut h.rt)
+                    .unwrap();
+                times.push(start.elapsed());
+            }
+            took.push(Stats(times).at(0.5));
+            gave.push(last);
+        }
+        assert_eq!(gave[0], gave[1], "{name}");
+        println!("{name:14} {n:7} {:10.1} {:10.1}", took[0], took[1]);
+    }
+}
