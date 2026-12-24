@@ -552,8 +552,8 @@ impl<'a> Pass<'a> {
                 let v = self.vm_op(pc, &a);
                 self.line(&format!("{v};"));
             }
-            Op::Mutate(_, n) => {
-                let a = self.args(n as usize + 1)?;
+            Op::Mutate(..) | Op::MutateAt(..) => {
+                let a = self.args(op.takes().ok_or(Unfit)?)?;
                 self.lets += 2;
                 let (c, r) = (format!("x{}", self.lets - 1), format!("x{}", self.lets));
                 let v = self.vm_op(pc, &a).replacen("vm.op(", "vm.op2(", 1);

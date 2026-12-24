@@ -299,7 +299,9 @@ pub(crate) fn before(fb: &Fiber, op: Op) {
         | Op::SetMember(..)
         | Op::Const(..)
         | Op::Nav(..) => true,
-        Op::Mutate(..) | Op::SetField(..) | Op::SetIndex => false,
+        Op::Mutate(..) | Op::MutateAt(..) | Op::SetAt(..) | Op::SetField(..) | Op::SetIndex => {
+            false
+        }
         _ => return,
     };
     if on() {

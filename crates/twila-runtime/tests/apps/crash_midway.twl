@@ -1,0 +1,31 @@
+app Crashy {
+  start Home()
+}
+
+type Row {
+  n: Int
+  tags: List<Int> = []
+}
+
+screen Home {
+  state rows = [Row(n: 1), Row(n: 2)]
+
+  view {
+    Screen(title: "Home") {
+      Text("rows {rows.map { it.n }} {rows.sum { it.tags.count }}")
+      Button("Open") { go Edit(rows: $rows) }
+    }
+  }
+}
+
+screen Edit(bind rows: List<Row>) {
+  view {
+    Screen(title: "Edit") {
+      Text("editing {rows.count}")
+      Button("Fine") { rows[1].tags.append(5) }
+      Button("Set") { rows[7].n = 5 }
+      Button("Insert") { rows[1].tags.insert(5, at: 9) }
+      Button("Remove") { rows.remove(at: 9) }
+    }
+  }
+}

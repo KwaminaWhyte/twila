@@ -258,7 +258,8 @@ fn describe(m: &Module, op: Op) -> String {
         | Op::Token(n)
         | Op::KeyPath(n)
         | Op::MakeView(n, ..)
-        | Op::Mutate(n, _) => Some(m.name(n)),
+        | Op::Mutate(n, _)
+        | Op::MutateAt(_, n, _) => Some(m.name(n)),
         _ => None,
     };
     let d = format!("{op:?}");

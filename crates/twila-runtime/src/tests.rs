@@ -633,7 +633,7 @@ fn spoken_skips_cells_past_the_end_of_a_shorter_list() {
     assert!(!said.contains("Kofi") && !said.contains("Esi"), "{said}");
 }
 
-fn test_app(name: &str) -> twila_vm::bytecode::Module {
+pub(crate) fn test_app(name: &str) -> twila_vm::bytecode::Module {
     let src = std::fs::read_to_string(
         PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("tests/apps")

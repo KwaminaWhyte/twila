@@ -457,113 +457,130 @@ impl Vm {
         args: Vec<Value>,
         host: &mut dyn Host,
     ) -> Result<(Value, Value)> {
-        let c = self.deref(c, host)?;
+        let mut c = self.deref(c, host)?;
+        if let (Value::List(l), "removeWhere") = (&c, name) {
+            let f = arg(&args, 0);
+            let mut keep = Vec::with_capacity(l.len());
+            for x in l.iter() {
+                if !self.call(&f, vec![x.clone()], host)?.truthy() {
+                    keep.push(x.clone());
+                }
+            }
+            return Ok((Value::List(Rc::new(keep)), Value::Unit));
+        }
+        let (r, _) = self.change_with(name, &mut c, args)?;
+        Ok((c, r))
+    }
+
+    /// Call a method that changes `c` (any but `removeWhere`, which runs
+    /// the program's code): its result, and whether `c` is different. `c`
+    /// stays as it was if this crashes.
+    pub(crate) fn change_with(
+        &self,
+        name: &str,
+        c: &mut Value,
+        args: Vec<Value>,
+    ) -> Result<(Value, bool)> {
         match c {
             // `Set` operations, on a set or on a list holding one.
-            Value::List(_) | Value::Set(_) if name == "setInsert" || name == "setRemove" => {
-                let list = matches!(c, Value::List(_));
-                let (Value::List(mut s) | Value::Set(mut s)) = c else {
-                    unreachable!()
-                };
+            Value::List(s) | Value::Set(s) if name == "setInsert" || name == "setRemove" => {
                 let x = arg(&args, 0);
-                if name == "setInsert" {
-                    if !s.contains(&x) {
-                        Rc::make_mut(&mut s).push(x);
-                    }
-                } else {
-                    Rc::make_mut(&mut s).retain(|e| *e != x);
-                }
-                // Held as it came, so the list methods still apply.
                 Ok((
-                    if list { Value::List(s) } else { Value::Set(s) },
                     Value::Unit,
+                    if name == "setInsert" {
+                        insert(s, x)
+                    } else {
+                        remove(s, &x)
+                    },
                 ))
             }
-            Value::List(mut l) => {
-                let r =
-                    match name {
-                        "append" => {
-                            Rc::make_mut(&mut l).push(arg(&args, 0));
-                            Value::Unit
-                        }
-                        "insert" => {
-                            let at = arg(&args, 1).as_int().unwrap_or(0);
-                            let len = l.len();
-                            let at = usize::try_from(at).ok().filter(|i| *i <= len).ok_or_else(
-                                || {
+            Value::List(l) => {
+                let len = l.len();
+                match name {
+                    "append" => Rc::make_mut(l).push(arg(&args, 0)),
+                    "insert" => {
+                        let at = arg(&args, 1).as_int().unwrap_or(0);
+                        let at =
+                            usize::try_from(at)
+                                .ok()
+                                .filter(|i| *i <= len)
+                                .ok_or_else(|| {
                                     Crash::new(format!(
                                         "can't insert at {at}: the list has {len} items"
                                     ))
-                                },
-                            )?;
-                            Rc::make_mut(&mut l).insert(at, arg(&args, 0));
-                            Value::Unit
-                        }
-                        "remove" => {
-                            let at = arg(&args, 0).as_int().unwrap_or(-1);
-                            let len = l.len();
-                            let at =
-                                usize::try_from(at)
-                                    .ok()
-                                    .filter(|i| *i < len)
-                                    .ok_or_else(|| {
-                                        Crash::new(format!(
-                                            "index {at} is outside the list (it has {len} items)"
-                                        ))
-                                    })?;
-                            Rc::make_mut(&mut l).remove(at)
-                        }
-                        "removeWhere" => {
-                            let f = arg(&args, 0);
-                            let mut keep = Vec::with_capacity(l.len());
-                            for x in l.iter() {
-                                if !self.call(&f, vec![x.clone()], host)?.truthy() {
-                                    keep.push(x.clone());
-                                }
-                            }
-                            l = Rc::new(keep);
-                            Value::Unit
-                        }
-                        "clear" => {
-                            l = Rc::new(Vec::new());
-                            Value::Unit
-                        }
-                        _ => return Err(Crash::new(format!("a List has no `{name}`"))),
-                    };
-                Ok((Value::List(l), r))
+                                })?;
+                        Rc::make_mut(l).insert(at, arg(&args, 0));
+                    }
+                    "remove" => {
+                        let at = arg(&args, 0).as_int().unwrap_or(-1);
+                        let at =
+                            usize::try_from(at)
+                                .ok()
+                                .filter(|i| *i < len)
+                                .ok_or_else(|| {
+                                    Crash::new(format!(
+                                        "index {at} is outside the list (it has {len} items)"
+                                    ))
+                                })?;
+                        return Ok((Rc::make_mut(l).remove(at), true));
+                    }
+                    "clear" => {
+                        *l = Rc::new(Vec::new());
+                        return Ok((Value::Unit, len > 0));
+                    }
+                    _ => return Err(Crash::new(format!("a List has no `{name}`"))),
+                }
+                Ok((Value::Unit, true))
             }
-            Value::Map(mut m) => {
+            Value::Map(m) => {
                 let k = arg(&args, 0);
-                match name {
+                let changed = match name {
                     "set" => {
                         let v = arg(&args, 1);
-                        let mm = Rc::make_mut(&mut m);
+                        let mm = Rc::make_mut(m);
                         match mm.iter_mut().find(|e| e.0 == k) {
-                            Some(e) => e.1 = v,
-                            None => mm.push((k, v)),
+                            Some(e) => {
+                                let changed = !e.1.same(&v);
+                                e.1 = v;
+                                changed
+                            }
+                            None => {
+                                mm.push((k, v));
+                                true
+                            }
                         }
                     }
-                    "remove" => Rc::make_mut(&mut m).retain(|e| e.0 != k),
-                    "clear" => m = Rc::new(Vec::new()),
+                    "remove" => match m.iter().position(|e| e.0 == k) {
+                        Some(i) => {
+                            Rc::make_mut(m).remove(i);
+                            true
+                        }
+                        None => false,
+                    },
+                    "clear" => {
+                        let changed = !m.is_empty();
+                        *m = Rc::new(Vec::new());
+                        changed
+                    }
                     _ => return Err(Crash::new(format!("a Map has no `{name}`"))),
-                }
-                Ok((Value::Map(m), Value::Unit))
+                };
+                Ok((Value::Unit, changed))
             }
-            Value::Set(mut s) => {
+            Value::Set(s) => {
                 let x = arg(&args, 0);
-                match name {
-                    "insert" => {
-                        if !s.contains(&x) {
-                            Rc::make_mut(&mut s).push(x);
-                        }
+                let changed = match name {
+                    "insert" => insert(s, x),
+                    "remove" => remove(s, &x),
+                    "clear" => {
+                        let changed = !s.is_empty();
+                        *s = Rc::new(Vec::new());
+                        changed
                     }
-                    "remove" => Rc::make_mut(&mut s).retain(|e| *e != x),
-                    "clear" => s = Rc::new(Vec::new()),
                     _ => return Err(Crash::new(format!("a Set has no `{name}`"))),
-                }
-                Ok((Value::Set(s), Value::Unit))
+                };
+                Ok((Value::Unit, changed))
             }
-            c => Err(wrong(name, &c)),
+            c => Err(wrong(name, c)),
         }
     }
 
@@ -1837,4 +1854,22 @@ pub fn metres_between(lat1: f64, lng1: f64, lat2: f64, lng2: f64) -> f64 {
     let dl = (lng2 - lng1).to_radians();
     let h = (dp / 2.0).sin().powi(2) + p1.cos() * p2.cos() * (dl / 2.0).sin().powi(2);
     2.0 * R * h.sqrt().min(1.0).asin()
+}
+
+/// Add `x` to a set's items: whether it wasn't there.
+fn insert(s: &mut Rc<Vec<Value>>, x: Value) -> bool {
+    let new = !s.contains(&x);
+    if new {
+        Rc::make_mut(s).push(x);
+    }
+    new
+}
+
+/// Take `x` out of a set's items: whether it was there.
+fn remove(s: &mut Rc<Vec<Value>>, x: &Value) -> bool {
+    let there = s.contains(x);
+    if there {
+        Rc::make_mut(s).retain(|e| e != x);
+    }
+    there
 }

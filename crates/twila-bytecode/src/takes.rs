@@ -71,6 +71,7 @@ impl Op {
             | Op::Concat(n)
             | Op::Closure(_, n)
             | Op::Fail(n) => n as usize,
+            Op::SetAt(_, n) | Op::MutateAt(_, _, n) => n as usize,
             Op::CallValue(n) | Op::Mutate(_, n) => n as usize + 1,
             Op::List(n) => n as usize,
             Op::Map(n) => 2 * n as usize,

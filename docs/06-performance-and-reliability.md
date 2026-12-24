@@ -79,7 +79,7 @@ Matches the video so results are comparable, then goes further.
 
 | | Before | Now |
 |---|---|---|
-| list10k: a tick, with `rows.count { it.done }` over 10,000 rows | 450 | 113 |
+| list10k: a tick, with `rows.count { it.done }` over 10,000 rows | 450 | 78 |
 | `sumLoop`: a loop with arithmetic, 20,000 turns | 1,007 | 34-48 |
 | `fib(18)`: calls | 670 | 35-43 |
 | `primes` to 3,000 | 1,787 | 73 |

@@ -13,6 +13,7 @@ pub mod debug;
 mod each;
 mod lists;
 pub mod native;
+mod places;
 mod quick;
 
 pub use builtins::{json, location, metres_between, region, seed, sha256_hex};
@@ -26,8 +27,9 @@ use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
 
 use twila_bytecode::mir::{BinOp, ConstId, FnId, Nav, TypeKind, UiId, UnOp};
-use twila_bytecode::{Module, Op};
+use twila_bytecode::{Module, Op, Step};
 
+use places::Change;
 pub use twila_bytecode::{self as bytecode, mir};
 pub use value::{Binding, Closure, InstanceId, Object, Root, Seg, UiRef, Value, ViewNode};
 
@@ -66,6 +68,26 @@ pub trait Host {
     /// A `state`, `derived` or `let` of an instance.
     fn member(&mut self, vm: &Vm, inst: InstanceId, k: u32) -> Result<Value>;
     fn set_member(&mut self, vm: &Vm, inst: InstanceId, k: u32, v: Value) -> Result<()>;
+    /// [`Host::member`], to be changed and given back with
+    /// [`Host::give_member`] before anything else runs. A host that keeps
+    /// it lets go of it, so the change doesn't copy it.
+    fn lend_member(&mut self, vm: &Vm, inst: InstanceId, k: u32) -> Result<Value> {
+        self.member(vm, inst, k)
+    }
+    /// A lent member back, and whether it's different.
+    fn give_member(
+        &mut self,
+        vm: &Vm,
+        inst: InstanceId,
+        k: u32,
+        v: Value,
+        changed: bool,
+    ) -> Result<()> {
+        if changed {
+            self.set_member(vm, inst, k, v)?;
+        }
+        Ok(())
+    }
     fn ui_param(&mut self, inst: InstanceId, k: u32) -> Result<Value>;
     /// The app's instance.
     fn app(&mut self) -> Result<Value>;
@@ -876,6 +898,27 @@ impl Vm {
                 s.push(c);
                 s.push(r);
             }
+            Op::SetAt(path, n) => {
+                let at = s.len() - n as usize;
+                let root = pop!();
+                let mut args = s.split_off(at);
+                let v = args.remove(0);
+                let path = &m.paths[path as usize];
+                let (root, _) = self.change_at(root, path, &args, Change::Set(v), host)?;
+                s.push(root);
+            }
+            Op::MutateAt(path, name, n) => {
+                let at = s.len() - n as usize;
+                let root = pop!();
+                let mut indexes = s.split_off(at);
+                let path = &m.paths[path as usize];
+                let n = path.steps.iter().filter(|x| **x == Step::Index).count();
+                let args = indexes.split_off(n);
+                let change = Change::Do(m.name(name), args);
+                let (root, r) = self.change_at(root, path, &indexes, change, host)?;
+                s.push(root);
+                s.push(r);
+            }
             Op::Case(t, k, n) => {
                 let args = s.split_off(s.len() - n as usize);
                 s.push(Value::Case(t, k, Rc::new(args)));
@@ -1135,37 +1178,16 @@ impl Vm {
         let Value::Binding(b) = b else {
             return Err(Crash::new(format!("{} isn't a binding", b.kind())));
         };
-        let root = match &b.root {
-            Root::Member(i, k) => host.member(self, *i, *k)?,
-            Root::Box(bx) => bx.borrow().clone(),
-            Root::Value(_) => return Err(Crash::new("this binding can't be changed")),
-        };
-        let root = self.set_path(root, &b.path, v, host)?;
+        if !b.path.is_empty() {
+            return self.change_bound(b, v, host);
+        }
         match &b.root {
-            Root::Member(i, k) => host.set_member(self, *i, *k, root),
+            Root::Member(i, k) => host.set_member(self, *i, *k, v),
             Root::Box(bx) => {
-                *bx.borrow_mut() = root;
+                *bx.borrow_mut() = v;
                 Ok(())
             }
-            Root::Value(_) => unreachable!(),
-        }
-    }
-
-    fn set_path(&self, c: Value, path: &[Seg], v: Value, host: &mut dyn Host) -> Result<Value> {
-        let Some((first, rest)) = path.split_first() else {
-            return Ok(v);
-        };
-        match first {
-            Seg::Field(n) => {
-                let inner = self.field(&c, n, host)?;
-                let inner = self.set_path(inner, rest, v, host)?;
-                self.set_field(c, n, inner, host)
-            }
-            Seg::Index(i) => {
-                let inner = index(&c, i)?;
-                let inner = self.set_path(inner, rest, v, host)?;
-                set_index(c, i, inner)
-            }
+            Root::Value(_) => Err(Crash::new("this binding can't be changed")),
         }
     }
 
@@ -1222,13 +1244,19 @@ impl Vm {
     /// saves it at the end of the event (ADR-027).
     pub fn set_field(&self, c: Value, name: &str, v: Value, host: &mut dyn Host) -> Result<Value> {
         let c = self.set_field_only(c, name, v)?;
-        if let Value::Entity(t, _) = &c
+        self.tell_changed(&c, host)?;
+        Ok(c)
+    }
+
+    /// `c` changed: the host saves it if it's a record of a `stored entity`.
+    fn tell_changed(&self, c: &Value, host: &mut dyn Host) -> Result<()> {
+        if let Value::Entity(t, _) = c
             && self.module.program.ty(*t).stored
-            && let Some(r) = host.call(self, "table", "changed", std::slice::from_ref(&c))
+            && let Some(r) = host.call(self, "table", "changed", std::slice::from_ref(c))
         {
             r?;
         }
-        Ok(c)
+        Ok(())
     }
 
     fn set_field_only(&self, c: Value, name: &str, v: Value) -> Result<Value> {

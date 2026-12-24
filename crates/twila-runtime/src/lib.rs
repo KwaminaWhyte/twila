@@ -46,6 +46,8 @@ pub mod widgets;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_places;
+#[cfg(test)]
 mod tests_rich;
 #[cfg(test)]
 mod tests_widgets;
@@ -4330,6 +4332,19 @@ const GONE: &str = "this screen is gone";
 /// becomes "1 min ago" at most this late, and the phone wakes no more often.
 const CLOCK_TICK: f64 = 60.0;
 
+impl Runtime {
+    /// A `state` has a new value: what shows it is drawn again, and it's
+    /// saved if it's `stored`.
+    fn member_changed(&mut self, inst: InstanceId, k: u32) {
+        self.changed.insert((inst, k));
+        if self.stored_key(inst, k).is_some() {
+            self.unsaved.insert((inst, k));
+        }
+        invalidate(&mut self.instances);
+        self.dirty = true;
+    }
+}
+
 fn invalidate(instances: &mut HashMap<InstanceId, Instance>) {
     for i in instances.values_mut() {
         for s in &mut i.slots {
@@ -4446,12 +4461,34 @@ impl Host for Runtime {
             .get_mut(&inst)
             .ok_or_else(|| Crash::new(GONE))?;
         i.slots[k as usize] = Slot::Value(v);
-        self.changed.insert((inst, k));
-        if self.stored_key(inst, k).is_some() {
-            self.unsaved.insert((inst, k));
+        self.member_changed(inst, k);
+        Ok(())
+    }
+
+    fn lend_member(&mut self, vm: &Vm, inst: InstanceId, k: u32) -> twila_vm::Result<Value> {
+        let v = self.member(vm, inst, k)?;
+        if let Some(i) = self.instances.get_mut(&inst)
+            && let Slot::Value(held) = &mut i.slots[k as usize]
+        {
+            *held = Value::Unit;
         }
-        invalidate(&mut self.instances);
-        self.dirty = true;
+        Ok(v)
+    }
+
+    fn give_member(
+        &mut self,
+        _: &Vm,
+        inst: InstanceId,
+        k: u32,
+        v: Value,
+        changed: bool,
+    ) -> twila_vm::Result<()> {
+        if let Some(i) = self.instances.get_mut(&inst) {
+            i.slots[k as usize] = Slot::Value(v);
+            if changed {
+                self.member_changed(inst, k);
+            }
+        }
         Ok(())
     }
 

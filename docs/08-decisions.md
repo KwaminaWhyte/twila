@@ -616,3 +616,11 @@ Each record: **Context → Decision → Consequences.** Change a decision by add
   - **Values are ones a program meets:** numbers up to a million, not the ends of `Int`, where any sum overflows and every property about sums would fail.
   - **A failure is made simpler** by trying shorter, nearer zero and `none`, at most 1,000 more runs, keeping any that still fails, whatever way it fails.
 - **Consequences:** Runs in the test host (`twila-runtime/src/property.rs`), so apps carry none of it, and on a phone the values are made on the computer. A property that launches the app launches it for each run, so give it a small `runs:`. No way yet to say "a number from 1 to 10": write `n.abs() % 10 + 1` in the block, and add ranges on evidence.
+
+### ADR-070: Values change where they are
+- **Context:** `rows.append(x)` on `state`, on an entity's field or on a `var` a closure shares read the list, changed a copy and stored it back: 20,000 appends copied 20,000 lists (736 ms, against 3 ms for a local). `rows[i].done = true` in a loop was worse. An index was also worked out again for each step: `xs[next()].tags.append(5)` called `next` three times.
+- **Decision:** A change names its place once, as a path from what holds it (a screen's member, a binding, a shared `var`, an entity, a local), and one op walks the path and changes the value at its end (`twila-vm/src/places.rs`). What holds the value gives it up for that moment, so nothing on the way has a second owner and only what a copy elsewhere still needs is copied.
+  - **None of the program's code runs while a value is given up.** Indexes and arguments are worked out before; `removeWhere`, which calls a block, works on the value in its place and then sets the result.
+  - **A change that crashes gives the value back as it was.**
+  - **The change says whether anything is different**, so the screen is drawn again without comparing lists. An entity on the way changes by itself, as before.
+- **Consequences:** Both backends run the same code for it. The order is now: indexes, then arguments, then the change. `rows.append(add())`, where `add` changes `rows` too, keeps both changes; before, the first was lost, also across an `await`.

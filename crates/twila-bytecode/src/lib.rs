@@ -10,7 +10,6 @@ use std::collections::HashMap;
 mod places;
 mod takes;
 
-use places::mentions;
 pub use twila_mir as mir;
 use twila_mir::{
     AssignOp, BinOp, Callee, ConstId, Expr, FnId, Lit, Nav, Pat, Place, Program, Slot, TypeId,
@@ -103,6 +102,13 @@ pub enum Op {
     MakeView(Name, u32, u16, u32),
     /// Container, arguments: the changed container, then the result.
     Mutate(Name, u16),
+    /// The new value, the path's indexes, what the path starts from (this
+    /// many in all): changes the value there where it is. Pushes what the
+    /// path starts from, changed if it's a plain value.
+    SetAt(u32, u16),
+    /// The path's indexes, arguments, what the path starts from:
+    /// `rows[i].tags.append(x)`. Pushes as `SetAt`, then the result.
+    MutateAt(u32, Name, u16),
     Case(TypeId, u32, u16),
 
     Binary(BinOp),
@@ -182,6 +188,23 @@ pub struct Module {
     pub names: Vec<String>,
     /// Argument-name lists for `MakeView`.
     pub lists: Vec<Vec<Name>>,
+    /// The ways to what `SetAt` and `MutateAt` change.
+    pub paths: Vec<Path>,
+}
+
+/// The way from a value to one inside it.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Path {
+    /// From a screen: its member.
+    pub member: Option<u32>,
+    pub steps: Vec<Step>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub enum Step {
+    Field(Name),
+    /// An index on the stack.
+    Index,
 }
 
 impl Module {
@@ -201,12 +224,14 @@ pub fn compile(program: Program) -> Module {
     let program = twila_reactive::plan(program);
     let mut names = Names::default();
     let mut lists = Vec::new();
+    let mut paths = Vec::new();
     let mut code = Vec::new();
     for f in &program.fns {
         let mut c = Compiler {
             ops: Vec::new(),
             names: &mut names,
             lists: &mut lists,
+            paths: &mut paths,
             boxed: f.locals.iter().map(|l| l.boxed).collect(),
             n_slots: f.locals.len() as u32,
             loops: Vec::new(),
@@ -234,6 +259,7 @@ pub fn compile(program: Program) -> Module {
         code,
         names: names.list,
         lists,
+        paths,
     }
 }
 
@@ -265,6 +291,7 @@ struct Compiler<'a> {
     ops: Vec<Op>,
     names: &'a mut Names,
     lists: &'a mut Vec<Vec<Name>>,
+    paths: &'a mut Vec<Path>,
     boxed: Vec<bool>,
     n_slots: u32,
     loops: Vec<Loop>,
@@ -621,7 +648,10 @@ impl Compiler<'_> {
             Expr::Assign(p, op, v) => {
                 if *op == AssignOp::Set {
                     self.expr(v);
+                    self.store(p);
                 } else {
+                    // Read and written, but worked out once.
+                    let p = &self.settle(p);
                     self.read(p);
                     self.expr(v);
                     self.op(Op::Binary(match op {
@@ -631,27 +661,11 @@ impl Compiler<'_> {
                         AssignOp::Div => BinOp::Div,
                         AssignOp::Set => unreachable!(),
                     }));
+                    self.store(p);
                 }
-                self.store(p);
                 self.op(Op::Unit);
             }
-            Expr::Mutate(p, name, args) => {
-                // A local list changed in place: take it out of its slot so
-                // nothing else holds it and the change doesn't copy it (a
-                // loop of `append`s stays linear). Not when the arguments
-                // read the same local, or a closure shares it (boxed).
-                match p {
-                    Place::Local(s) if !self.boxed[*s as usize] && !mentions(args, *s) => {
-                        self.op(Op::Take(*s));
-                    }
-                    _ => self.read(p),
-                }
-                let n = self.args(args);
-                let name = self.name(name);
-                self.op(Op::Mutate(name, n));
-                self.op(Op::Swap);
-                self.store(p);
-            }
+            Expr::Mutate(p, name, args) => self.mutate(p, name, args),
             Expr::Binding(p) => self.binding(p),
             Expr::Nav(kind, ops) => {
                 for e in ops {
@@ -906,6 +920,7 @@ impl Module {
             code: self.code.clone(),
             names: self.names.clone(),
             lists: self.lists.clone(),
+            paths: self.paths.clone(),
         };
         postcard::to_stdvec(&stripped).expect("a module always serializes")
     }
