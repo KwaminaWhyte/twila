@@ -1085,7 +1085,7 @@ impl Host for TestHost<'_> {
     }
     fn call(
         &mut self,
-        _: &Vm,
+        vm: &Vm,
         module: &str,
         name: &str,
         args: &[Value],
@@ -1139,6 +1139,7 @@ impl Host for TestHost<'_> {
                     vec![("app", Value::Int(self.apps.len() as i64 - 1))],
                 )))
             }
+            ("global", "forAll") => Some(crate::property::for_all(vm, self, args)),
             ("TestApp", _) => Some(self.test_app(name, args)),
             // Records live in an app's storage, and each launch has its own.
             ("table", _) => Some(Err(Crash::new(

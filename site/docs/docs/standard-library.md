@@ -320,6 +320,7 @@ Built in, with no import. The phone answers each call; tests stand in for it. Se
 | `launch(screen, locale: String? = none)` | Starts an app in a test and gives a `TestApp`; only inside `test`. `locale: "fr"` starts it in that language, else English |
 | `fail("reason")` | Stops the program: for bugs and impossible states |
 | `expect(condition)` | Fails the test unless the condition holds, saying what each side of a comparison was; only inside `test`. See [Tests](/docs/tests#what-a-test-can-do) |
+| `forAll<T>(runs: Int = 100) { x in ... }` | Runs the block on many values of `T`, and says the simplest that fails; only inside `test`. See [Try many values](/docs/tests#try-many-values) |
 
 ## TestApp
 

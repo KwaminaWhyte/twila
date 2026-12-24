@@ -101,7 +101,7 @@ builtins! {
     "Bluetooth" Type Everywhere, "BluetoothDevice" Type Everywhere,
     "BluetoothReading" Type Everywhere, "BluetoothError" Type Everywhere,
     // docs/05 §4 tests
-    "launch" Function Tests, "expect" Function Tests,
+    "launch" Function Tests, "expect" Function Tests, "forAll" Function Tests,
 }
 
 pub struct StdModule {

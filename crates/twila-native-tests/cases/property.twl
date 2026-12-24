@@ -1,0 +1,106 @@
+// `forAll` (ADR-069): what it makes, and the simplest value it finds that
+// fails. Run on both backends, which must make and find the same.
+// "traps: <message>" must crash with that message.
+
+type Item {
+  title: String
+  price: Int
+  tags: List<String> = []
+}
+
+enum Drawing {
+  dot
+  circle(r: Float)
+  group(parts: List<Drawing>)
+}
+
+entity Person {
+  var name: String
+  var friend: Person?
+}
+
+type Endless {
+  next: Endless
+}
+
+fn count(d: Drawing) -> Int {
+  match d {
+    .dot => 1
+    .circle(r) => 1
+    .group(parts) => parts.sum { count(it) }
+  }
+}
+
+// Forgets 13.
+fn total(xs: List<Int>) -> Int {
+  var t = 0
+  for x in xs {
+    if x != 13 {
+      t += x
+    }
+  }
+  return t
+}
+
+test "what holds for all passes" {
+  forAll<List<Int>>() { xs in
+    let sorted = xs.sorted(by: { it })
+    expect(sorted.count == xs.count)
+    for i in 1..<sorted.count.max(1) {
+      expect(sorted[i - 1] <= sorted[i])
+    }
+  }
+  forAll<Set<Date?>>() { s in expect(s.toList().toSet() == s) }
+  forAll<Item>(runs: 20) { item in expect(item == item.with(title: item.title)) }
+}
+
+test "it runs as often as asked, small values first" {
+  var made: List<Int> = []
+  forAll<Int>(runs: 40) { n in made.append(n.abs()) }
+  expect(made.count == 40)
+  expect(made[0] < 100)
+  expect(made.any { it > 30 })
+}
+
+test "the block can change what it gets" {
+  forAll<Person>() { p in
+    p.name = "Ama"
+    expect(p.name == "Ama")
+  }
+}
+
+test "traps: for [13], the simplest found that fails" {
+  forAll<List<Int>>(runs: 2000) { xs in expect(total(xs) == xs.sum { it }) }
+}
+
+test "traps: for 50, the simplest found that fails" {
+  forAll<Int>() { n in expect(n < 50) }
+}
+
+test "traps: , price: 10, tags: []), the simplest" {
+  forAll<Item>() { item in expect(item.title.count < 4 || item.price < 10) }
+}
+
+test "traps: for .group(parts: []), the simplest" {
+  forAll<Drawing>() { d in expect(count(d) > 0) }
+}
+
+test "traps: , friend: none)), the simplest" {
+  forAll<Person>() { p in expect(p.friend == none) }
+}
+
+test "traps: division by zero" {
+  forAll<Int>() { n in expect(100 / n <= 100) }
+}
+
+test "traps: `forAll` can't make values of `Endless`: each has another inside, without end" {
+  forAll<Endless>() { e in expect(true) }
+}
+
+test "traps: `forAll` can't make values of a type it doesn't know" {
+  forAll() { n in expect(true) }
+}
+
+test "traps: `runs: 0` would try nothing" {
+  forAll<Int>(runs: 0) { n in expect(true) }
+}

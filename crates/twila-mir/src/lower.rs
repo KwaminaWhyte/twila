@@ -1938,6 +1938,16 @@ impl<'c> Lower<'c> {
         if matches!(&callee, Callee::Builtin(m, n) if m == "json" && n == "decode") {
             args.push(Some(self.decode_shape(e)));
         }
+        if matches!(&callee, Callee::Builtin(m, n) if m == "global" && n == "forAll") {
+            // What its block takes: the type of the values to make.
+            let block = (self.c.call_args.get(&(self.file, e)))
+                .and_then(|a| a.given.get(1).copied().flatten());
+            let shape = match block.and_then(|b| self.ty(b)) {
+                Some(Ty::Fn(f)) => f.params.first().map_or(Shape::Any, |t| self.shape(t)),
+                _ => Shape::Any,
+            };
+            args.push(Some(self.shape_index(shape)));
+        }
         Expr::Call {
             callee,
             args,
@@ -1949,6 +1959,10 @@ impl<'c> Lower<'c> {
     /// shape of what it gives.
     fn decode_shape(&mut self, e: ExprId) -> Expr {
         let shape = self.ty(e).map_or(Shape::Any, |t| self.shape(t));
+        self.shape_index(shape)
+    }
+
+    fn shape_index(&mut self, shape: Shape) -> Expr {
         let i = match self.out.shapes.iter().position(|s| *s == shape) {
             Some(i) => i,
             None => {

@@ -4,6 +4,10 @@ Every release of Twila, newest first. During the alpha a release may change the 
 
 ## Unreleased
 
+### New
+
+- **`forAll` in tests** (ADR-069): `forAll<List<Int>>() { xs in expect(...) }` runs its block on 100 made-up values, your own types included. When one fails, the test says the simplest value that does: `for [13], the simplest found that fails`. See [Tests](https://twila.dev/docs/tests#try-many-values).
+
 ### Faster
 
 - **`filter`, `map`, `count`, `sum` and the others over a list** run their closure about 5 to 8 times faster, in release and in `twila dev` (ADR-068). A tick in a 10,000-row list that counts the done ones takes a quarter of the time it did.

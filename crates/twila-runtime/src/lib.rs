@@ -25,6 +25,7 @@ pub mod net;
 pub mod pay;
 mod persist;
 pub mod pool;
+mod property;
 mod purchases;
 mod push;
 mod region;

@@ -2152,4 +2152,7 @@ extern module global {
   // expected and, for a comparison, what each side was:
   // `expect(bank.handedOff() == ["called 0302000000"])`.
   fn expect(condition: Bool)
+  // In a test: runs the block on many values of `T` and says the simplest
+  // that fails: `forAll<List<Int>>() { xs in expect(total(xs) >= 0) }`.
+  fn forAll<T>(runs: Int = 100, property: fn(T))
 }

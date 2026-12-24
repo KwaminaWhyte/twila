@@ -367,6 +367,12 @@ pub fn show(p: &Program, v: &Value) -> String {
             let parts: Vec<String> = items.iter().map(|x| show(p, x)).collect();
             format!("[{}]", parts.join(", "))
         }
+        Value::Map(m) if !m.is_empty() => {
+            let parts: Vec<String> = (m.iter())
+                .map(|(k, v)| format!("{}: {}", show(p, k), show(p, v)))
+                .collect();
+            format!("[{}]", parts.join(", "))
+        }
         Value::Token(t) => format!(".{t}"),
         Value::Float(x) => {
             let s = twila_vm::value::float(*x);

@@ -605,3 +605,14 @@ Each record: **Context → Decision → Consequences.** Change a decision by add
   - **A change to a local's field or item** (`next.x += 1`, `xs[i] = v`) happens in place when nothing else holds the value.
   - **Same results, tested with random programs:** `twila-native-tests/random.rs` writes 150 functions, the same on every build, and each runs on both backends with ordinary and awkward arguments. The value or the crash, with its trace, must be the same. `TWILA_RANDOM=7:700` tries another seed.
 - **Consequences:** `bench/compute.twl` and the numbers are in [06](06-performance-and-reliability.md). Work on records, texts and lists still goes through `Value`, so it gains much less than work on numbers. Two ways to run a closure and two generators have to stay in step with the VM; the tests above are what holds them there. ADR-015's second generator is this one, function by function, not a replacement.
+
+### ADR-069: `forAll` in tests makes up the values
+- **Context:** A test checks the values its writer thought of. The random programs of ADR-068 found what hand-written cases hadn't, and other languages offer the same for a program's own functions (QuickCheck, Hypothesis, Blood's property tests).
+- **Decision:**
+  - **`forAll<T>(runs: Int = 100, property: fn(T))`**, a function that only works in a `test`, like `expect`. `T` is named in the call, `forAll<List<Int>>() { xs in ... }`: the grammar has that form already. Types on a block's parameters (`{ (xs: List<Int>) in ... }`) would be new syntax for one function.
+  - **One value a run.** Several come as a `type` that has them, which also names them in the failure.
+  - **The type says how to make it**, from the shapes decoding uses, so a program's own types need nothing written. What can't be made (a view, a color, a type that holds itself without end) fails the test and says so.
+  - **The same values every run.** A test that fails now and then teaches people to ignore it. `runs:` tries more.
+  - **Values are ones a program meets:** numbers up to a million, not the ends of `Int`, where any sum overflows and every property about sums would fail.
+  - **A failure is made simpler** by trying shorter, nearer zero and `none`, at most 1,000 more runs, keeping any that still fails, whatever way it fails.
+- **Consequences:** Runs in the test host (`twila-runtime/src/property.rs`), so apps carry none of it, and on a phone the values are made on the computer. A property that launches the app launches it for each run, so give it a small `runs:`. No way yet to say "a number from 1 to 10": write `n.abs() % 10 + 1` in the block, and add ranges on evidence.

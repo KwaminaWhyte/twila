@@ -143,6 +143,31 @@ Set a [stepper](/docs/views#steppers-and-sliders) with `enter`, by the start of 
 
 A screen opened with `await go` hands back `none` when a test leaves it with `goBack()` or `dismiss()`. Tap the choice to hand a value back.
 
+## Try many values
+
+`expect` checks the values you thought of. `forAll` makes up others: it runs its block 100 times, each with another value of the type you name.
+
+```twl
+test "sorting keeps every item" {
+  forAll<List<Int>>() { xs in
+    expect(xs.sorted(by: { it }).count == xs.count)
+  }
+}
+```
+
+When a value fails, `forAll` looks for simpler ones that fail too, and the test says the simplest. Here `total` was written to skip 13 by mistake:
+
+```
+✗ total adds them all
+    fail: expected `total(xs) == xs.sum { it }`, but `total(xs)` is 0 and `xs.sum { it }` is 13
+      for [13], the simplest found that fails (run 13 of 2000)
+```
+
+- It works with `Int`, `Float`, `Bool`, `String`, `Id`, `Date`, `Duration`, `Money`, `Location`, lists, sets, maps, optionals, and your own `type`, `entity` and `enum`. For several values at once, name a `type` that has them.
+- Values start small. Numbers go up to a million, texts include spaces, quotes, accents and emoji, and all `Money` is in GHS.
+- The values are the same on every run, so a test that passes keeps passing. `forAll<Int>(runs: 2000)` tries more.
+- Ask for what always holds: decoding what you encoded gives it back, a discount is never more than the price, an order doesn't change a total.
+
 ## A wider window
 
 A headless test starts in a phone-sized window, 390 by 844 points. `resize` makes it any size, so you can test the layout a tablet or a turned phone gets from [`device.window()`](/docs/views#fit-the-screen-tablets-and-turned-phones):
