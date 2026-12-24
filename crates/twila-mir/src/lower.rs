@@ -509,6 +509,7 @@ impl<'c> Lower<'c> {
                     name: pname,
                     default,
                     bind: p.bind,
+                    shape: Shape::Any,
                 }
             })
             .collect();
@@ -519,6 +520,7 @@ impl<'c> Lower<'c> {
                     name: "self".into(),
                     default: None,
                     bind: false,
+                    shape: Shape::Any,
                 },
             )]
         };
@@ -602,6 +604,7 @@ impl<'c> Lower<'c> {
                                 name: m.local(*p).name.text.clone(),
                                 default: None,
                                 bind: false,
+                                shape: Shape::Any,
                             },
                         ));
                     }
@@ -689,6 +692,7 @@ impl<'c> Lower<'c> {
                     name: "self".into(),
                     default: None,
                     bind: false,
+                    shape: Shape::Any,
                 },
             ));
         }
@@ -705,6 +709,7 @@ impl<'c> Lower<'c> {
                     name: pname,
                     default,
                     bind: p.bind,
+                    shape: self.local_shape(self.file, p.local),
                 },
             ));
         }
@@ -1204,6 +1209,10 @@ impl<'c> Lower<'c> {
             hir::Literal::None => Lit::None,
             hir::Literal::Color(c) => Lit::Color(c.clone()),
         }
+    }
+
+    fn local_shape(&self, file: FileId, l: hir::LocalId) -> Shape {
+        (self.c.local_tys.get(&(file, l))).map_or(Shape::Any, |t| self.shape(t))
     }
 
     /// `t` is the built-in type called `name` (or an optional of one).
@@ -2118,6 +2127,7 @@ impl<'c> Lower<'c> {
                         name: m.local(*p).name.text.clone(),
                         default: None,
                         bind: m.local(*p).binding,
+                        shape: self.local_shape(file, *p),
                     },
                 )
             })

@@ -2,6 +2,14 @@
 
 Every release of Twila, newest first. During the alpha a release may change the language; each change that can break your code is listed under **Breaking**.
 
+## Unreleased
+
+### Faster
+
+- **`filter`, `map`, `count`, `sum` and the others over a list** run their closure about 5 to 8 times faster, in release and in `twila dev` (ADR-068). A tick in a 10,000-row list that counts the done ones takes a quarter of the time it did.
+- **Release code that works on numbers** runs about 20 to 30 times faster: loops, arithmetic and functions that call each other hold an `Int` as the processor does (ADR-068). Code that is mostly records, texts and lists gains less.
+- **Changing a field or an item of a local** (`next.x += 1`, `xs[i] = v`) no longer copies the whole value.
+
 ## 0.1.0-alpha.7 (2026-12-22)
 
 Upgrade with `brew upgrade twila`, or run the install script again.

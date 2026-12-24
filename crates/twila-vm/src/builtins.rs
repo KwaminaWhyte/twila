@@ -82,7 +82,7 @@ pub(crate) fn characters(s: &str) -> impl Iterator<Item = &str> {
 
 /// A `Float` rounded to a whole number, as an `Int`. One too big for an
 /// `Int` traps, like any overflow; "not a number" (0.0 / 0.0) is 0.
-fn whole(x: f64) -> Result<Value> {
+pub(crate) fn whole(x: f64) -> Result<Value> {
     const LIMIT: f64 = 9_223_372_036_854_775_808.0; // 2^63
     if x.is_nan() || (-LIMIT..LIMIT).contains(&x) {
         return Ok(Value::Int(x as i64));

@@ -313,10 +313,11 @@ pub struct ThemeToken {
 }
 
 /// A type as decoding sees it: what JSON fits it, and what it becomes.
-#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Shape {
     /// Anything: kept as it was parsed (a type parameter, `Map` values
     /// of unknown type, types decoding doesn't know).
+    #[default]
     Any,
     Int,
     Float,
@@ -408,6 +409,9 @@ pub struct Param {
     pub default: Option<FnId>,
     /// `bind todo: Todo`: the caller passes a binding.
     pub bind: bool,
+    /// Its type, for the release generator. Not in the embedded module.
+    #[serde(skip)]
+    pub shape: Shape,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]

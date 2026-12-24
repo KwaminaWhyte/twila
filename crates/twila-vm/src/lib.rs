@@ -12,6 +12,7 @@ mod builtins;
 pub mod debug;
 mod each;
 mod lists;
+pub mod native;
 mod quick;
 
 pub use builtins::{json, location, metres_between, region, seed, sha256_hex};
@@ -330,12 +331,7 @@ impl Vm {
         self.go_deeper(f)?;
         let r = nf(self, args, host);
         self.depth.set(self.depth.get() - 1);
-        r.map_err(|mut c| {
-            if c.trace.len() < MAX_TRACE {
-                c.trace.push(self.frame_name(f));
-            }
-            c
-        })
+        r.map_err(|c| self.through(f, c))
     }
 
     /// Start calling `f` (a function value or a `FnId` as `Value::Bound`...).
@@ -764,7 +760,7 @@ impl Vm {
             Op::SetField(n) => {
                 let v = pop!();
                 let c = pop!();
-                let c = self.set_field(c, m.name(n), v, host)?;
+                let c = self.change(c, n, v, host)?;
                 s.push(c);
             }
             Op::MatchText(n) => {
@@ -1174,7 +1170,7 @@ impl Vm {
     }
 
     /// The text of a string literal.
-    fn text(&self, n: bytecode::Name) -> &Value {
+    pub fn text(&self, n: bytecode::Name) -> &Value {
         self.texts[n as usize].get_or_init(|| Value::str(self.module.name(n)))
     }
 

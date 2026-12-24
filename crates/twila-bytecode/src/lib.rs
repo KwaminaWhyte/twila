@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 
 mod places;
+mod takes;
 
 use places::mentions;
 pub use twila_mir as mir;

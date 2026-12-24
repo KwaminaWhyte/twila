@@ -12,12 +12,14 @@ fn every_example_generates() {
         if p.extension().is_some_and(|x| x == "twl") {
             let m = module(&std::fs::read_to_string(&p).unwrap());
             let rs = generate(&m);
-            assert!(rs.contains("pub static NATIVES"), "{}", p.display());
+            let (_, table) = rs.split_once("pub static NATIVES").expect("a table");
             assert_eq!(
-                rs.matches("Some(f").count()
-                    + rs.matches("None,").count()
-                    + rs.matches("None]").count(),
-                m.code.len()
+                table.matches("Some(f").count()
+                    + table.matches("None,").count()
+                    + table.matches("None]").count(),
+                m.code.len(),
+                "{}",
+                p.display()
             );
         }
     }
@@ -27,6 +29,34 @@ fn every_example_generates() {
 fn loops_become_blocks() {
     let m = module("fn sum(n: Int) -> Int { var t = 0; for i in 0..<n { t += i }; return t }");
     let rs = generate(&m);
-    assert!(rs.contains("twila_vm::iter_next"), "{rs}");
+    // Numbers are Rust's own (ADR-068).
+    assert!(rs.contains("native::next_int"), "{rs}");
+    assert!(rs.contains("native::add"), "{rs}");
     assert!(rs.contains("continue;"));
+
+    let m = module("fn sum(l: List<Int>) -> Int { var t = 0; for i in l { t += i }; return t }");
+    let rs = generate(&m);
+    assert!(rs.contains("twila_vm::iter_next"), "{rs}");
+}
+
+/// No Twila code compiles to this (an assignment inside an expression is in a
+/// block of its own), but the ops allow it.
+#[test]
+fn a_store_keeps_the_old_value_on_the_stack() {
+    use twila_bytecode::Op;
+    use twila_bytecode::mir::BinOp;
+
+    let mut m = module("fn f(n: Int) -> Int { return n + 1 }");
+    m.code[0].ops = vec![
+        Op::Load(0),
+        Op::Int(5),
+        Op::Store(0),
+        Op::Load(0),
+        Op::Binary(BinOp::Sub),
+        Op::Return,
+    ];
+    let rs = generate(&m);
+    let at = |s: &str| rs.find(s).unwrap_or_else(|| panic!("no `{s}` in {rs}"));
+    assert!(at("let x1: i64 = v0;") < at("v0 = 5i64;"), "{rs}");
+    at("native::sub(x1, v0)?");
 }

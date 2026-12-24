@@ -74,6 +74,25 @@ fn zero() -> Int { [0].first ?? 0 }
 
 fn nan() -> Float { zero().toFloat() / zero().toFloat() }
 
+fn besideItself(n: Int, up: Bool) -> Int {
+  var a = n
+  let first = a + (if up {
+    a = a * 10
+    a
+  } else {
+    a += 1
+    a
+  }) + a
+  var x = 0.5
+  let second = x * (if up {
+    x = 4.0
+    x
+  } else {
+    x
+  }) + x
+  return first * 100 + second.round()
+}
+
 test "text counts the characters a person sees" {
   expect("👨‍👩‍👧".count == 1)
   expect("🇬🇭🇬🇧".count == 2)
@@ -316,4 +335,9 @@ test "a change in place stays out of copies" {
 test "traps: is outside the list" {
   var xs = [1]
   xs[3] = 1
+}
+
+test "an expression that changes what's beside it" {
+  expect(besideItself(3, up: true) == 6306)
+  expect(besideItself(3, up: false) == 1101)
 }
