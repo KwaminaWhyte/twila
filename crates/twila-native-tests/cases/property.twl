@@ -77,6 +77,14 @@ test "traps: for 50, the simplest found that fails" {
   forAll<Int>() { n in expect(n < 50) }
 }
 
+// Whole numbers sort their own way: the same order, equal ones as they came.
+test "sorting by an Int is sorting by a Float" {
+  forAll<List<Item>>() { items in
+    let few = items.map { Item(title: it.title, price: it.price % 3, tags: it.tags) }
+    expect(few.sorted(by: { it.price }) == few.sorted(by: { it.price.toFloat() }))
+  }
+}
+
 test "traps: , price: 10, tags: []), the simplest" {
   forAll<Item>() { item in expect(item.title.count < 4 || item.price < 10) }
 }

@@ -14,7 +14,8 @@ Every release of Twila, newest first. During the alpha a release may change the 
 - **Release code that works on numbers** runs about 20 to 30 times faster: loops, arithmetic and functions that call each other hold an `Int` as the processor does (ADR-068). Code that is mostly records, texts and lists gains less.
 - **Changing a field or an item of a local** (`next.x += 1`, `xs[i] = v`) no longer copies the whole value.
 - **Changing a list in `state`, in an entity or shared with a closure** no longer copies the list each time (ADR-070). 20,000 `append`s to a `state` list: 736 to 9 ms; `rows[i].done = true` over 20,000 rows: 1,733 to 11 ms.
-- **Android apps are 0.25 MB smaller** (hello world, arm64: 4.01 to 3.76 MB).
+- **Sorting by an `Int`, and building lists of records,** take about a third less time.
+- **Android apps are 0.23 MB smaller** (hello world, arm64: 4.01 to 3.78 MB).
 - **Launch waits less:** stored state opens while the phone is still making the window, and `background` workers start with the first `background`.
 
 ### Fixed

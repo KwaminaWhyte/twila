@@ -186,6 +186,7 @@ fn compute() {
         let i = m.program.fns.iter().position(|f| f.name == name);
         FnId(i.unwrap_or_else(|| panic!("no `{name}`")) as u32)
     };
+    let only = std::env::var("TWILA_PERF_ONLY").unwrap_or_default();
     println!("{:22} {:>10} {:>10}", "median, us", "vm", "native");
     for (name, n) in [
         ("sumLoop", 20_000),
@@ -196,6 +197,9 @@ fn compute() {
         ("sales", 2_000),
         ("report", 2_000),
     ] {
+        if !only.is_empty() && only != name {
+            continue;
+        }
         let mut took = Vec::new();
         let mut gave = Vec::new();
         for natives in [&[][..], p.natives] {
@@ -211,7 +215,7 @@ fn compute() {
             }
             let mut times = Vec::new();
             let mut last = Value::Unit;
-            for _ in 0..7 {
+            for _ in 0..7 * repeat() {
                 let start = Instant::now();
                 last = vm
                     .call_fn(func(name), vec![arg.clone()], &mut h.rt)

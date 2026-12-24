@@ -206,6 +206,18 @@ impl Vm {
 /// The items in the order of their keys; equal ones as they came.
 #[inline(never)]
 fn sorted(mut keyed: Vec<(Lent, &Value)>) -> Value {
+    // Whole numbers, the usual key, without looking into a value each time.
+    let ints: Option<Vec<(i64, &Value)>> = keyed
+        .iter()
+        .map(|(k, v)| match &**k {
+            Value::Int(n) => Some((*n, *v)),
+            _ => None,
+        })
+        .collect();
+    if let Some(mut ints) = ints {
+        ints.sort_by_key(|p| p.0);
+        return Value::list(ints.into_iter().map(|p| p.1.clone()).collect());
+    }
     keyed.sort_by(|p, q| total_order(&p.0, &q.0));
     Value::list(keyed.into_iter().map(|p| p.1.clone()).collect())
 }

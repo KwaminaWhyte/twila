@@ -891,6 +891,15 @@ impl Vm {
                     props,
                 })));
             }
+            Op::Mutate(name, 1)
+                if matches!(s[..], [.., Value::List(_), _]) && m.name(name) == "append" =>
+            {
+                let v = pop!();
+                if let Some(Value::List(l)) = s.last_mut() {
+                    Rc::make_mut(l).push(v);
+                }
+                s.push(Value::Unit);
+            }
             Op::Mutate(name, n) => {
                 let args = s.split_off(s.len() - n as usize);
                 let c = pop!();

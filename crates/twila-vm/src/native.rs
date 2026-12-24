@@ -200,6 +200,10 @@ impl Vm {
         args: [Value; N],
         host: &mut dyn Host,
     ) -> Result<Value> {
+        // Its arguments are its fields: no stack in between.
+        if let Op::Ctor(t, _) = op {
+            return self.construct(t, args.into(), host);
+        }
         let mut s = self.with(args);
         self.step(op, &mut s, 0, host)?;
         let v = s.pop().unwrap_or_default();
