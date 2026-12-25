@@ -26,6 +26,7 @@ twila-std = { path = "../twila-std" }
 twila-host = { path = "../twila-host" }
 twila-mcp = { path = "../twila-mcp" }
 ed25519-dalek.workspace = true
+rustix = { version = "1.1", features = ["fs"] }  # one `twila build` at a time
 
 [lints]
 workspace = true

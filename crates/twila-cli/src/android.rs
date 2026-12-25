@@ -219,6 +219,10 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
         p.app,
         dir.display()
     );
+    let _turn = match crate::release::wait_for_turn(&p.home) {
+        Ok(t) => t,
+        Err(e) => return fail(&e),
+    };
     if let Err(e) = p.write(&b.module) {
         return fail(&e);
     }
@@ -691,7 +695,7 @@ pub(crate) fn write(path: &Path, text: &str) -> Result<(), String> {
 }
 
 fn run_tool(cmd: &mut Command, what: &str) -> Result<(), String> {
-    let shown = format!("{cmd:?}");
+    let shown = crate::release::shown(cmd);
     let status = cmd
         .status()
         .map_err(|e| format!("can't run {what} ({e}): `twila doctor` checks the Android tools"))?;

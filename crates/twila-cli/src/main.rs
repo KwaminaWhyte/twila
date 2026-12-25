@@ -22,6 +22,7 @@ mod ota;
 mod pkg;
 mod probe;
 mod project;
+mod release;
 mod render;
 mod run;
 mod session;

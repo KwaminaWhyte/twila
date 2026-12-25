@@ -1715,6 +1715,7 @@ name = "twila-cli"
 version = "0.1.0-alpha.9"
 dependencies = [
  "ed25519-dalek",
+ "rustix",
  "twila-codegen-rust",
  "twila-diagnostics",
  "twila-driver",

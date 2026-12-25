@@ -235,6 +235,7 @@ pub fn run(args: &[&str], color: bool) -> ExitCode {
     };
     println!("Building {} ({env}) for {place} in {}", p.name, rel(&p.dir));
     let steps = || -> Result<(), String> {
+        let _turn = crate::release::wait_for_turn(&p.home)?;
         p.write(&b.module)?;
         p.compile_rust(simulator)?;
         if simulator {
@@ -438,7 +439,7 @@ const DEVICE: &str = "aarch64-apple-ios";
 const SIMULATOR: &str = "aarch64-apple-ios-sim";
 
 fn run_tool(cmd: &mut Command, what: &str) -> Result<(), String> {
-    let shown = format!("{cmd:?}");
+    let shown = crate::release::shown(cmd);
     let status = cmd
         .status()
         .map_err(|e| format!("can't run {what} ({e}): `twila doctor` checks the iOS tools"))?;

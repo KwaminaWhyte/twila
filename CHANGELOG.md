@@ -2,6 +2,13 @@
 
 Every release of Twila, newest first. During the alpha a release may change the language; each change that can break your code is listed under **Breaking**.
 
+## Unreleased
+
+### Fixed
+
+- **A failed Google Play build no longer prints the upload key's password.** The message showed the whole Gradle command, `TWILA_KEYSTORE_PASSWORD` included. If one of your builds failed with `--release` and its log is somewhere others can read, change the key's password.
+- **Two `twila build`s at the same time no longer break each other.** They share a build folder, so one could fail, or get the other app's code. The second now waits for the first.
+
 ## 0.1.0-alpha.9 (2026-12-25)
 
 Upgrade with `brew upgrade twila`, or run the install script again, then build your app again. Nothing in the language changed.
