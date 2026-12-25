@@ -7,7 +7,7 @@
 
 #![allow(unsafe_code)]
 
-#[cfg(feature = "game")]
+#[cfg(all(feature = "game", target_vendor = "apple"))]
 mod game;
 
 use std::cell::RefCell;
@@ -1097,9 +1097,9 @@ pub extern "C" fn twila_canvas_attach(
     height: f32,
     scale: f32,
 ) -> bool {
-    #[cfg(feature = "game")]
+    #[cfg(all(feature = "game", target_vendor = "apple"))]
     return game::attach(game, layer, width, height, scale);
-    #[cfg(not(feature = "game"))]
+    #[cfg(not(all(feature = "game", target_vendor = "apple")))]
     {
         let _ = (game, layer, width, height, scale);
         false
@@ -1108,9 +1108,9 @@ pub extern "C" fn twila_canvas_attach(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn twila_canvas_resize(game: u32, width: f32, height: f32, scale: f32) {
-    #[cfg(feature = "game")]
+    #[cfg(all(feature = "game", target_vendor = "apple"))]
     game::resize(game, width, height, scale);
-    #[cfg(not(feature = "game"))]
+    #[cfg(not(all(feature = "game", target_vendor = "apple")))]
     let _ = (game, width, height, scale);
 }
 
@@ -1118,9 +1118,9 @@ pub extern "C" fn twila_canvas_resize(game: u32, width: f32, height: f32, scale:
 /// Ops when the game changed the rest of the app.
 #[unsafe(no_mangle)]
 pub extern "C" fn twila_canvas_frame(game: u32, dt: f64) -> TwilaBytes {
-    #[cfg(feature = "game")]
+    #[cfg(all(feature = "game", target_vendor = "apple"))]
     return game::frame_of(game, dt);
-    #[cfg(not(feature = "game"))]
+    #[cfg(not(all(feature = "game", target_vendor = "apple")))]
     {
         let _ = (game, dt);
         NONE
@@ -1130,17 +1130,17 @@ pub extern "C" fn twila_canvas_frame(game: u32, dt: f64) -> TwilaBytes {
 /// A finger in the canvas view, in points: phase 0 down, 1 moved, 2 up.
 #[unsafe(no_mangle)]
 pub extern "C" fn twila_canvas_touch(game: u32, phase: i32, id: u64, x: f32, y: f32) {
-    #[cfg(feature = "game")]
+    #[cfg(all(feature = "game", target_vendor = "apple"))]
     game::touch(game, phase, id, x, y);
-    #[cfg(not(feature = "game"))]
+    #[cfg(not(all(feature = "game", target_vendor = "apple")))]
     let _ = (game, phase, id, x, y);
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn twila_canvas_detach(game: u32) {
-    #[cfg(feature = "game")]
+    #[cfg(all(feature = "game", target_vendor = "apple"))]
     game::detach(game);
-    #[cfg(not(feature = "game"))]
+    #[cfg(not(all(feature = "game", target_vendor = "apple")))]
     let _ = game;
 }
 
