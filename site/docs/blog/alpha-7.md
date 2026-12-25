@@ -1,7 +1,7 @@
 ---
 title: Twila 0.1.0-alpha.7
 description: The seventh alpha of Twila. A debugger, a Zed extension, apps in a Mac window, and three new rivals in the benchmark.
-prev: { text: Development notes, link: /blog }
+prev: { text: Twila 0.1.0-alpha.8, link: /blog/alpha-8 }
 next: { text: Twila 0.1.0-alpha.2, link: /blog/alpha-2 }
 ---
 

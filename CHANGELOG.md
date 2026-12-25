@@ -2,7 +2,9 @@
 
 Every release of Twila, newest first. During the alpha a release may change the language; each change that can break your code is listed under **Breaking**.
 
-## Unreleased
+## 0.1.0-alpha.8 (2026-12-25)
+
+Upgrade with `brew upgrade twila`, or run the install script again.
 
 ### New
 
@@ -17,6 +19,10 @@ Every release of Twila, newest first. During the alpha a release may change the 
 - **Sorting by an `Int`, and building lists of records,** take about a third less time.
 - **Android apps are 0.23 MB smaller** (hello world, arm64: 4.01 to 3.78 MB).
 - **Launch waits less:** stored state opens while the phone is still making the window, and `background` workers start with the first `background`.
+
+### Breaking
+
+- **A change to an item works out its indexes first, then its arguments, then makes the change** (ADR-070). It matters only when an index or an argument runs code that changes the same value.
 
 ### Fixed
 

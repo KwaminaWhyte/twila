@@ -9,6 +9,10 @@ next: { text: Contributing, link: /docs/contributing }
 
 News from Twila's development, newest first. Follow along on [GitHub](%GITHUB%).
 
+## [Twila 0.1.0-alpha.8](/blog/alpha-8)
+
+Changing a list is up to 150 times faster, code on numbers runs 20 to 30 times faster, Android apps are smaller, and tests can try many made-up values. [Read it](/blog/alpha-8).
+
 ## [Twila 0.1.0-alpha.7](/blog/alpha-7)
 
 A debugger, a Zed extension, apps in a Mac window, and three new rivals in the benchmark. [Read it](/blog/alpha-7).
