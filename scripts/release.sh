@@ -44,6 +44,10 @@ if [ $# -eq 0 ]; then
   set -- aarch64-apple-darwin x86_64-apple-darwin x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu
 fi
 
+# macOS's tar keeps a file's attributes in a `._` file beside it, which on
+# Linux is one more source file for Gradle and cargo to trip on.
+export COPYFILE_DISABLE=1
+
 rm -rf "$work"
 mkdir -p "$work" "$dist"
 
@@ -51,7 +55,7 @@ mkdir -p "$work" "$dist"
 src="$work/share"
 mkdir -p "$src"
 git ls-files -z -- Cargo.toml Cargo.lock 'LICENSE*' crates hosts |
-  tar --null -T - -cf - | tar -xf - -C "$src"
+  tar --no-xattrs --null -T - -cf - | tar -xf - -C "$src"
 
 # The Android dev host: one APK for every tarball.
 # TWILA_ANDROID_APK names one built already (the release workflow builds
@@ -143,7 +147,7 @@ for target in "$@"; do
       fi ;;
   esac
 
-  tar -czf "$dist/$name.tar.gz" -C "$work" "$name"
+  tar --no-xattrs -czf "$dist/$name.tar.gz" -C "$work" "$name"
   built="$built $name.tar.gz"
   say "Wrote $dist/$name.tar.gz ($version)"
 done

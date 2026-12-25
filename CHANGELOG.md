@@ -30,6 +30,7 @@ Upgrade with `brew upgrade twila`, or run the install script again.
 - **`rows.append(add())` keeps both changes** when `add` changes `rows` too, or another task does during an `await` in the arguments. The first was lost.
 - **`app.wait(30)` in a test on a phone passes 30 seconds, no less.** A countdown of one-second sleeps moved on by half of it or so, since each sleep also waited for the time since the phone's last tick.
 - **A test writes dates, numbers and amounts as the app it launched does:** in the phone's language and region, or in `launch(..., locale:)`. `Date.now().format()` in a test on a phone set to US English didn't match the app's.
+- **The Linux packages** no longer carry macOS's `._` files among the Android and Rust sources.
 
 ## 0.1.0-alpha.7 (2026-12-22)
 

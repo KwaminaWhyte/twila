@@ -19,6 +19,8 @@ tar -xzf "$tarball" -C "$tmp/install"
 root="$tmp/install/$name"
 [ -x "$root/bin/twila" ] || { echo "$name.tar.gz has no $name/bin/twila" >&2; exit 1; }
 [ -d "$root/share/twila/hosts" ] || { echo "$name.tar.gz has no share/twila/hosts" >&2; exit 1; }
+stray=$(find "$root" -name '._*' | head -n 1)
+[ -z "$stray" ] || { echo "$name.tar.gz has macOS's own files in it: $stray" >&2; exit 1; }
 
 unset TWILA_HOME
 export TWILA_NO_REPO=1
