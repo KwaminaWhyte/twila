@@ -159,6 +159,19 @@ impl<'a> Pass<'a> {
         }
     }
 
+    /// `x` was only looked at, and nothing reads it again: let go of it now,
+    /// as the VM does. A list still held here when `rows[i].done = ..` runs
+    /// has two owners, and all of it is copied.
+    fn drop_read(&mut self, x: &Item) {
+        match (&x.at, x.kind) {
+            (At::Let(n), Kind::Value | Kind::Never) => self.line(&format!("drop({n});")),
+            (At::Reg(d), Kind::Value | Kind::Never) => {
+                self.line(&format!("{} = Value::Unit;", reg(*d, x.kind)));
+            }
+            _ => {}
+        }
+    }
+
     /// `x` as a `kind`, which is its own or [`Kind::Value`].
     fn held_as(&self, x: &Item, kind: Kind) -> String {
         match kind {
@@ -365,9 +378,7 @@ impl<'a> Pass<'a> {
                 // One a block was given stays where it is until it's written
                 // over: let go of it now, as the VM does.
                 let x = self.pop()?;
-                if let (At::Reg(d), Kind::Value) = (&x.at, x.kind) {
-                    self.line(&format!("{} = Value::Unit;", reg(*d, x.kind)));
-                }
+                self.drop_read(&x);
             }
             Op::Dup => {
                 let x = self.pop()?;
@@ -399,6 +410,7 @@ impl<'a> Pass<'a> {
                     _ => format!("native::not({})?", self.lent(&x)),
                 };
                 self.push_let(Kind::Bool, &not);
+                self.drop_read(&x);
             }
             // A later pass will say what it is.
             Op::Unary(UnOp::Neg) if self.top()? == Kind::Never => {}
@@ -414,6 +426,7 @@ impl<'a> Pass<'a> {
                 let x = self.pop()?;
                 let v = format!("vm.read({}, {n}, host)?", self.lent(&x));
                 self.push_let(Kind::Value, &v);
+                self.drop_read(&x);
             }
             Op::SetField(n) => {
                 let v = self.pop()?;
@@ -426,6 +439,8 @@ impl<'a> Pass<'a> {
                 let c = self.pop()?;
                 let v = format!("twila_vm::index({}, {})?", self.lent(&c), self.lent(&i));
                 self.push_let(Kind::Value, &v);
+                self.drop_read(&c);
+                self.drop_read(&i);
             }
             Op::SetIndex => {
                 let i = self.pop()?;
@@ -438,6 +453,7 @@ impl<'a> Pass<'a> {
                     self.own(&v)
                 );
                 self.push_let(Kind::Value, &v);
+                self.drop_read(&i);
             }
             Op::Call(f, n) => self.call(f, n as usize)?,
             Op::CallValue(n) => {
@@ -445,6 +461,7 @@ impl<'a> Pass<'a> {
                 let f = self.pop()?;
                 let v = format!("vm.call({}, vm.with([{a}]), host)?", self.lent(&f));
                 self.push_let(Kind::Value, &v);
+                self.drop_read(&f);
             }
             Op::CallMethod(name, n) => self.method(name, n as usize)?,
             Op::Jump(a) => {
@@ -455,6 +472,7 @@ impl<'a> Pass<'a> {
                 let x = self.pop()?;
                 let no = format!("!{}", self.truthy(&x));
                 self.go_if(&no, a as usize)?;
+                self.drop_read(&x);
             }
             Op::JumpIfNone(a) => {
                 let x = self.pop()?;
@@ -530,6 +548,7 @@ impl<'a> Pass<'a> {
                 let x = self.pop()?;
                 let v = format!("native::caught({})", self.lent(&x));
                 self.push_let(Kind::Value, &v);
+                self.drop_read(&x);
             }
             Op::Fail(n) => {
                 let a = self.args(n as usize)?;
@@ -611,6 +630,7 @@ impl<'a> Pass<'a> {
             _ => return Err(Unfit),
         };
         let equality = matches!(op, BinOp::Eq | BinOp::Ne);
+        let mut looked = false;
         let (kind, v) = match (a.kind, b.kind) {
             // Nothing's known of one yet: a later pass will say.
             (Kind::Never, _) | (_, Kind::Never) if !compares => {
@@ -650,14 +670,17 @@ impl<'a> Pass<'a> {
                     (Kind::Float, format!("{a} {sign} {b}"))
                 }
             }
-            _ if compares => (
-                Kind::Bool,
-                format!(
-                    "native::test(BinOp::{op:?}, {}, {})?",
-                    self.lent(&a),
-                    self.lent(&b)
-                ),
-            ),
+            _ if compares => {
+                looked = true;
+                (
+                    Kind::Bool,
+                    format!(
+                        "native::test(BinOp::{op:?}, {}, {})?",
+                        self.lent(&a),
+                        self.lent(&b)
+                    ),
+                )
+            }
             _ => (
                 Kind::Value,
                 format!(
@@ -668,6 +691,10 @@ impl<'a> Pass<'a> {
             ),
         };
         self.push_let(kind, &v);
+        if looked {
+            self.drop_read(&a);
+            self.drop_read(&b);
+        }
         Ok(())
     }
 

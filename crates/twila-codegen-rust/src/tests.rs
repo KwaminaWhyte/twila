@@ -60,3 +60,27 @@ fn a_store_keeps_the_old_value_on_the_stack() {
     assert!(at("let x1: i64 = v0;") < at("v0 = 5i64;"), "{rs}");
     at("native::sub(x1, v0)?");
 }
+
+/// Reading a row before changing it mustn't keep the list: with a second
+/// owner, the change copies every row.
+#[test]
+fn a_list_read_is_let_go_before_the_change() {
+    let m = module(
+        "type Row { done: Bool }\n\
+         app A {\n  state rows: List<Row> = []\n  fn mark() {\n    \
+         for i in rows.indices { rows[i].done = !rows[i].done }\n  }\n  \
+         view { Text(\"a\") }\n}",
+    );
+    let rs = generate(&m);
+    let read = rs.find("twila_vm::index(&").expect(&rs);
+    let list = rs[read..].split(['&', ',']).nth(1).unwrap();
+    let change = read
+        + rs[read..]
+            .find("vm.op2(")
+            .or(rs[read..].find("vm.op("))
+            .expect(&rs);
+    assert!(
+        rs[read..change].contains(&format!("drop({list});")),
+        "{list}: {rs}"
+    );
+}
