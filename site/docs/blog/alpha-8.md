@@ -28,7 +28,18 @@ The same goes for lists in an entity, and for a `var` shared with a closure.
 - Release code that works on numbers runs 20 to 30 times faster. Code that is mostly records, texts and lists gains less.
 - Sorting by an `Int`, and building lists of records, takes about a third less time.
 
-These numbers are from a Mac with an M4 Pro, and the table's from `twila test` on it. We haven't measured them on a phone yet.
+These numbers are from a Mac with an M4 Pro, and the table's from `twila test` on it. On 25 December we ran them on a Galaxy S24, a fast phone, against alpha.7:
+
+| Galaxy S24, release build | alpha.7 | alpha.8 |
+| --- | --- | --- |
+| 20,000 `append`s to a list in `state` | 1.80 s | 0.02 s |
+| `rows[i].done = !rows[i].done` over 20,000 rows | 3.63 s | 3.59 s |
+| A tick in a 10,000-row list that counts the done ones | 1.15 ms | 0.16 ms |
+| Cold launch to content, hello world | 104 ms | 102 ms |
+
+The second row is a bug: when the new value reads the row it changes, alpha.8's release code still copies the list. It's fixed on `main` (0.014 s) and will be in the next release. Until then, make the change on a local copy of the list and set the list once.
+
+Launch is about the same as alpha.7: the 2 ms is less than the runs vary. [Every number and the method](https://github.com/KwaminaWhyte/twila/blob/main/bench/results/2026-12-25-galaxy-scg25-alpha8.md).
 
 ## Smaller Android apps
 

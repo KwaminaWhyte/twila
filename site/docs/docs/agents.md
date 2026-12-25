@@ -90,7 +90,7 @@ twila docs --llm --out public
 ```
 
 ```text
-Wrote public/llms-full.txt and public/llms.txt (about 24998 tokens; the budget is 25000).
+Wrote public/llms-full.txt and public/llms.txt (about 24994 tokens; the budget is 25000).
 ```
 
 This site has its own [`/llms.txt`](/llms.txt) too. It lists every docs page as plain Markdown, such as `/docs/tutorial.md`, with code samples written out in full. When the site is built next to a `twila` binary, it also serves [`/llms-full.txt`](/llms-full.txt), made by `twila docs --llm`, and its index links to it.

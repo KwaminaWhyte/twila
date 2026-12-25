@@ -1,0 +1,32 @@
+type Row {
+  id: Int
+  done: Bool = false
+}
+
+app Lists {
+  state rows: List<Row> = []
+  state said = "ready"
+  state began = Date.now()
+
+  view {
+    Column(padding: 40, gap: 20) {
+      Text("result: {said}")
+      Button("Append") {
+        rows = []
+        began = Date.now()
+        for i in 0..<20000 {
+          rows.append(Row(id: i))
+        }
+        said = "append {(Date.now() - began).seconds}"
+      }
+      Button("Mark") {
+        began = Date.now()
+        for i in 0..<rows.count {
+          rows[i].done = !rows[i].done
+        }
+        said = "mark {(Date.now() - began).seconds}"
+      }
+    }
+  }
+}
+

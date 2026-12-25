@@ -1,0 +1,9 @@
+a7 1 | result: append 1.812191 | result: mark 3.627534
+a8 1 | result: append 0.017396 | result: mark 3.593082
+fix 1 | result: append 0.0195 | result: mark 0.01137
+a7 2 | result: append 1.786851 | result: mark 3.628151
+a8 2 | result: append 0.021796 | result: mark 3.593039
+fix 2 | result: append 0.018998 | result: mark 0.013867
+a7 3 | result: append 1.796473 | result: mark 3.645451
+a8 3 | result: append 0.016046 | result: mark 3.588135
+fix 3 | result: append 0.024168 | result: mark 0.018018

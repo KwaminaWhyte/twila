@@ -88,6 +88,18 @@ On 11 December the two Android rows Twila lost were run again on a Galaxy S24 (m
 
 Every number, the method and the raw files are in [the phone run's record](https://github.com/KwaminaWhyte/twila/blob/main/bench/results/2026-12-11-galaxy-scg25-android.md).
 
+On 25 December the same phone ran alpha.8 against the same React Native and Flutter builds. It was charging and warm (38 to 41 °C), and the apps took turns.
+
+| Galaxy S24, alpha.8 | Twila | React Native | Flutter |
+| --- | --- | --- | --- |
+| Cold start to content: list10k, chat | **125, 118 ms** | 160, 167 ms | 172, 166 ms |
+| Cold start to the first frame, content or not: list10k, chat | 124, 117 ms | **114, 114 ms** | 172, 166 ms |
+| Memory (PSS): list10k, chat | **51, 69 MiB** | 113, 131 MiB | 140, 130-142 MiB |
+| Chat CPU, a message a second | **1.10-1.12 %** | 8.6-8.8 % | 1.48 % |
+| Frames late from the app while flinging: list10k, chat | **0-0.11 %**, **0-0.10 %** | 0-0.42 %, 0.30-0.97 % | can't be measured the same way |
+
+React Native puts a frame on screen 3 to 10 ms sooner, but it has no content yet. [The 25 December record](https://github.com/KwaminaWhyte/twila/blob/main/bench/results/2026-12-25-galaxy-scg25-alpha8.md) also compares alpha.7 with alpha.8, and has a list change that alpha.8 still did slowly.
+
 ### A game on a phone
 
 The [Dodge](/examples/dodge) game ran as a release build on the same phone, played by a script for 60 seconds. The goal for games is a steady 60 frames a second in 60 MB or less, on the low-end phone.

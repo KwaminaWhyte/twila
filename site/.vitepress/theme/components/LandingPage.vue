@@ -110,7 +110,7 @@ const measured = [
             <tbody><tr v-for="row in measured" :key="row[0]"><th scope="row">{{ row[0] }}</th><td v-for="value in row.slice(1)" :key="value">{{ value }}</td></tr></tbody>
           </table>
         </div>
-        <p>{{ settings.name }} dropped the most frames here. On a Galaxy S24 it was level with React Native, with 0.22 % late frames or fewer. The goals are 70 ms to content on a Pixel 8a, 90 ms on an iPhone and no blank rows while scrolling. Low-end phones haven’t been measured yet. <a href="/docs/performance">Method, raw data and more frameworks</a></p>
+        <p>{{ settings.name }} dropped the most frames here. On a Galaxy S24 it was level with React Native, with 0.22 % late frames or fewer, and showed content in 118 to 125 ms against 160 to 172 for the other two. The goals are 70 ms to content on a Pixel 8a, 90 ms on an iPhone and no blank rows while scrolling. Low-end phones haven’t been measured yet. <a href="/docs/performance">Method, raw data and more frameworks</a></p>
       </section>
 
       <section class="shell section" aria-labelledby="included-title">

@@ -678,3 +678,9 @@ Checked against a debug build of `abebebf0`. These features are on `main`, after
 - `core.twl` moved: 19 excerpts re-pinned; `file-api`, `device-api` and `gesture-api` copied again, `picture-api` added.
 - `npm run check` passes. Every `#anchor` link on the changed pages was checked against the built HTML. The guide, Examples, Views and Device APIs were looked at in headless Chromium at 1280 and 390 wide, light and dark; ten other changed pages were loaded at 390 with no sideways scroll or errors.
 - Not checked: two-finger gestures by real fingers, the iPhone camera and the widgets on an iPhone.
+
+## alpha.8 on a phone (25 December)
+
+- Performance page, alpha.8 post and landing page: numbers from `bench/results/2026-12-25-galaxy-scg25-alpha8.md` (Galaxy SCG25, 25 Dec, charging and warm). React Native's earlier first frame and the list change alpha.8 still did slowly are both said.
+- The alpha.8 post's workaround (change a local copy, set the list once) was timed in alpha.8's release code on a Mac with `twila-native-tests`: its suite took 0.66 s with the local copy, 1.94 s with the direct form and 0.64 s with neither.
+- Agent reference page: `twila docs --llm` prints about 24994 tokens on alpha.8.

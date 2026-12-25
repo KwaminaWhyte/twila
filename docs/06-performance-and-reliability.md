@@ -75,7 +75,7 @@ Matches the video so results are comparable, then goes further.
 
 **Comparison (8 Dec 2026, emulator and simulator only):** [`bench/results/scorecard.md`](../bench/results/scorecard.md). Against React Native (Expo) and Flutter on the same three apps, Twila is smallest (3.9 MiB APK against 14-19.5; 4.3 MiB iPhone .app against 13-28), first to content (Android 142-162 ms against 179-212; simulator 414-462 ms against 464-479 for React Native) and lightest (22-28 MiB PSS against 46-78). It loses on smooth flinging on Android: 2.7-4.8 % late frames against 0 % for Flutter and React Native, all of them in the RenderThread's draw, filed as a perf task there; and Flutter's chat CPU is a hair lower (0.75 % against 0.83 %, inside the noise). No phone numbers yet.
 
-**Runtime speed on the desktop (24 Dec 2026, M4 Pro, ADR-068, ADR-070).** Medians in µs, release code; none of it measured on a phone yet:
+**Runtime speed on the desktop (24 Dec 2026, M4 Pro, ADR-068, ADR-070).** Medians in µs, release code; on a phone the gains are about the same, [measured on 25 Dec](../bench/results/2026-12-25-galaxy-scg25-alpha8.md):
 
 | | Before | Now |
 |---|---|---|

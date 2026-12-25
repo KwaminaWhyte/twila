@@ -3,6 +3,8 @@
 8 December 2026, **emulator and simulator**, with the two Android rows
 where Twila lost rechecked on a phone on 11 December (Galaxy SCG25,
 Snapdragon 8 Gen 3, Android 17: [2026-12-11-galaxy-scg25-android.md](2026-12-11-galaxy-scg25-android.md)).
+Launch, memory, chat CPU and flinging were run on that phone again with
+alpha.8 on 25 December ([2026-12-25-galaxy-scg25-alpha8.md](2026-12-25-galaxy-scg25-alpha8.md)).
 Apart from those rows nothing here was measured on a phone, so no other
 number stands in for the reference devices in docs/06 §1 (a low-end
 Android phone, a Pixel 8a, an iPhone). Read the rest as a like-for-like

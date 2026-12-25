@@ -1,0 +1,31 @@
+
+running 2 tests
+test perf::compute ... median, us                     vm     native
+sumLoop          20000     4350.7       27.2
+fib                 18     1554.5       35.7
+primes            3000     7417.0      155.1
+balls              200     4837.3     1929.7
+orbit             5000     4507.5       81.9
+sales             2000     1493.2      957.3
+report            2000      169.1      173.2
+ok
+test perf::perf ... list10k  vm     launch  p50  9484.9 us  p95 20477.8 us  max 20477.8 us  (n=5)
+list10k  vm     bind    p50    14.9 us  p95    15.7 us  max   318.0 us  (n=2000)  45 B/bind
+list10k  vm     copy    p50     0.1 us  p95     0.1 us  max     0.2 us  (n=2000)
+list10k  vm     update  p50   167.3 us  p95   186.9 us  max   228.8 us  (n=300)  (tick a row's checkbox)
+list10k  native launch  p50  7491.4 us  p95  7677.4 us  max  7677.4 us  (n=5)
+list10k  native bind    p50    15.2 us  p95    16.1 us  max   251.4 us  (n=2000)  45 B/bind
+list10k  native copy    p50     0.1 us  p95     0.1 us  max     0.2 us  (n=2000)
+list10k  native update  p50   163.6 us  p95   187.1 us  max   476.2 us  (n=300)  (tick a row's checkbox)
+chat     vm     launch  p50  2793.6 us  p95  3341.7 us  max  3341.7 us  (n=5)
+chat     vm     bind    p50    30.8 us  p95    33.9 us  max   616.9 us  (n=2000)  93 B/bind
+chat     vm     copy    p50     0.1 us  p95     0.1 us  max     7.3 us  (n=2000)
+chat     vm     update  p50    64.1 us  p95    67.7 us  max   472.7 us  (n=300)  (a message arrives)
+chat     native launch  p50  1840.1 us  p95  1888.6 us  max  1888.6 us  (n=5)
+chat     native bind    p50    30.3 us  p95    42.4 us  max   562.9 us  (n=2000)  93 B/bind
+chat     native copy    p50     0.1 us  p95     0.1 us  max     1.7 us  (n=2000)
+chat     native update  p50    61.5 us  p95    63.8 us  max   486.9 us  (n=300)  (a message arrives)
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.71s
+
