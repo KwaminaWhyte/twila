@@ -8,7 +8,7 @@ next: {"text":"Documentation","link":"/docs/"}
 
 # Contributing
 
-%PRODUCT% is built in the open on [GitHub](%GITHUB%), in alpha. The latest release is [0.1.0-alpha.8](%GITHUB%/releases/tag/v0.1.0-alpha.8).
+%PRODUCT% is built in the open on [GitHub](%GITHUB%), in alpha. The latest release is [0.1.0-alpha.9](%GITHUB%/releases/tag/v0.1.0-alpha.9).
 
 ## Start here
 

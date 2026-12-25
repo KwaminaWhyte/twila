@@ -16,7 +16,7 @@ Native and Flutter apps from the [11 December run](2026-12-11-galaxy-scg25-andro
 - **Flinging: no change that stands out from the noise.**
 - **One claim didn't hold in release code.** `rows[i].done = !rows[i].done`
   over 20,000 rows still copied the list each time: 3.6 s in alpha.7 and in
-  alpha.8. Fixed after alpha.8: 0.014 s.
+  alpha.8. Fixed in alpha.9: 0.014 s.
 
 ## Conditions
 
@@ -81,7 +81,7 @@ The 4 ms list10k saves at the start doesn't show in the launch times above.
 with two buttons, three runs of each, in turn. Seconds, as the app timed
 itself.
 
-| | alpha.7 | alpha.8 | after alpha.8 |
+| | alpha.7 | alpha.8 | with the fix |
 |---|---|---|---|
 | 20,000 `rows.append(..)` | 1.79-1.81 | 0.016-0.022 | 0.019-0.024 |
 | `rows[i].done = !rows[i].done` for each | 3.63-3.65 | 3.59 | 0.011-0.018 |

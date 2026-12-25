@@ -234,7 +234,7 @@ checksum = "f18aa187839b2bdb1ad2fa35ead8c4c2976b64e4363c386d45ac0f7ee85c9233"
 
 [[package]]
 name = "twila-diagnostics"
-version = "0.1.0-alpha.8"
+version = "0.1.0-alpha.9"
 
 [[package]]
 name = "twila-fuzz"
@@ -248,7 +248,7 @@ dependencies = [
 
 [[package]]
 name = "twila-hir"
-version = "0.1.0-alpha.8"
+version = "0.1.0-alpha.9"
 dependencies = [
  "rowan",
  "twila-diagnostics",
@@ -257,7 +257,7 @@ dependencies = [
 
 [[package]]
 name = "twila-syntax"
-version = "0.1.0-alpha.8"
+version = "0.1.0-alpha.9"
 dependencies = [
  "logos",
  "rowan",
@@ -266,7 +266,7 @@ dependencies = [
 
 [[package]]
 name = "twila-types"
-version = "0.1.0-alpha.8"
+version = "0.1.0-alpha.9"
 dependencies = [
  "twila-diagnostics",
  "twila-hir",
@@ -275,7 +275,7 @@ dependencies = [
 
 [[package]]
 name = "twila-ui-proto"
-version = "0.1.0-alpha.8"
+version = "0.1.0-alpha.9"
 
 [[package]]
 name = "unicode-ident"

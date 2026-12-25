@@ -9,6 +9,10 @@ next: { text: Contributing, link: /docs/contributing }
 
 News from Twila's development, newest first. Follow along on [GitHub](%GITHUB%).
 
+## [Twila 0.1.0-alpha.9](/blog/alpha-9)
+
+A fix for alpha.8: release apps no longer copy a whole list when a change reads the row first. [Read it](/blog/alpha-9).
+
 ## [Twila 0.1.0-alpha.8](/blog/alpha-8)
 
 Changing a list is up to 150 times faster, code on numbers runs 20 to 30 times faster, Android apps are smaller, and tests can try many made-up values. [Read it](/blog/alpha-8).

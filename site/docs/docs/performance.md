@@ -98,7 +98,7 @@ On 25 December the same phone ran alpha.8 against the same React Native and Flut
 | Chat CPU, a message a second | **1.10-1.12 %** | 8.6-8.8 % | 1.48 % |
 | Frames late from the app while flinging: list10k, chat | **0-0.11 %**, **0-0.10 %** | 0-0.42 %, 0.30-0.97 % | can't be measured the same way |
 
-React Native puts a frame on screen 3 to 10 ms sooner, but it has no content yet. [The 25 December record](https://github.com/KwaminaWhyte/twila/blob/main/bench/results/2026-12-25-galaxy-scg25-alpha8.md) also compares alpha.7 with alpha.8, and has a list change that alpha.8 still did slowly.
+React Native puts a frame on screen 3 to 10 ms sooner, but it has no content yet. [The 25 December record](https://github.com/KwaminaWhyte/twila/blob/main/bench/results/2026-12-25-galaxy-scg25-alpha8.md) also compares alpha.7 with alpha.8, and has a list change that alpha.8 still did slowly. [alpha.9](/blog/alpha-9) fixed it.
 
 ### A game on a phone
 

@@ -2,9 +2,11 @@
 
 Every release of Twila, newest first. During the alpha a release may change the language; each change that can break your code is listed under **Breaking**.
 
-## Unreleased
+## 0.1.0-alpha.9 (2026-12-25)
 
-### Faster
+Upgrade with `brew upgrade twila`, or run the install script again, then build your app again. Nothing in the language changed.
+
+### Fixed
 
 - **Changing a row after reading it** (`rows[i].done = !rows[i].done`) no longer copies the list in release code. alpha.8 fixed this for `twila test` and `twila dev`, but a release app still copied every row each time: over 20,000 rows on a Galaxy S24, 3.59 s, now 0.014 s.
 

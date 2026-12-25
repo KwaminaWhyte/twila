@@ -1,7 +1,7 @@
 ---
 title: Twila 0.1.0-alpha.8
 description: The eighth alpha of Twila. Changing a list no longer copies it, code on numbers runs 20 to 30 times faster, and tests can try many made-up values.
-prev: { text: Development notes, link: /blog }
+prev: { text: Twila 0.1.0-alpha.9, link: /blog/alpha-9 }
 next: { text: Twila 0.1.0-alpha.7, link: /blog/alpha-7 }
 ---
 
@@ -37,7 +37,7 @@ These numbers are from a Mac with an M4 Pro, and the table's from `twila test` o
 | A tick in a 10,000-row list that counts the done ones | 1.15 ms | 0.16 ms |
 | Cold launch to content, hello world | 104 ms | 102 ms |
 
-The second row is a bug: when the new value reads the row it changes, alpha.8's release code still copies the list. It's fixed on `main` (0.014 s) and will be in the next release. Until then, make the change on a local copy of the list and set the list once.
+The second row is a bug: when the new value reads the row it changes, alpha.8's release code still copies the list. It's fixed in [alpha.9](/blog/alpha-9), where the same change takes 0.014 s.
 
 Launch is about the same as alpha.7: the 2 ms is less than the runs vary. [Every number and the method](https://github.com/KwaminaWhyte/twila/blob/main/bench/results/2026-12-25-galaxy-scg25-alpha8.md).
 
