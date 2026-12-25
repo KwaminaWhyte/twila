@@ -8,7 +8,7 @@ next: {"text":"Animation","link":"/docs/animation"}
 
 # Theming and dark mode
 
-A `theme` block names your app's colors, text styles and spacing once, so views refer to them by name and a change happens in one place. This whole app comes from the runtime's theme test:
+A `theme` block names your app's colors, text styles and spacing once, so views refer to them by name and a change happens in one place. A whole app with a theme:
 
 <<< @/snippets/themed-app.twl
 
@@ -29,9 +29,9 @@ A `text` token's size, weight and `italic` show on iOS, Android and the web prev
 
 Colors with these names also restyle Twila's built-in controls: `primary`, `onPrimary`, `danger`, `success`, `warning`, `muted`, `text`, `background`, `surface` and `line`. Set `primary` and every primary button follows; set `onPrimary` and the words on those buttons follow too.
 
-`.onPrimary` (the color of words on a primary button), `.surface`, `.background`, `.line` and `.text` work on iOS, Android and the web preview even when your theme doesn't set them, so `Text("Paid", color: .onPrimary)` on a `.primary` card reads well out of the box.
+`.onPrimary` (the color of words on a primary button), `.surface`, `.background`, `.line` and `.text` work on iOS, Android and the web preview even when your theme doesn't set them, so `Text("Paid", color: .onPrimary)` on a `.primary` card reads well.
 
-A token can use a keyword's name, so Ridge Bank writes `color background = #F6F5F1 / #0E1420` and uses `.background` as usual. Any other name, such as `brand`, is yours to use where you choose.
+A token can use a keyword's name, so Ridge Bank writes `color background = #F6F5F1 / #0E1420` and uses `.background` as usual. Any other name, such as `brand`, only colors what you use it on.
 
 A token you don't set falls back to the platform's default. Start with the few you need.
 
@@ -55,7 +55,7 @@ wallet/
 - A weight and `italic` still work: `text quote = 18 italic Fraunces`. A font file holds one face, so when you ask for `bold` or `italic` and the file isn't, the phone makes it bold or slanted for you.
 - For a real bold face, add its own file and name that, like `FrauncesBold` above. It usually looks better than a made-up bold.
 - In a project `twila new` made, `assets/` sits beside `app/`, not in it.
-- Fonts work on iOS, Android and the web preview, in release builds and in `twila dev` alike: a phone's dev session is told which files `assets/` holds, so it finds the font as `twila check` does, whichever file the theme is in. Layout measures text in your font, so rows fit it.
+- Fonts work on iOS, Android and the web preview, in release builds and in `twila dev`, whichever file the theme is in. Layout measures text in your font, so rows fit it.
 
 Misspell a font or a weight and `twila check` tells you, with a fix: see [E0132](/docs/e0132). Only use font files you have the right to ship with your app.
 
@@ -85,7 +85,7 @@ Tapping the text opens its first link. Tests see the words as shown, without the
 
 ## Text size
 
-Text follows the phone's text size setting on iOS and Android. Change it in Settings while the app runs and the text grows or shrinks at once, and layout makes room for it: rows get taller and lines wrap. There's nothing to turn on. Give long labels room to wrap, and try your screens at the largest size.
+Text follows the phone's text size setting on iOS and Android. Change it in Settings while the app runs and the text grows or shrinks at once, and layout makes room for it: rows get taller and lines wrap. Give long labels room to wrap, and try your screens at the largest size.
 
 ## Light and dark
 
@@ -93,7 +93,7 @@ Light or dark follows the device, and switches while the app runs without losing
 
 ### Let people pick
 
-An app people open every day is worth letting them make their own. `Appearance` changes the theme while the app runs (ADR-060):
+`Appearance` changes the theme while the app runs:
 
 ```twl
 component Looks {
@@ -133,8 +133,8 @@ App #5
       Image #8 description="Logo" height=40 source="logo~dark.png" width=120
 ```
 
-Only `Image` follows; `Video`, `Lottie` and a game's pictures take the name as written, and pictures from the web have no twin. Release builds and updates carry the twin like any other asset. See [ADR-047](%GITHUB%/blob/main/docs/08-decisions.md).
+Only `Image` follows; `Video`, `Lottie` and a game's pictures take the name as written, and pictures from the web have no twin. Release builds and updates carry the twin like any other asset. See the [design decisions](%GITHUB%/blob/main/docs/08-decisions.md).
 
-The theme styles the app you build. Every file of a multi-file app sees the app's theme.
+Every file of a multi-file app sees the app's theme.
 
 **Next:** animate changes with [Animation](/docs/animation).

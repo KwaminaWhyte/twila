@@ -5,11 +5,11 @@ description: Pay for a cart three ways. Mobile money over HTTP with typed errors
 
 # Checkout
 
-A checkout screen for a two-item cart, with three ways to pay. **Pay with MoMo** posts the cart to the shop's server and waits for the person to approve it on their phone. **Pay with card** opens the payment provider's checkout page. **Pay with Apple Pay or Google Pay** shows the wallet's sheet, when the phone has one. The screen moves through five states: ready, paying, confirming, paid with a receipt, or failed with a **Try again** button.
+A checkout screen for a two-item cart, with three ways to pay. **Pay with MoMo** posts the cart to the shop's server and waits for the user to approve it on their phone. **Pay with card** opens the payment provider's checkout page. **Pay with Apple Pay or Google Pay** shows the wallet's sheet, when the phone has one. The screen moves through five states: ready, paying, confirming, paid with a receipt, or failed with a **Try again** button.
 
 **Level:** next. **Files:** [`examples/checkout.twl`](%GITHUB%/blob/main/examples/checkout.twl) and [`examples/checkout.mocks.json`](%GITHUB%/blob/main/examples/checkout.mocks.json)
 
-The payment URLs are examples. Nothing here connects to a real payment provider: the mock file answers the shop's server, and tests stand in for the checkout page and the wallet.
+The payment URLs are examples. Nothing here connects to a real payment provider: the mock file answers for the shop's server, and tests stand in for the checkout page and the wallet.
 
 <div class="example-shots">
 <figure class="example-shot"><img src="/examples/checkout.webp" alt="Checkout with Twila stole GHS 250.00, Shea butter GHS 45.00, Total GHS 295.00, a tick, Paid Receipt r-123 and a Done button." width="390" height="848" loading="lazy"><figcaption>After paying: the mock's receipt. Taken before the card and wallet buttons were added.</figcaption></figure>
@@ -44,7 +44,7 @@ examples/checkout.twl
 ✓ 6 passed
 ```
 
-You don't point anything at the mock file. `twila dev` and `twila test` load `checkout.mocks.json` because it sits beside `checkout.twl` with the same name. In the preview, **Pay with MoMo** shows the spinner for a second and a half (the mock's `delay`), then the receipt. **Pay with card** opens the checkout page in a new tab and asks where it came back to.
+`twila dev` and `twila test` load `checkout.mocks.json` because it sits beside `checkout.twl` with the same name. In the preview, **Pay with MoMo** shows the spinner for a second and a half (the mock's `delay`), then the receipt. **Pay with card** opens the checkout page in a new tab and asks where it came back to.
 
 ## Walk through the code
 
@@ -68,7 +68,7 @@ You don't point anything at the mock file. `twila dev` and `twila test` load `ch
 
 <<< @/snippets/examples/checkout/pay.twl
 
-Read the signature: `pay` is `async` (it waits for the network), returns a `Receipt`, and can fail with an `HttpError` (the `!`). Inside, `try` passes any error up to the caller, and `await` waits without blocking the screen. `cart.map(.id)` and `cart.sum(.price)` use key paths to pick a field from each item. See [Errors](/docs/errors), [Async and threads](/docs/async) and [HTTP and JSON](/docs/http-json).
+The signature says that `pay` is `async` (it waits for the network), returns a `Receipt`, and can fail with an `HttpError` (the `!`). Inside, `try` passes any error up to the caller, and `await` waits without blocking the screen. `cart.map(.id)` and `cart.sum(.price)` use key paths to pick a field from each item. See [Errors](/docs/errors), [Async and threads](/docs/async) and [HTTP and JSON](/docs/http-json).
 
 <<< @/snippets/examples/checkout/server.twl
 
@@ -102,13 +102,13 @@ The button's handler is `async`, so it can `await`. Setting `status = .paying` s
 
 <<< @/snippets/examples/checkout/pay-by-card.twl
 
-The shop's server makes the page and gives its address. `Browser.checkout` shows it in the phone's sign-in browser, where the person types their card. When the page sends them to any `shop://payment...` address, the sheet closes and gives that address as a `Link`. `path` says how it went and `query["ref"]` is the receipt. Closing the sheet gives `none`, and a cancel on the page comes back as `payment/cancel`: both go back to the cart with no error. See [Pay on the provider's page](/docs/payments#pay-on-the-provider-s-page).
+The shop's server makes the page and gives its address. `Browser.checkout` shows it in the phone's sign-in browser, where the user types their card. When the page sends them to any `shop://payment...` address, the sheet closes and gives that address as a `Link`. `path` says how it went and `query["ref"]` is the receipt. Closing the sheet gives `none`, and a cancel on the page comes back as `payment/cancel`: both go back to the cart with no error. See [Pay on the provider's page](/docs/payments#pay-on-the-provider-s-page).
 
 ### Pay with Apple Pay or Google Pay
 
 <<< @/snippets/examples/checkout/pay-with-wallet.twl
 
-`Pay.request` shows the wallet's sheet for the total. The person approves it, and the app gets a `WalletPayment`, or `none` if they closed the sheet. Nothing is charged until the shop's server charges `p.token`. A card the wallet declines is a `PayError`, shown like any other failure. A real app also needs `[pay]` in its `twila.toml`; see [Say who's paid](/docs/payments#say-who-s-paid-in-twila-toml).
+`Pay.request` shows the wallet's sheet for the total. The user approves it, and the app gets a `WalletPayment`, or `none` if they closed the sheet. Nothing is charged until the shop's server charges `p.token`. A card the wallet declines is a `PayError`, shown like any other failure. A real app also needs `[pay]` in its `twila.toml`; see [Say who's paid](/docs/payments#say-who-s-paid-in-twila-toml).
 
 ### The mock and the test
 
@@ -120,7 +120,7 @@ The mock answers the app's `POST` to `/pay` with a 200 and a receipt after 1.5 s
 
 <<< @/snippets/examples/checkout/test-card.twl
 
-No page opens in a test. `willCheckout(returning:)` says where the page comes back to; without it, the person closes it. `handedOff()` shows the page the app opened.
+No page opens in a test. `willCheckout(returning:)` says where the page comes back to; without it, the user closes it. `handedOff()` shows the page the app opened.
 
 <<< @/snippets/examples/checkout/test-wallet.twl
 

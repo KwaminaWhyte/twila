@@ -5,7 +5,7 @@ description: How Ridge Bank depends on the ghphone package. The dependency in tw
 
 # Packages
 
-Ridge Bank checks and cleans up Ghana phone numbers with a small package, [ghphone](/examples/ghphone), kept in the repository at `examples/packages/ghphone`. This page is the app's side: how it's added, pinned, imported and tested. The package's own code is on [its page](/examples/ghphone).
+Ridge Bank checks and cleans up Ghana phone numbers with a small package, [ghphone](/examples/ghphone), kept in the repository at `examples/packages/ghphone`. This page covers how the app adds, pins, imports and tests it. The package's own code is on [its page](/examples/ghphone).
 
 **Files:** [`twila.toml`](%GITHUB%/blob/main/examples/bank/twila.toml), [`twila.lock`](%GITHUB%/blob/main/examples/bank/twila.lock), [`model.twl`](%GITHUB%/blob/main/examples/bank/app/model.twl)
 

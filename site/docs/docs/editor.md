@@ -8,7 +8,7 @@ next: {"text":"Contributing","link":"/docs/contributing"}
 
 # Editor support
 
-Twila has a language server, `twila lsp` (ADR-038), a debugger, `twila dap` (ADR-066), and extensions for VS Code and Zed that use them. You get the same errors `twila check` prints, as you type, with their fixes one click away.
+Twila has a language server (`twila lsp`), a debugger (`twila dap`), and extensions for VS Code and Zed that use them. You get the same errors `twila check` prints, as you type, with their fixes one click away.
 
 Both are part of the `twila` command, so there's nothing else to install. Any editor that speaks the Language Server Protocol or the Debug Adapter Protocol can start them.
 
@@ -99,7 +99,7 @@ Click beside a line number to set a breakpoint, then press F5 or the bug button.
 
 It also pauses where a crash or a failed `expect` happens, with everything still there to look at. Turn that off under Breakpoints.
 
-A `launch.json` gives you more control:
+A `launch.json` sets what to debug:
 
 ```json
 {
@@ -147,7 +147,7 @@ open: 28.2 ms to the first diagnostics
 keystroke to diagnostics over 40 edits: median 15.7 ms, p95 17.1 ms, max 21.9 ms (budget 100 ms)
 ```
 
-That run used a release build on a Mac. The budget is 100 ms. A burst of keystrokes costs one check, since the server waits until no edit is waiting.
+That run used a release build on a Mac. A burst of keystrokes costs one check, since the server waits until no edit is waiting.
 
 ## Not yet
 

@@ -5,7 +5,7 @@ description: A map of branches with pins, the nearest branch from the phone's lo
 
 # Branches
 
-Profile's **Branches and agents** opens a map of Accra with a pin for each branch. Tap a pin for its address and hours. **Find the nearest branch** asks for the phone's location once, then keeps "nearest" up to date as the person walks. **Remind me near ...** watches that branch, and walking up to it later gives a notification, even with the app closed.
+Profile's **Branches and agents** opens a map of Accra with a pin for each branch. Tap a pin for its address and hours. **Find the nearest branch** asks for the phone's location once, then keeps "nearest" up to date as the user walks. **Remind me near ...** watches that branch, and walking up to it later gives a notification, even with the app closed.
 
 **Files:** [`screens/branches.twl`](%GITHUB%/blob/main/examples/bank/app/screens/branches.twl), `on region` in [`app.twl`](%GITHUB%/blob/main/examples/bank/app/app.twl), `sampleBranches` in [`sample.twl`](%GITHUB%/blob/main/examples/bank/app/sample.twl), `[permissions]` in [`twila.toml`](%GITHUB%/blob/main/examples/bank/twila.toml)
 
@@ -17,16 +17,16 @@ Profile's **Branches and agents** opens a map of Accra with a pin for each branc
 
 <<< @/snippets/examples/bank-branches/sample.twl
 
-Made-up branches at real places. Each has a `Location` with a latitude and longitude.
+These are made-up branches at real places. Each has a `Location` with a latitude and longitude.
 
 ## The screen's state
 
 <<< @/snippets/examples/bank-branches/state.twl
 
 - `center` is where the map looks; it's bound to the map, so panning changes it and code can move it.
-- `here` is the phone's location, or `none` until the person shares it.
+- `here` is the phone's location, or `none` until the user shares it.
 - `derived nearest` follows `here`. `derived reminding` lists the branches the phone is watching, by name.
-- `on location(at)` runs whenever the phone reports a new location while this screen shows. It only listens: it never asks for permission by itself.
+- `on location(at)` runs whenever the phone reports a new location while this screen shows. It never asks for permission by itself.
 
 ## The map
 
@@ -54,19 +54,19 @@ The camera and location messages the phone shows come from `twila.toml`:
 
 <<< @/snippets/examples/bank-branches/remind-near.twl
 
-Watching a place while the app is closed needs "location all the time", so the app asks for `.locationAlways` here, right after the person taps the button and can see why. Then `Location.watch(Region(name, center:, radius: 150))` asks the phone to watch a 150 m circle around the branch, and the app asks to show notifications. **Stop reminders** calls `Location.stopWatching(name)`.
+Watching a place while the app is closed needs "location all the time", so the app asks for `.locationAlways` here, right after the user taps the button and can see why. Then `Location.watch(Region(name, center:, radius: 150))` asks the phone to watch a 150 m circle around the branch, and the app asks to show notifications. **Stop reminders** calls `Location.stopWatching(name)`.
 
-The phone tells the app when the person crosses into or out of a watched region, in `app.twl`:
+The phone tells the app when the user crosses into or out of a watched region, in `app.twl`:
 
 <<< @/snippets/examples/bank-branches/on-region.twl
 
-`crossing.id` is the region's name and `crossing.entered` says which way they crossed. The app schedules a local notification and shows a toast. It works with the app open, in the background or closed (ADR-037). See [Watching places](/docs/geofencing) for how watching works and how to try a crossing on the iOS simulator and the Android emulator.
+`crossing.id` is the region's name and `crossing.entered` says which way they crossed. The app schedules a local notification and shows a toast. It works with the app open, in the background or closed. See [Watching places](/docs/geofencing) for how watching works and how to try a crossing on the iOS simulator and the Android emulator.
 
 ## The tests
 
 <<< @/snippets/examples/bank-branches/test-nearest.twl
 
-`setLocation(...)` moves the test's phone. The first call to `Location.current` is the only "asked for location": after that, walking only fires `on location`. `setPermission(.location, to: .denied)` makes the person say no.
+`setLocation(...)` moves the test's phone. The first call to `Location.current` is the only "asked for location": after that, walking only fires `on location`. `setPermission(.location, to: .denied)` makes the user say no.
 
 <<< @/snippets/examples/bank-branches/test-reminders.twl
 
@@ -102,7 +102,7 @@ examples/bank/app/app.twl
 
 ## Things to try
 
-1. **Say goodbye too.** In `app.twl`'s `on region`, add an `else` to the `if crossing.entered` that shows a toast when the person leaves.
+1. **Say goodbye too.** In `app.twl`'s `on region`, add an `else` to the `if crossing.entered` that shows a toast when the user leaves.
 2. **Add a branch** to `sampleBranches` with a real place's latitude and longitude. It shows on the map with no other change.
 3. **Show the distance on every pin.** Use `distance(b)` in the pin's subtitle once `here` is known.
 

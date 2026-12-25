@@ -8,12 +8,7 @@ next: { text: What is Twila?, link: /docs/introduction }
 
 # Documentation
 
-Everything you need to build a native app with %PRODUCT%, in the order you'll need it. %STATUS%
-
-<div class="docs-welcome">
-<a href="/docs/introduction" class="welcome-card"><strong>New here? Start with one page.</strong><span>What Twila is, a whole app in 22 lines, and the five ideas behind it.</span></a>
-<a href="/docs/tutorial" class="welcome-card examples-welcome"><strong>Build a market list.</strong><span>A five-step tutorial: state, a native list, saving, a second screen and a test.</span></a>
-</div>
+New to %PRODUCT%? Read [What is %PRODUCT%?](/docs/introduction), then build a market list in the [tutorial](/docs/tutorial). To look something up, use the search or the [standard library](/docs/standard-library).
 
 ## Get started
 

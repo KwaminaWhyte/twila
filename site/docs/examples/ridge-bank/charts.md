@@ -7,7 +7,7 @@ description: Home's spending chart with a picked bar, a ring for how much of the
 
 Home shows the week's spending as a bar chart. Tap a bar and the heading says what went out that day; tap it again to let go. Switch to **Month** and a ring shows how much of the monthly budget is spent. On the Accounts screen, **Receive** shows a QR code for each account, to be paid into.
 
-All three are built-in views: `Chart`, `Progress(style: .ring)` and `QRCode`. They're drawn natively on both phones and in the web preview, with no Swift or Kotlin in the app (ADR-042).
+All three are built-in views: `Chart`, `Progress(style: .ring)` and `QRCode`. They're drawn natively on both phones and in the web preview, with no Swift or Kotlin in the app.
 
 **Files:** [`screens/home.twl`](%GITHUB%/blob/main/examples/bank/app/screens/home.twl), [`screens/accounts.twl`](%GITHUB%/blob/main/examples/bank/app/screens/accounts.twl)
 
@@ -81,7 +81,7 @@ twila drive wait "monthly budget"
 
 1. **Draw a line.** Add `style: .line` to the `Chart`. Picking still works, but "a screen reader hears the spending chart, then each day" fails: a screen reader now hears "7 points", not "7 bars".
 2. **Change the budget.** Set `budget` to `20000.0` and run the Home tests. "the month shows how much of the budget is spent" fails: it waits for "Of your GHS 10,000.00 monthly budget". The ring now fills to 40%.
-3. **Read the old version.** Until ADR-042 this chart was an `extern component` drawn by Swift Charts and Compose. [Native modules](/docs/native-modules#show-a-native-view) shows how to write such a view when the built-in ones don't fit.
+3. **Read the old version.** This chart used to be an `extern component` drawn by Swift Charts and Compose. [Native modules](/docs/native-modules#show-a-native-view) shows how to write such a view when the built-in ones don't fit.
 
 ## Full source
 

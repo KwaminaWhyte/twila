@@ -5,7 +5,7 @@ description: The send-money flow, screen by screen. Saved recipients in a local 
 
 # Sending money
 
-The flow a person follows to send mobile money: pick who to pay, check the name on their wallet, type an amount, review it, send, and get a receipt. It's four screens in one file, and it handles what goes wrong: no wallet on that number, a declined transfer, no answer, or no connection at all.
+The flow for sending mobile money: pick who to pay, check the name on their wallet, type an amount, review it, send, and get a receipt. It's four screens in one file, and it handles what goes wrong: no wallet on that number, a declined transfer, no answer, or no connection.
 
 **Files:** [`screens/send.twl`](%GITHUB%/blob/main/examples/bank/app/screens/send.twl), parts of [`model.twl`](%GITHUB%/blob/main/examples/bank/app/model.twl), [`mocks/bank.json`](%GITHUB%/blob/main/examples/bank/mocks/bank.json) and [`stored.lock`](%GITHUB%/blob/main/examples/bank/stored.lock)
 
@@ -56,7 +56,7 @@ See [Local database](/docs/local-database).
 
 <<< @/snippets/examples/bank-send/scan.twl
 
-`Scanner.scan(kinds: [.qr])` opens the camera scanner and gives back the code's text, or `none` if the person closes it. `Link.parse(text)` splits a link into its path and query. A code that isn't a `ridge://pay?to=...` link with a ten-digit number gets a clear message. A good one fills the form and looks the number up. The camera permission's message is in `twila.toml` under `[permissions]`. See [Scan a code](/docs/location-media#scan-a-code).
+`Scanner.scan(kinds: [.qr])` opens the camera scanner and gives back the code's text, or `none` if the user closes it. `Link.parse(text)` splits a link into its path and query. A code that isn't a `ridge://pay?to=...` link with a ten-digit number gets a clear message. A good one fills the form and looks the number up. The camera permission's message is in `twila.toml` under `[permissions]`. See [Scan a code](/docs/location-media#scan-a-code).
 
 ### Check the name before money moves
 
@@ -77,7 +77,7 @@ The mock file answers by URL. A number with no wallet gets a 404, other lookups 
 - `derived value` parses the typed text, or `0.0` if it isn't a number. `fee`, `account` and `available` follow from it.
 - The amount field's `error:` shows when the amount plus the fee is more than the chosen account holds, and **Review** is disabled then.
 - A large amount gets a warning banner, but isn't blocked.
-- `confirmLeave:` asks "Discard this payment?" if the person goes back with an amount typed. See [Ask before leaving](/docs/navigation#ask-before-leaving).
+- `confirmLeave:` asks "Discard this payment?" if the user goes back with an amount typed. See [Ask before leaving](/docs/navigation#ask-before-leaving).
 - **Review** passes a `Payment` value to the next screen.
 
 ## 3. Review
@@ -92,9 +92,9 @@ The review screen shows the payment, a warning that mobile money can't be pulled
 
 <<< @/snippets/examples/bank-send/send.twl
 
-One request, four ways it can end:
+The request can end in four ways:
 
-| What happened | Status | What the person sees |
+| What happened | Status | What the user sees |
 | --- | --- | --- |
 | Offline, or the server can't be reached | `.queued` | With `queue: true`, a write that can't go is kept and sent later, even if the app is closed. `res.queued` is true. |
 | No status (`0`), or a 5xx | `.unknown` | "We don't know yet if this went through. Don't send it again." The money may have moved. |
@@ -103,7 +103,7 @@ One request, four ways it can end:
 
 While it goes, `LiveActivity.start` shows the transfer on the lock screen, and each outcome ends it; see [Widgets and Live Activities](/examples/ridge-bank/widgets#the-transfer-live-activity).
 
-The `Idempotency-Key` header carries the same `key` for every try of this payment, so a queued transfer sent later can't be paid twice. `Haptics.notify` buzzes for success or failure. `track(...)` records an analytics event. And the first transfer that goes through asks for an App Store or Play rating, once: the store decides if the prompt shows. See [Writes made offline](/docs/realtime#writes-made-offline) and [Errors](/docs/errors).
+The `Idempotency-Key` header carries the same `key` for every try of this payment, so a queued transfer sent later can't be paid twice. `Haptics.notify` buzzes for success or failure. `track(...)` records an analytics event. The first transfer that goes through asks for an App Store or Play rating, once. The store decides if the prompt shows. See [Writes made offline](/docs/realtime#writes-made-offline) and [Errors](/docs/errors).
 
 ## 4. Receipt
 
@@ -115,7 +115,7 @@ The receipt screen shows the amount, the reference and the status. A fresh one p
 
 <<< @/snippets/examples/bank-send/receipt-card.twl
 
-**Share receipt** shares a picture of the receipt, not only words. `Share.image` lays `ReceiptCard` out off the screen, 320 points wide, has the phone draw it into a PNG in the app's theme, and opens the share sheet with it and the text, for apps that only take text. The card never shows on the screen. See [Share](/docs/device-apis#share).
+**Share receipt** shares a picture of the receipt. `Share.image` lays `ReceiptCard` out off the screen, 320 points wide, and has the phone draw it into a PNG in the app's theme. It then opens the share sheet with the picture, and with the text for apps that only take text. The card never shows on the screen. See [Share](/docs/device-apis#share).
 
 ### A photo of the paper receipt
 
@@ -123,19 +123,19 @@ The receipt screen shows the amount, the reference and the status. A fresh one p
 
 <<< @/snippets/examples/bank-send/attach.twl
 
-`Camera.takePhoto()` and `Photos.pick(.images)` give back a file path, or nothing if the person cancels. `api.upload` sends it as a form with the reference. If the upload fails, the photo is still kept on the phone with the payment. See [Photos, files and the camera](/docs/location-media#photos-files-and-the-camera).
+`Camera.takePhoto()` and `Photos.pick(.images)` give back a file path, or nothing if the user cancels. `api.upload` sends it as a form with the reference. If the upload fails, the photo is still kept on the phone with the payment. See [Photos, files and the camera](/docs/location-media#photos-files-and-the-camera).
 
 ### A reminder for the next bill
 
 <<< @/snippets/examples/bank-send/calendar.twl
 
-For a bill, `Calendar.add(...)` opens the phone's own calendar editor filled in with the next bill, 30 days on. It gives back `true` if the person saved it. No calendar permission is needed, since the person adds the event themselves. See [Add to the calendar](/docs/purchases#add-to-the-calendar).
+For a bill, `Calendar.add(...)` opens the phone's own calendar editor filled in with the next bill, 30 days on. It gives back `true` if the user saved it. No calendar permission is needed, since the user adds the event themselves. See [Add to the calendar](/docs/purchases#add-to-the-calendar).
 
 ## The tests
 
 <<< @/snippets/examples/bank-send/test-new-number.twl
 
-`tracked()` lists the analytics events. The outcomes each have a test, driven by which number the mock answers with which status:
+`tracked()` lists the analytics events. Each outcome has a test, driven by which number the mock answers with which status:
 
 <<< @/snippets/examples/bank-send/test-outcomes.twl
 

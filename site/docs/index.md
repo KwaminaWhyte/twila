@@ -1,8 +1,8 @@
 ---
 layout: home
 markdownStyles: false
-title: Native apps, woven in one language
-description: One language for native mobile apps and games. Android and iOS, in early development.
+title: Native mobile apps and games in one language
+description: One language for native mobile apps and games. Compiles to native code for Android and iOS.
 ---
 
 <LandingPage>

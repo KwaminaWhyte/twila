@@ -53,9 +53,9 @@ Add a few tasks and tick one off.
 
 <<< @/snippets/examples/todos/state.twl
 
-Three kinds of state, side by side:
+The app has three kinds of state:
 
-- `stored state todos` is saved on the device after each change and restored on launch. The comment says so too.
+- `stored state todos` is saved on the device after each change and restored on launch.
 - `state draft` is what's typed in the text field. It's only kept while the app runs.
 - `derived left` is computed from `todos`. You never set it. When a task changes, `left` changes, and so does everything that shows it. `todos.count { !it.done }` counts the tasks where the block is true; `it` is each task.
 

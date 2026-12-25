@@ -7,7 +7,7 @@ description: Whole apps from the repository's examples folder, each with a guide
 
 Whole apps from the repository's [`examples/` folder](%GITHUB%/tree/main/examples), each with a guide. Every guide says what the app does, how to run it, and walks through its code in order, with links to the docs for each idea it uses. The full source is at the end of each page.
 
-Every example passes `twila check` and its tests pass. %STATUS%
+Every example passes `twila check` and its tests pass.
 
 ## Pick one
 

@@ -8,9 +8,9 @@ next: {"text":"Standard library","link":"/docs/standard-library"}
 
 # Built-in views
 
-Every built-in view, with its own arguments and their defaults, as the checker sees them in [`core.twl`](%GITHUB%/blob/main/crates/twila-types/std/core.twl). Every view also takes the [shared arguments](#arguments-every-view-takes).
+This page lists every built-in view, with its own arguments and their defaults, as the checker reads them from [`core.twl`](%GITHUB%/blob/main/crates/twila-types/std/core.twl). Every view also takes the [shared arguments](#arguments-every-view-takes).
 
-How to read the tables: the first argument may be written without its name, as in `Text("Hi")`. The last argument, when it's a block (`content`, `row`, `action`), is written after the parentheses: `Button("Save") { save() }`. `T` stands for the item type of a list.
+The first argument may be written without its name, as in `Text("Hi")`. The last argument, when it's a block (`content`, `row`, `action`), is written after the parentheses: `Button("Save") { save() }`. `T` stands for the item type of a list.
 
 ## Layout
 
@@ -109,7 +109,7 @@ How to read the tables: the first argument may be written without its name, as i
 | `scale` | `Float` | Bigger or smaller around its centre; 1 is as laid out |
 | `rotation` | `Float` | Turned clockwise, in degrees |
 | `offset` | `Point` | Moved by `(x, y)` points, without moving what's around it |
-| `menu` | `fn() -> View` | Buttons the platform's own menu shows when the person presses and holds the view; see [Context menus](/docs/platform-interactions#context-menus) |
+| `menu` | `fn() -> View` | Buttons the platform's own menu shows when the user presses and holds the view; see [Context menus](/docs/platform-interactions#context-menus) |
 | `says` | `String` | What a screen reader says in place of what it shows. On a `Row` or `Column`, the group is read as one; see [Accessibility](/docs/accessibility) |
 | `hint` | `String` | What happens when it's used, read after a pause |
 | `role` | `Role` | What a screen reader calls it; `.decoration` is skipped |

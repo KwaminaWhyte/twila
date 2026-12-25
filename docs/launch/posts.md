@@ -38,7 +38,7 @@ Some things I cared about:
 
 - Errors that tell you what to do. Every error has a code, a plain explanation (`twila explain E0204`) and usually a fix your editor can apply. If you write `raise`, `for (i, x) in` or `fold` out of habit, it tells you the Twila way.
 - Tests that use the app like a person: launch a screen, tap, type, check what shows. They run headless in milliseconds, and the same tests run on a real phone.
-- Agents can use it well. `twila docs --llm` is the whole reference in about 25k tokens, and `twila mcp` gives an agent 52 tools, including tapping through the running app.
+- Agents can use it well. `twila docs --llm` is the whole reference in about 25k tokens, and `twila mcp` gives an agent 56 tools, including tapping through the running app.
 - The things real apps need, built in: offline writes, a local database, push, payments, in-app purchases, location, camera, Bluetooth LE, widgets.
 
 The compiler and runtime are Rust. There's a bytecode VM for dev and hot reload, and a Rust codegen backend for release builds; a test suite runs every example on both and checks they agree.

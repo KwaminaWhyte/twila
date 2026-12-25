@@ -1,18 +1,16 @@
 [
   {
     "title": "Get started",
-    "icon": "rocket",
     "items": [
       { "slug": "introduction", "title": "What is Twila?", "description": "A small language for native Android and iOS apps, in one page.", "coming": false },
       { "slug": "install", "title": "Install", "description": "Install twila with one command or Homebrew, or build it from source.", "coming": false },
       { "slug": "quick-start", "title": "Install and run", "description": "Install the CLI, run an app in the browser, check it and test it.", "coming": false },
-      { "slug": "tutorial", "title": "Tutorial: a market list", "description": "Build a shopping list in five steps: state, a list, saving, a second screen and a test.", "coming": false },
+      { "slug": "tutorial", "title": "Tutorial: a market list", "description": "Build a shopping list in six steps: state, a list, saving, a second screen and a test.", "coming": false },
       { "slug": "templates", "title": "Starter templates", "description": "twila new --template: tabs, a game, offline-first, sign-in and chat, each a small real app with tests.", "coming": false }
     ]
   },
   {
     "title": "The language",
-    "icon": "braces",
     "items": [
       { "slug": "basics", "title": "Basics", "description": "Values, text, numbers, collections and loops.", "coming": false },
       { "slug": "types", "title": "Types", "description": "Name your data with a type and its fields.", "coming": false },
@@ -30,7 +28,6 @@
   },
   {
     "title": "Building UI",
-    "icon": "phone",
     "items": [
       { "slug": "views", "title": "Views and layout", "description": "Build a screen from rows, columns and native controls, size and place each view, show badges, links, toasts and maps, and fit tablets and turned phones.", "coming": false },
       { "slug": "state", "title": "State and stored state", "description": "Values the UI shows, kept in memory or on the device.", "coming": false },
@@ -51,7 +48,6 @@
   },
   {
     "title": "Data and network",
-    "icon": "database",
     "items": [
       { "slug": "http-json", "title": "HTTP and JSON", "description": "Typed requests, clients, retries, uploads, downloads and decoding.", "coming": false },
       { "slug": "realtime", "title": "Realtime and offline", "description": "Sockets and server-sent events that reconnect, whether the phone is online, writes kept offline and cached answers.", "coming": false },
@@ -64,7 +60,6 @@
   },
   {
     "title": "Test and debug",
-    "icon": "flask",
     "items": [
       { "slug": "tests", "title": "Tests", "description": "Tests that tap and type, headless or on a phone.", "coming": false },
       { "slug": "dev-mode", "title": "Dev mode and hot reload", "description": "Edit and see the change on save, in the browser or on a phone.", "coming": false },
@@ -75,7 +70,6 @@
   },
   {
     "title": "Ship",
-    "icon": "send",
     "items": [
       { "slug": "app-configuration", "title": "App configuration", "description": "Name, ID, version, icon and splash screen, links, orientation, tablets, permissions and map style in twila.toml.", "coming": false },
       { "slug": "environments", "title": "Environments and secrets", "description": "Dev, staging and production values in twila.toml, read as env.name and checked when you build; build-time secrets.", "coming": false },
@@ -87,7 +81,6 @@
   },
   {
     "title": "Games and native code",
-    "icon": "gamepad",
     "items": [
       { "slug": "games", "title": "Games", "description": "A canvas, a tick loop, sprites and sound. In development.", "coming": false },
       { "slug": "native-modules", "title": "Native modules", "description": "Call your own Swift and Kotlin, and show native views.", "coming": false },
@@ -104,7 +97,6 @@
   },
   {
     "title": "Reference",
-    "icon": "book",
     "items": [
       { "slug": "built-in-views", "title": "Built-in views", "description": "Every built-in view, its arguments and their defaults.", "coming": false },
       { "slug": "standard-library", "title": "Standard library", "description": "Built-in types, their fields and methods, and the library modules.", "coming": false },
@@ -115,7 +107,6 @@
   },
   {
     "title": "Editors and agents",
-    "icon": "terminal",
     "items": [
       { "slug": "agents", "title": "Using Twila with an agent", "description": "twila new with an AGENTS.md, twila docs --llm, check and fix, driving the app, and the MCP server.", "coming": false },
       { "slug": "mcp", "title": "The MCP server", "description": "twila mcp: 48 tools for checking, fixing, building, running, driving and screenshotting an app, searching the docs and explaining errors.", "coming": false },
@@ -125,7 +116,6 @@
   },
   {
     "title": "Community",
-    "icon": "users",
     "items": [
       { "slug": "contributing", "title": "Contributing", "description": "Find the source, follow the rules and check your change.", "coming": false }
     ]

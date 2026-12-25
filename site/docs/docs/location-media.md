@@ -8,7 +8,7 @@ next: {"text":"Watching places","link":"/docs/geofencing"}
 
 # Location, photos, scanning and audio
 
-`Location`, `Photos`, `files.pick`, `Camera`, `Scanner` and `Audio` are built-in modules: call them from a handler, with no native code of your own (ADR-032). The phone answers each call. Tests, `twila drive` and the web preview stand in for the phone, so a test of "nearest branch", "scan to pay" or "attach a receipt" never waits on a GPS fix, a camera or a picker.
+`Location`, `Photos`, `files.pick`, `Camera`, `Scanner` and `Audio` are built-in modules: call them from a handler, with no native code of your own. Tests, `twila drive` and the web preview stand in for the phone, so a test of "nearest branch", "scan to pay" or "attach a receipt" never waits on a GPS fix, a camera or a picker.
 
 | Call | Gives |
 | --- | --- |
@@ -17,7 +17,7 @@ next: {"text":"Watching places","link":"/docs/geofencing"}
 | `await Photos.pick(.images, limit: 3)` | The paths of the photos picked; empty when cancelled |
 | `await files.pick(types: [.pdf])` | The paths of the documents picked; empty when cancelled |
 | `await Camera.takePhoto()`, `await Camera.recordVideo()` | One photo's or video's path, or `none` |
-| `await Scanner.scan(kinds: [.qr])` | The code's text, or `none` when the person closes the scanner |
+| `await Scanner.scan(kinds: [.qr])` | The code's text, or `none` when the user closes the scanner |
 | `Link.parse(text)` | A link's `path` and `query`, as `on open(link)` gives them |
 | `Audio.play(source)` and the rest | Longer sound with the phone's player, and recording |
 
@@ -25,7 +25,7 @@ Location, the camera and the microphone need a reason in [twila.toml](/docs/app-
 
 ## Where the phone is
 
-`await Location.current()` asks for `.location` the first time and gives a `Location`. It gives `none` when the person says no, or when the phone can't tell within `timeout:` seconds (15 unless you say). `precise: false` is quicker and kinder to the battery, within a few hundred metres.
+`await Location.current()` asks for `.location` the first time and gives a `Location`. It gives `none` when the user says no, or when the phone can't tell within `timeout:` seconds (15 unless you say). `precise: false` is quicker and uses less battery, and is right to within a few hundred metres.
 
 | Member | Gives |
 | --- | --- |
@@ -33,19 +33,19 @@ Location, the camera and the microphone need a reason in [twila.toml](/docs/app-
 | `accuracy` | How far off the reading may be, in metres; 0 for a place the app made |
 | `distance(to:)` | How far it is to another `Location`, in metres, over the Earth's surface |
 
-`await Location.name(of: here)` says what's there, in the person's language: a `PlaceName` with `name` (a shop, building or street, if the phone knows one), `area` ("Osu"), `city`, `region`, `country` and `countryCode` ("GH"). Only `country` and `countryCode` are always there. It needs no permission, because the app says where, and is `none` at sea or offline. In a test, `setPlace(city: "Accra", country: "Ghana", countryCode: "GH")` is the answer everywhere.
+`await Location.name(of: here)` says what's there, in the user's language: a `PlaceName` with `name` (a shop, building or street, if the phone knows one), `area` ("Osu"), `city`, `region`, `country` and `countryCode` ("GH"). Only `country` and `countryCode` are always there. It needs no permission, because the app says where, and is `none` at sea or offline. In a test, `setPlace(city: "Accra", country: "Ghana", countryCode: "GH")` is the answer everywhere.
 
-A screen, or the `app`, with `on location(here)` hears where the phone is, then again each time it moves 10 m or so, while it shows. It never asks by itself: updates start once `Location.current()` or `Permissions.ask(.location)` has been allowed. So ask where the person can see why, from a button. A screen that appears hears the last place at once.
+A screen, or the `app`, with `on location(here)` hears where the phone is, then again each time it moves 10 m or so, while it shows. It never asks by itself: updates start once `Location.current()` or `Permissions.ask(.location)` has been allowed. Ask from a button, where the user can see why. A screen that appears hears the last place at once.
 
-This program shows how far a shop is, and keeps the distance up to date as the person walks. Its tests move the phone:
+This program shows how far a shop is, and keeps the distance up to date as the user walks. Its tests move the phone:
 
 <<< @/snippets/standalone/nearby.twl
 
-`.location` is only for while the app is in use. To be told when the person walks into a place, even with the app closed, or to keep hearing `on location` with the app behind, see [Watching places](/docs/geofencing).
+`.location` is only for while the app is in use. To be told when the user walks into a place, even with the app closed, or to keep hearing `on location` with the app behind, see [Watching places](/docs/geofencing).
 
 ### Ridge Bank's nearest branch
 
-Ridge Bank's Branches screen shows its branches on a [map](/docs/views#maps). While it shows, `on location` keeps "nearest" following the person:
+Ridge Bank's Branches screen shows its branches on a [map](/docs/views#maps). While it shows, `on location` keeps "nearest" following the user:
 
 <<< @/snippets/bank-branches-location.twl
 
@@ -69,7 +69,7 @@ The test puts the phone near Osu, then walks it to Makola market; the screen fol
 | `Camera.recordVideo()` | The camera, filming. One video's path, or `none` |
 | `CameraView()` | The camera, in your own screen; see [A camera in your own screen](/docs/device-apis#a-camera-in-your-own-screen) |
 
-What the person picks, takes or films is copied into the app's folder and keeps its name. The paths are full paths, so they work with `Image`, `Video`, `Audio.play`, `files.read` and `http.upload`. The photo pickers are the system's own (PHPicker on iOS, the photo picker on Android): they show the app only what the person picks, so they need no permission. HEIC photos and HEVC videos come as JPEG and H.264. `await files.delete(path)` takes one away again. The camera needs a `camera` reason; filming needs a `microphone` reason too.
+What the user picks, takes or films is copied into the app's folder and keeps its name. The paths are full paths, so they work with `Image`, `Video`, `Audio.play`, `files.read` and `http.upload`. The photo pickers are the system's own (PHPicker on iOS, the photo picker on Android): they show the app only what the user picks, so they need no permission. HEIC photos and HEVC videos come as JPEG and H.264. `await files.delete(path)` deletes one. The camera needs a `camera` reason; filming needs a `microphone` reason too.
 
 <<< @/snippets/standalone/attach.twl
 
@@ -85,7 +85,7 @@ After a transfer, Ridge Bank's receipt can carry a photo of the paper receipt, t
 
 ## Scan a code
 
-`await Scanner.scan(kinds: [.qr])` shows the camera full screen, with a close button, until it reads a code of one of `kinds`. It gives the code's text, or `none` when the person closes it or doesn't allow the camera.
+`await Scanner.scan(kinds: [.qr])` shows the camera full screen, with a close button, until it reads a code of one of `kinds`. It gives the code's text, or `none` when the user closes it or doesn't allow the camera.
 
 | `CodeKind` | |
 | --- | --- |
@@ -100,7 +100,7 @@ iOS reads codes with AVFoundation, on every iPhone. Android uses ZXing, which `t
 
 ### Ridge Bank's scan to pay
 
-A shop's QR code fills in its mobile money number and network. The name the person sees still comes from the network's lookup, as when the number is typed:
+A shop's QR code fills in its mobile money number and network. The name the user sees still comes from the network's lookup, as when the number is typed:
 
 <<< @/snippets/bank-scan-qr.twl
 
@@ -125,7 +125,7 @@ Recording needs a `microphone` reason in twila.toml.
 
 ## Test it
 
-Tests stand in for the phone, on a phone too (`twila test --ios`, `--android`):
+Tests stand in for the phone, even when they run on one (`twila test --ios`, `--android`):
 
 | Call | From then on |
 | --- | --- |
@@ -144,7 +144,7 @@ Tests stand in for the phone, on a phone too (`twila test --ios`, `--android`):
 | `playing x.m4a`, `paused audio`, `stopped audio` | `Audio.play`, `pause`, `stop` |
 | `recording audio`, `recorded audio` | `Audio.record`, `stopRecording` |
 
-`setPermission(.location, to: .denied)` makes `Location.current()` give `none`, as when the person says no.
+`setPermission(.location, to: .denied)` makes `Location.current()` give `none`, as when the user says no.
 
 ## Drive it
 
@@ -167,4 +167,4 @@ On a phone, move the simulator or emulator instead: `xcrun simctl location boote
 
 A test shows the app asked, picked or scanned, not what the phone did. Check the real prompts, the pickers, the scanner in poor light and a recording on both phones before you ship.
 
-**Next:** be told when the person walks into a place with [Watching places](/docs/geofencing).
+**Next:** be told when the user walks into a place with [Watching places](/docs/geofencing).

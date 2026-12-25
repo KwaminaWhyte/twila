@@ -8,11 +8,11 @@ next: {"text":"Charts, rings and QR codes","link":"/docs/charts"}
 
 # Articles from HTML
 
-News and content apps get their articles as HTML from a CMS. `RichText(html)` shows that HTML as the app's own views, not a web page (ADR-040). The words use the theme's fonts and colors, the article scrolls with the rest of the screen, screen readers read it, and tests can see and tap it.
+News and content apps get their articles as HTML from a CMS. `RichText(html)` shows that HTML as the app's own views, not a web page. The words use the theme's fonts and colors, the article scrolls with the rest of the screen, screen readers read it, and tests can see and tap it.
 
 <<< @/snippets/standalone/article.twl
 
-The runtime reads the HTML once, in Rust, and turns it into views you already know: `Column`, `Row`, `Text`, `Image`, `Divider` and `Scroll`. It reads it again only when `html`, `base:` or what `open:` reads changes.
+The runtime reads the HTML once, in Rust, and turns it into ordinary views: `Column`, `Row`, `Text`, `Image`, `Divider` and `Scroll`. It reads it again only when `html`, `base:` or what `open:` reads changes.
 
 ## What it shows
 
@@ -30,7 +30,7 @@ The runtime reads the HTML once, in Rust, and turns it into views you already kn
 | `hr` | A divider |
 | `iframe`, `embed` from YouTube or Vimeo | A card with the video's picture and a play mark; a tap opens the video |
 
-Scripts, styles and forms are dropped with what's inside them. Tags it doesn't know keep their words. `style=` and `class=` are ignored on purpose: the app's [theme](/docs/theming) decides the look. Headings use the theme's text tokens `h2` to `h6` when it has them, as `text h2 = 20 semibold` does above; without them, they're bold and sized by level.
+Scripts, styles and forms are dropped with what's inside them. Tags it doesn't know keep their words. `style=` and `class=` are ignored, because the app's [theme](/docs/theming) decides the look. Headings use the theme's text tokens `h2` to `h6` when it has them, as `text h2 = 20 semibold` does above. Without those tokens, headings are bold and sized by level.
 
 ## The declaration
 
@@ -62,7 +62,7 @@ A link the phone opens shows in `handedOff()` as `opened https://...`. `twila dr
 
 - Words in a paragraph can't be selected or copied.
 - A picture inside a paragraph shows as its own block after the paragraph.
-- Table columns are as wide as their longest cell guesses.
+- A table column's width is estimated from the number of characters in its longest cell.
 - A paragraph with any bold words is measured as bold, which can leave a little room at the end of its lines.
 
 For a whole web page with its own scripts and styles, such as a help center, use [`WebView`](/docs/views#web-pages) or [`Browser.open`](/docs/payments#show-a-page-over-the-app).

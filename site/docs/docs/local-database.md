@@ -20,9 +20,9 @@ Contacts you can add, search, star and remove:
 
 ## Declare a stored entity
 
-- Every stored entity has `id: Id`, which never changes: not a `var` (E0214). `Id.new()` gives each new record its own; `Id("...")` keeps one from a server.
-- Fields hold plain data: text, numbers, dates, ids, enums, records and lists of them. Not another entity: keep its id instead, and find it with `Other.get(id)` (E0215).
-- `Contact(...)` on its own is a draft and isn't kept. It's kept once it's inserted.
+- Every stored entity has `id: Id`, which never changes, so it can't be a `var` (E0214). `Id.new()` gives each new record its own; `Id("...")` keeps one from a server.
+- Fields hold plain data: text, numbers, dates, ids, enums, records and lists of them. A field can't hold another entity (E0215). Keep its id instead, and find it with `Other.get(id)`.
+- `Contact(...)` on its own is a draft, and isn't kept until you insert it.
 
 ## The table
 
@@ -52,11 +52,11 @@ Ridge Bank saves a few recipients on the first launch, and someone new after a f
 
 ## Changes save themselves
 
-Change a field of a record the table holds, `c.starred = true`, and it's saved: before the next query of that table, and at the end of the event, in the same write as stored state. Views and `derived` values that read a table show the change, so the Contacts list redraws when a record is starred, added or removed.
+When you change a field of a record the table holds, such as `c.starred = true`, it's saved before the next query of that table, and at the end of the event, in the same write as stored state. Views and `derived` values that read a table show the change, so the Contacts list redraws when a record is starred, added or removed.
 
 ## Fast queries with `indexed`
 
-`indexed` before a field gives it a column and an SQLite index. In `filter`, `find` and `count`, comparisons of an indexed field with a value are answered by SQLite: `==`, `!=`, `<`, `>`, `<=`, `>=`, `contains` and `startsWith`, joined with `&&`. The rest of the test, such as `it.name.lowercase()`, `||` or a field that isn't indexed, is checked record by record, so the answer is the same either way. Ridge Bank's search reads every record, since it ignores case:
+`indexed` before a field gives it a column and an SQLite index. In `filter`, `find` and `count`, SQLite answers comparisons of an indexed field with a value: `==`, `!=`, `<`, `>`, `<=`, `>=`, `contains` and `startsWith`, joined with `&&`. The rest of the test, such as `it.name.lowercase()`, `||` or a field that isn't indexed, is checked record by record, so the answer is the same either way. Ridge Bank's search reads every record, since it ignores case:
 
 <<< @/snippets/bank-payees-search.twl
 

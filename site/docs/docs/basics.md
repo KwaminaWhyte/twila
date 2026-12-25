@@ -66,7 +66,7 @@ Write the two names without brackets: `for (i, x) in items` is [E0134](/docs/err
 
 `list[i]` with an index outside the list stops the program. When an index might be missing, use `list.get(i)`, which gives an [optional](/docs/optionals). `map[key]` gives an optional too.
 
-Lists do the common jobs themselves, so you write fewer loops: `scores.max()` is the biggest, `names.indexOf("Esi")` where it is, `orders.reduce(0) { sum, o in sum + o.total }` a total, and `tags.unique()` each tag once. See [List](/docs/standard-library#list).
+Lists have functions for the common jobs: `scores.max()` is the biggest, `names.indexOf("Esi")` where it is, `orders.reduce(0) { sum, o in sum + o.total }` a total, and `tags.unique()` each tag once. See [List](/docs/standard-library#list).
 
 ## Keywords
 

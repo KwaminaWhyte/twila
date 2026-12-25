@@ -8,7 +8,7 @@ next: {"text":"Sign-in with Apple, Google and OAuth","link":"/docs/sign-in"}
 
 # Secure storage and biometrics
 
-For secrets, add one word: `secure stored state` keeps a value in the phone's keystore instead of the app's storage. `Biometrics` asks for Face ID, Touch ID or a fingerprint before the app shows what's behind it (ADR-023).
+For secrets, `secure stored state` keeps a value in the phone's keystore instead of the app's storage. `Biometrics` asks for Face ID, Touch ID or a fingerprint before the app shows what's behind it.
 
 ## Keep a secret
 
@@ -35,7 +35,7 @@ It holds plain data: text, numbers, records, enums and lists of them. An entity 
 | Call | Gives |
 | --- | --- |
 | `Biometrics.kind()` | `.face`, `.fingerprint`, or `none` when the phone has nothing set up |
-| `await Biometrics.check(reason: "Unlock Ridge Bank")` | `true` when it's the person; `false` when it isn't, they cancel, or nothing is set up |
+| `await Biometrics.check(reason: "Unlock Ridge Bank")` | `true` when it's the user; `false` when it isn't, they cancel, or nothing is set up |
 
 `reason:` shows under the phone's prompt. `check` gives a `Bool`, not an error, because the app does the same thing whatever went wrong: it falls back to its own PIN or password. Use `kind()` to decide whether to offer it at all.
 
@@ -55,7 +55,7 @@ This program keeps a session, locks, and unlocks with Face ID or a fingerprint. 
 
 ## Test it
 
-Tests can't look at a face, so a test says how the check turns out:
+A test says how the check turns out:
 
 | Call | From then on |
 | --- | --- |
@@ -96,6 +96,6 @@ help: write `secure stored state`
 
 ## What it doesn't do
 
-It isn't a sign-in service: for Google, Apple or your own OpenID Connect provider, see [Sign-in](/docs/sign-in), which keeps its `Credential` here. Biometrics only says the person is the phone's owner; your server still decides what the token allows. Check the prompt on a real iPhone and Android phone before you ship.
+It isn't a sign-in service. For Google, Apple or your own OpenID Connect provider, see [Sign-in](/docs/sign-in), which keeps its `Credential` here. Biometrics only says the user is the phone's owner; your server still decides what the token allows. Check the prompt on a real iPhone and Android phone before you ship.
 
 **Next:** let people sign in with Google or Apple in [Sign-in](/docs/sign-in).

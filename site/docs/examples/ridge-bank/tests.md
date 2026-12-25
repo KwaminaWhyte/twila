@@ -5,7 +5,7 @@ description: How Ridge Bank's 98 tests are organised and what they can do. Tappi
 
 # Tests and snapshots
 
-Ridge Bank has 98 tests. Each screen file ends with the tests for its screens, and `model.twl` tests its helpers. They run headless, with no phone and no server, in well under a second on a laptop: the mock file answers requests, and the tests play the person and the phone.
+Ridge Bank has 98 tests. Each screen file ends with the tests for its screens, and `model.twl` tests its helpers. They run headless, with no phone and no server, in well under a second on a laptop. The mock file answers requests, and the tests play the user and the phone.
 
 **Files:** the `test` blocks at the end of [`model.twl`](%GITHUB%/blob/main/examples/bank/app/model.twl) and of each file in [`screens/`](%GITHUB%/tree/main/examples/bank/app/screens), and the saved screens in [`screens/snapshots/`](%GITHUB%/tree/main/examples/bank/app/screens/snapshots)
 
@@ -50,12 +50,12 @@ To run them on a phone, see [Run tests](/docs/tests#run-tests).
 
 ## The shape of a test
 
-Every UI test does the same three things: launch a screen, act like the person, then wait for what they'd see.
+Every UI test launches a screen, acts like the user, then waits for what they'd see.
 
 <<< @/snippets/examples/bank-signin/test-pin.twl
 
 - `launch(SignIn())` starts at any screen or component, not only the first. `launch(Main())` starts signed in on the tabs.
-- `enter`, `tap`, `submit`, `swipe`, `menu`, `refresh`, `goBack` and `dismiss` act as the person would. They find things by the text a person sees.
+- `enter`, `tap`, `submit`, `swipe`, `menu`, `refresh`, `goBack` and `dismiss` act as the user would. They find things by the text a user sees.
 - `waitFor(text:)` waits until that text shows, and fails with the whole screen printed if it doesn't. `sees(...)` checks without waiting.
 - `fail(...)` stops the test with your message.
 
@@ -65,7 +65,7 @@ A test for plain code needs no `launch`:
 
 ## Playing the phone
 
-Tests answer for the phone and the outside world, so each outcome can be tested on purpose:
+Tests answer for the phone and the outside world, so each outcome can be tested:
 
 | In a test | Plays | Used in |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ See [Tests](/docs/tests) for the full list.
 
 ## Hand-offs
 
-When the app hands something to the phone (a call, a link, the clipboard, a permission prompt), nothing really happens in a test. Instead `handedOff()` lists it, one line each:
+When the app hands something to the phone (a call, a link, the clipboard, a permission prompt), nothing happens in a test. Instead `handedOff()` lists each one on its own line:
 
 <<< @/snippets/examples/bank-tests/handed-off.twl
 
@@ -113,7 +113,7 @@ The first run writes `screens/snapshots/signin/the sign-in screen and its PIN er
 
 <<< @/snippets/examples/bank-tests/snapshot.txt
 
-Each view with its arguments, indented under its parent. A change to any of them fails the test and prints the changed line, `-` as saved and `+` as now. If the change is meant, `twila test --update` saves the screens again; check the new files in your diff. Runs on a phone save `.ios.txt` and `.android.txt` files beside these, since each platform keeps its own. The [Cards page](/examples/ridge-bank/cards#things-to-try) shows a real failure. See [Snapshots](/docs/tests#snapshots).
+It lists each view with its arguments, indented under its parent. A change to any of them fails the test and prints the changed line, `-` as saved and `+` as now. If the change is meant, `twila test --update` saves the screens again; check the new files in your diff. Runs on a phone save `.ios.txt` and `.android.txt` files beside these, since each platform keeps its own. The [Cards page](/examples/ridge-bank/cards#things-to-try) shows a real failure. See [Snapshots](/docs/tests#snapshots).
 
 ## Twila features it uses
 

@@ -8,7 +8,7 @@ next: {"text":"Theming and dark mode","link":"/docs/theming"}
 
 # Links
 
-A link such as `ridge://card/9967` or `https://ridge.example/card/9967` can open your app at the right screen: `twila.toml` claims the links, and the app's `on open(link)` decides where each one goes.
+A link such as `ridge://card/9967` or `https://ridge.example/card/9967` can open your app at the right screen. `twila.toml` claims the links, and the app's `on open(link)` decides where each one goes.
 
 <<< @/snippets/bank-open-link.twl
 

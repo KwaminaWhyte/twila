@@ -19,7 +19,7 @@ The smallest Twila app: a label that counts taps, a button that adds one, and a 
 - A `view` built from a column, a label and buttons.
 - How changing state redraws the screen.
 - An `if` inside a view.
-- A `test` that taps buttons like a person would.
+- A `test` that taps buttons.
 
 ## Run it
 
@@ -51,14 +51,14 @@ To run it on a phone, set up [Android](/docs/android) or [iOS](/docs/ios) first;
 
 <<< @/snippets/examples/counter/state.twl
 
-`app Counter` is the whole program. `state count = 0` is a value the screen shows. Twila works out its type (`Int`) from the `0`. When `count` changes, every part of the screen that reads it is drawn again. You never call a "refresh" yourself. See [State](/docs/state) and [Reactivity](/docs/reactivity).
+`app Counter` is the whole program. `state count = 0` is a value the screen shows. Twila works out its type (`Int`) from the `0`. When `count` changes, every part of the screen that reads it is drawn again. See [State](/docs/state) and [Reactivity](/docs/reactivity).
 
 ### The view
 
 <<< @/snippets/examples/counter/view.twl
 
 - `Column(gap: 16, align: .center)` stacks its children with 16 points between them, centred.
-- `Text("Tapped {count} times", style: .title)` puts `count` inside the text with `{...}`. Each time `count` changes, this label changes.
+- `Text("Tapped {count} times", style: .title)` puts `count` inside the text with `{...}`.
 - `Button("Tap me") { count += 1 }`: the block after a button runs when it's tapped.
 - `if count > 0 { ... }` inside a view adds the Reset button only while the count is above zero. Tap Reset and it disappears.
 - `style: .plain` draws the button as a link rather than a filled button.
@@ -69,7 +69,7 @@ On a phone these are the platform's own views: on Android `Text` is a `TextView`
 
 <<< @/snippets/examples/counter/test.twl
 
-A test starts the app with `launch(Counter())`, then uses it the way a person does: `tap` a button by its label, and `waitFor(text:)` until a text shows. If the text doesn't show in time, the test fails and prints what the screen shows instead. See [Tests](/docs/tests).
+A test starts the app with `launch(Counter())`, uses `tap` to tap a button by its label, and `waitFor(text:)` to wait until a text shows. If the text doesn't show in time, the test fails and prints what the screen shows instead. See [Tests](/docs/tests).
 
 ## Twila features it uses
 
@@ -83,7 +83,7 @@ A test starts the app with `launch(Counter())`, then uses it the way a person do
 
 ## Things to try
 
-1. **Break the test on purpose.** Change `count += 1` to `count += 2` and run `twila test examples/counter.twl`. The test fails and shows you the screen it saw:
+1. **Break the test.** Change `count += 1` to `count += 2` and run `twila test examples/counter.twl`. The test fails and shows you the screen it saw:
 
    ```text
    counter.twl

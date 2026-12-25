@@ -93,7 +93,7 @@ Each message has a name: `move`, `stage` or `delivered`. `m.json<Spot>()` decode
 
 <<< @/snippets/examples/delivery/moved.twl
 
-The courier's pin moves inside `animate(.smooth)`, so it glides to its new spot, and the map follows unless the person tapped a pin. Under 300 m, and only once, the app shows a toast and schedules a local notification. See [Notifications](/docs/device-apis#notifications).
+The courier's pin moves inside `animate(.smooth)`, so it glides to its new spot, and the map follows unless the user tapped a pin. Under 300 m, and only once, the app shows a toast and schedules a local notification. See [Notifications](/docs/device-apis#notifications).
 
 The mock plays the ride: three moves three seconds apart, then `delivered`.
 
@@ -103,19 +103,19 @@ The mock plays the ride: three moves three seconds apart, then `delivered`.
 
 <<< @/snippets/examples/delivery/map.twl
 
-`Map(center: $center, pins:, pick:)` is the phone's own map. Picking a pin stops following the courier; **Follow Kofi** starts again. **Show me** asks for location and adds the person's own pin. **Call** and **Text** hand off to the phone. See [Where the phone is](/docs/location-media#where-the-phone-is) and [Hand off to the phone](/docs/permissions#hand-off-to-the-phone).
+`Map(center: $center, pins:, pick:)` is the phone's own map. Picking a pin stops following the courier; **Follow Kofi** starts again. **Show me** asks for location and adds the user's own pin. **Call** and **Text** hand off to the phone. See [Where the phone is](/docs/location-media#where-the-phone-is) and [Hand off to the phone](/docs/permissions#hand-off-to-the-phone).
 
 ### The card under the map
 
 <<< @/snippets/examples/delivery/card.twl
 
-`on drag` moves the card with the finger through `offset:`. `on dragEnd` decides: a quick flick (`d.velocity.y` past 500 points a second) goes all the way, whichever way it was going, and a slow drag needs 60 points. Both inside `animate(.spring)`, so the card settles on the phone's own spring. The details come in with `transition: .slideUp`. See [Gestures](/docs/animation#gestures).
+`on drag` moves the card with the finger through `offset:`. `on dragEnd` decides: a quick flick (`d.velocity.y` past 500 points a second) goes all the way, whichever way it was going, and a slow drag needs 60 points. Both run inside `animate(.spring)`, so the card settles on the phone's own spring. The details come in with `transition: .slideUp`. See [Gestures](/docs/animation#gestures).
 
 ### Pushes and links
 
 <<< @/snippets/examples/delivery/links.twl
 
-A push from the server carries the link `dispatch://order/A-1042`; tapping it lands in `on open(link)`, which opens that order's map. See [Push](/docs/push) and [Links](/docs/links).
+A push from the server carries the link `dispatch://order/A-1042`. Tapping it lands in `on open(link)`, which opens that order's map. See [Push](/docs/push) and [Links](/docs/links).
 
 ## The tests
 
@@ -133,7 +133,7 @@ The tests run on a virtual clock, so a ride that takes 14 seconds takes millisec
 
 <<< @/snippets/examples/delivery/test-offline.twl
 
-`launch(Orders(), offline: true)` starts the app with no connection, so its very first request fails, as in airplane mode. `goOffline()` and `goOnline()` turn the network off and on later. See [Tests](/docs/tests#offline).
+`launch(Orders(), offline: true)` starts the app with no connection, so its first request fails, as in airplane mode. `goOffline()` and `goOnline()` turn the network off and on later. See [Tests](/docs/tests#offline).
 
 ## On a phone
 

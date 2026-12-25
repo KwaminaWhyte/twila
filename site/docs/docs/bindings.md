@@ -12,7 +12,7 @@ A [binding](/docs/glossary#binding), written `$name`, lets a control or componen
 
 <<< @/snippets/todo-input.twl
 
-`text: $draft` gives the text field a place to write what's typed. Each key press updates `draft`, and `enabled:` reads the new value. Without the `$`, `TextField` would get a copy of the text and couldn't change it; Twila reports E0401.
+`text: $draft` gives the text field a place to write what's typed. Each key press updates `draft`, and `enabled:` reads the new value. Without the `$`, `TextField` would get a copy of the text and couldn't change it, and Twila reports E0401.
 
 ## Controls that take a binding
 
@@ -39,7 +39,7 @@ Give `List` a binding to the collection, and each row gets a binding to its item
 
 <<< @/snippets/todo-row.twl
 
-`$todo.done` narrows the binding to one field. Ticking the checkbox changes that field in the app's list: `left` recomputes, and because `todos` is stored state, the change is saved. `TodoRow` doesn't need to know any of that.
+`$todo.done` narrows the binding to one field. Ticking the checkbox changes that field in the app's list. `left` recomputes, and because `todos` is stored state, the change is saved.
 
 A plain parameter, without `bind`, is read-only. Use one when a component only shows data. To let a parent react to an action, pass a function instead, such as `onPick: fn(Int)`.
 
@@ -57,6 +57,6 @@ Its card screen binds one field of one card:
 
 ## What can't be bound
 
-Only a writable place can be bound: `state`, `stored state`, their fields and items, and `bind` parameters. A `derived` value, a function result or a plain parameter can't; that's E0402. A binding doesn't make data persistent either: whether a change is saved depends on how its owner declared it.
+Only a writable place can be bound: `state`, `stored state`, their fields and items, and `bind` parameters. A `derived` value, a function result or a plain parameter can't (E0402). A binding doesn't make data persistent either. Whether a change is saved depends on how its owner declared it.
 
 **Next:** show long collections with [Lists](/docs/lists).

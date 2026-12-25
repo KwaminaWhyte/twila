@@ -6,7 +6,6 @@ import DocsIndex from './components/DocsIndex.vue'
 import ExampleCards from './components/ExampleCards.vue'
 import InstallCommand from './components/InstallCommand.vue'
 import './style.css'
-import './experience.css'
 
 export default {
   extends: DefaultTheme,

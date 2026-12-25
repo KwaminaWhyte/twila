@@ -8,7 +8,7 @@ next: {"text":"State and stored state","link":"/docs/state"}
 
 # Views and layout
 
-A [view](/docs/glossary#view) describes what is on screen for the current state; you build a screen by nesting views inside each other.
+A [view](/docs/glossary#view) describes what is on screen for the current state. You build a screen by nesting views inside each other.
 
 <<< @/snippets/standalone/layout.twl
 
@@ -58,7 +58,7 @@ A card with a count in its corner, tags that wrap, and a banner that keeps its s
 
 <<< @/snippets/standalone/placing.twl
 
-- A `Stack` puts its children on top of each other, later ones in front. `place: .topTrailing` pins the count to the card's top right corner, like a badge.
+- In a `Stack`, `place: .topTrailing` pins the count to the card's top right corner, like a badge.
 - `Row(wrap: true)` moves the tags that don't fit onto the next line.
 - `Text(..., lines: 2)` shows at most two lines and ends the second with "…".
 - `maxWidth: 480` keeps the column readable on a tablet; `minHeight:`, `maxHeight:` and `minWidth:` work the same way.
@@ -98,7 +98,7 @@ The Profile tab's help rows call the bank with `Phone.call` and open WhatsApp wi
 - It sits above a tab bar, and goes away by itself after 2 seconds, plus a little more for each word (6 seconds at most).
 - A newer toast replaces the one showing.
 - Screen readers read it out.
-- Use it for news that needs no answer: "Saved", "Copied", "3 new payments". For something the person must act on, use a `Banner`.
+- Use it for news that needs no answer: "Saved", "Copied", "3 new payments". For something the user must act on, use a `Banner`.
 
 In the Bank example, pulling Activity to refresh says how many payments came in:
 
@@ -114,7 +114,7 @@ if await confirm("Delete this plan?", yes: "Delete", destructive: true) {
 }
 ```
 
-`no:` is "Cancel" unless you say. `destructive: true` draws `yes` in the platform's warning color. In a test, `tap("Delete")` answers it. To ask before the person leaves a half-filled screen, use [`confirmLeave:`](/docs/navigation#ask-before-leaving).
+`no:` is "Cancel" unless you say. `destructive: true` draws `yes` in the platform's warning color. In a test, `tap("Delete")` answers it. To ask before the user leaves a half-filled screen, use [`confirmLeave:`](/docs/navigation#ask-before-leaving).
 
 ## Loading states
 
@@ -144,7 +144,7 @@ In the Bank example, the Forex screen shows two Skeletons while today's rates co
 - It's decoded at the size it shows, so a big photo in a small frame stays light.
 - While it loads, its frame pulses softly. When the phone asks for less motion, it stays still.
 - If it can't load, a picture glyph shows instead. When it does load, it fades in.
-- Its frame shows the theme's `surface` color only while the picture loads, or when it can't load. Once the picture is in, only the picture shows, so a logo's see-through parts show what's behind it. A `background:` you give it stays. This is the same on iOS, Android and the web preview.
+- Its frame shows the theme's `surface` color only while the picture loads, or when it can't load. After it loads, a logo's see-through parts show what's behind it. A `background:` you give it stays. This is the same on iOS, Android and the web preview.
 - `description:` is what a screen reader says, and what a test finds it by: `profile.waitFor(text: "Ama's photo")`. Leave it out for decoration.
 - `fit:` takes the same `Fit` as a game's canvas. `.cover` (the default) fills the frame and crops. `.contain` shows the whole picture. `.fill` stretches it to the frame.
 - Size it with `width:` and `height:`. `radius:` rounds the corners; half the size makes a circle.
@@ -153,7 +153,7 @@ In the Bank example, the Forex screen shows two Skeletons while today's rates co
 
 ## Draw a line
 
-`Path(points)` draws a line through a `List<Point>`, as a pen would: what a person drew, a signature, a route.
+`Path(points)` draws a line through a `List<Point>`, such as a drawing, a signature or a route.
 
 ```twl
 Path([(4, 12), (20, 4), (36, 14), (52, 6)], thickness: 4, color: .primary)
@@ -212,7 +212,7 @@ Links followed inside it on the same site carry `headers:` too; a link to anothe
 <<< @/snippets/standalone/map.twl
 
 - `Location(latitude:, longitude:)` is a place in degrees; north and east are positive.
-- `center:` is a binding. It follows the person as they pan, and setting it moves the map there.
+- `center:` is a binding. It follows the user as they pan, and setting it moves the map there.
 - `zoom:` is how close: 3 a continent, 10 a city, 14 (the default) a neighbourhood, 18 a street.
 - `Pin(title, location:, subtitle:, color:)` marks a place, in the theme's `primary` color unless you say. Tapping a pin shows its title and runs `pick:` with it.
 - `route: places` draws a line through a `List<Location>`, in order, under the pins. The lines are straight: it isn't directions.
@@ -222,7 +222,7 @@ Links followed inside it on the same site carry `headers:` too; a link to anothe
 - The web preview draws MapLibre from a CDN. Offline, it shows the pins as a list that still answers taps.
 - To use another MapLibre style, such as a paid provider or your own tiles, set [`[maps] style`](/docs/app-configuration#maps) in `twila.toml`.
 
-Ridge Bank's [Branches screen](%GITHUB%/blob/main/examples/bank/app/screens/branches.twl) puts four Accra branches on a map and shows the hours of the one you tap. Once the person allows location, it also finds the nearest branch and follows them as they walk; see [Where the phone is](/docs/location-media#where-the-phone-is).
+Ridge Bank's [Branches screen](%GITHUB%/blob/main/examples/bank/app/screens/branches.twl) puts four Accra branches on a map and shows the hours of the one you tap. Once the user allows location, it also finds the nearest branch and follows them as they walk; see [Where the phone is](/docs/location-media#where-the-phone-is).
 
 ## Steppers and sliders
 
@@ -269,7 +269,7 @@ In the Bank example, a card's daily limit goes up and down in steps of GHS 100:
 | `wide` | `true` from 600 points across: a tablet, or a phone on its side |
 | `landscape` | `true` when the window is wider than tall |
 
-A view that reads `device.window()` shows again when the window changes: the phone turns, or the app shares an iPad's screen. You don't listen for anything. This works on iOS, Android and the [web preview](/docs/dev-mode#turn-the-phone).
+A view that reads `device.window()` shows again when the window changes: the phone turns, or the app shares an iPad's screen. This works on iOS, Android and the [web preview](/docs/dev-mode#turn-the-phone).
 
 Use `wide` for layout choices, not a model name. A small change can be one argument: Ridge Bank's Accounts screen writes `Grid(columns: if device.window().wide { 2 } else { 1 }, gap: 12, padding: 16)`, so its account cards sit two to a row with room for them.
 
@@ -285,9 +285,9 @@ An app turns with the phone unless [`orientation`](/docs/app-configuration#turni
 
 ## Handlers
 
-The block after a `Button` is a [handler](/docs/glossary#handler): it runs when the person taps, not while the view is drawn. Change state in handlers, never in the view itself; a view that changes state is E0411. Expressions in arguments, such as `enabled: !draft.trim().isEmpty`, are read each time the view updates.
+The block after a `Button` is a [handler](/docs/glossary#handler): it runs when the user taps, not while the view is drawn. Change state in handlers, never in the view itself. A view that changes state is E0411. Expressions in arguments, such as `enabled: !draft.trim().isEmpty`, are read each time the view updates.
 
-An `app` or screen can also handle its own events: `on appear` and `on disappear` as it shows and goes, and `on resume` and `on background` when the app comes back to the front or goes behind. Those two run on the `app` and the screen showing, on iOS and Android, so an app can check a permission again after the person visits Settings; see [Permissions and hand-offs](/docs/permissions#check-again-when-the-person-comes-back). `on change(query)` runs when a value it watches changes; see [React to a change](/docs/state#react-to-a-change).
+An `app` or screen can also handle its own events. `on appear` and `on disappear` run as it shows and goes. `on resume` and `on background` run when the app comes back to the front or goes behind. Those two run on the `app` and the screen showing, on iOS and Android, so an app can check a permission again after the user visits Settings; see [Permissions and hand-offs](/docs/permissions#check-again-when-the-person-comes-back). `on change(query)` runs when a value it watches changes; see [React to a change](/docs/state#react-to-a-change).
 
 ## Your own views: components
 

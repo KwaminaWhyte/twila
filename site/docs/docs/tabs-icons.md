@@ -12,33 +12,33 @@ next: {"text":"Search, refresh and input","link":"/docs/platform-interactions"}
 
 <<< @/snippets/bank-main-tabs.twl
 
-`Tab("Home", icon: "house")` names the bar item and picks its icon, and its block is the content: here a component, which can hold a `Screen`, state and controls like anywhere else. The tab's label and the screen's title are separate.
+`Tab("Home", icon: "house")` names the bar item and picks its icon. Its block is the content, here a component, which can hold a `Screen`, state and controls like anywhere else. The tab's label and the screen's title are separate.
 
-`title` is required; `icon` and `badge` are optional. Content without a `Tab` around it takes its label from its first `Screen`'s title. A screen opened from a tab with `go` covers the tab bar, and going back brings the bar back. That is the usual structure, and Ridge Bank's: the tabs hold the top-level screens, and everything past them, such as a receipt, a card or the steps of a transfer, opens over the bar. To keep the bar under those screens instead, give each tab [its own stack](#a-stack-per-tab).
+`title` is required; `icon` and `badge` are optional. Content without a `Tab` around it takes its label from its first `Screen`'s title. A screen opened from a tab with `go` covers the tab bar, and going back brings the bar back. This is the usual structure, and the one Ridge Bank uses. The tabs hold the top-level screens, and everything past them, such as a receipt, a card or the steps of a transfer, opens over the bar. To keep the bar under those screens instead, give each tab [its own stack](#a-stack-per-tab).
 
 ## Switch tabs from code
 
-`Tabs(selection:)` takes a binding to an `Int`: the tab showing, where 0 is the first. It works both ways: when the person picks a tab, Twila sets it, and when your code sets it, the bar switches. Ridge Bank keeps it in app state:
+`Tabs(selection:)` takes a binding to an `Int`: the tab showing, where 0 is the first. When the user picks a tab, Twila sets it, and when your code sets it, the bar switches. Ridge Bank keeps it in app state:
 
 <<< @/snippets/bank-app-tab.twl
 
-A banner on Home sends the person to the Cards tab, the third:
+A banner on Home sends the user to the Cards tab, the third:
 
 <<< @/snippets/bank-manage-cards.twl
 
-Without `selection:`, the bar remembers the last tab picked by itself.
+Without `selection:`, the bar itself remembers the last tab picked.
 
 ## Show a badge
 
 `Tab(badge:)` takes a `String?` and shows it as a small count on the tab; `none` hides it. `frozenBadge()` above counts frozen cards and gives `none` when there are none, so the badge comes and goes with the data. iOS uses the system tab bar badge; Android and the web preview draw a red pill.
 
-Tapping the tab already showing scrolls its content back to the top, on every platform, with nothing to write. With [a stack per tab](#a-stack-per-tab), it first goes back to the tab's first screen.
+Tapping the tab already showing scrolls its content back to the top on every platform. With [a stack per tab](#a-stack-per-tab), it first goes back to the tab's first screen.
 
 ## A stack per tab
 
 By default a screen opened with `go` covers the tab bar, whichever tab it came from. With `Tabs(stacks: true)` in the app's first screen, each tab keeps its own navigation stack instead, and the tab bar stays under it:
 
-- A `go` that pushes while a tab shows opens the screen inside that tab, with the bar still under it.
+- A `go` that pushes while a tab shows opens the screen inside that tab.
 - Switching tabs shows the other tab's stack as it was left. Switching back finds this one as it was, state and scroll position included.
 - Tapping the tab already showing goes back to its first screen. If a screen on top has [`confirmLeave:`](/docs/navigation#ask-before-leaving), it asks first. At the first screen, the tap scrolls it to the top.
 - A screen shown as `.modal`, `.fullScreen` or `.sheet` still covers everything, tab bar included, and so does anything opened over it.
@@ -55,7 +55,7 @@ This small app has two tabs, each with its own stack. The `Last order` button on
 | Android | Laid out above the Material navigation bar; the system back closes the tab's top screen |
 | Web preview | Laid out above the row of tab buttons |
 
-Leave `stacks:` off, as Ridge Bank does, when screens past the tabs should take the whole screen. The default is off.
+Leave `stacks:` off, which is the default, when screens past the tabs should take the whole screen, as Ridge Bank does.
 
 ## How it looks on each platform
 
@@ -65,7 +65,7 @@ Leave `stacks:` off, as Ridge Bank does, when screens past the tabs should take 
 | Android | A Material 3 navigation bar, with space reserved for it |
 | Web preview | A row of tab buttons with the same labels and icons |
 
-Don't add a blank spacer to make room for the bar; each host handles the insets so the last item stays reachable. An app can start straight on its `Tabs`, with no screen before them, on both phones. (On iOS, apps and dev hosts built before `252b718` could crash with "bad op tag" when an app started on `Tabs`; [rebuild the dev host](/docs/dev-mode#keep-the-phone-dev-hosts-current) if yours does.) The web preview doesn't copy UIKit's glass, so judge the look on a phone.
+Don't add a blank spacer to make room for the bar; each host handles the insets so the last item stays reachable. An app can start straight on its `Tabs`, with no screen before them, on both phones. The web preview doesn't copy UIKit's glass, so judge the look on a phone.
 
 ## Choose icon names
 

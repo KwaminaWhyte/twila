@@ -20,7 +20,7 @@ On macOS or Linux:
 brew install kwaminawhyte/twila/twila
 ```
 
-Or `curl -fsSL https://raw.githubusercontent.com/KwaminaWhyte/twila/main/install.sh | sh`, or build it from source: [Install](/docs/install) has all three. Windows isn't supported. You also need a desktop browser. Check it worked:
+You can also run `curl -fsSL https://raw.githubusercontent.com/KwaminaWhyte/twila/main/install.sh | sh`, or build it from source. [Install](/docs/install) has all three. Windows isn't supported. You also need a desktop browser. Check it worked:
 
 ```sh
 twila --version
@@ -118,7 +118,7 @@ market-list/
 
 `market-list/` is the app's [project folder](/docs/glossary#project-folder): twila.toml, `assets/`, `locales/`, `mocks/`, `native/`, `stored.lock`, `twila.lock` and `.env` go there, beside `app/`, never in it. Commands run in it find the app: `twila dev`, `twila run`, `twila drive launch`, the builds and `twila publish-update` take `app/app.twl` when you don't name a file.
 
-As the app grows, keep to the layout its README and `AGENTS.md` name, so every Twila app reads the same:
+As the app grows, keep to the layout its README and `AGENTS.md` describe:
 
 | Path | What goes there |
 | --- | --- |

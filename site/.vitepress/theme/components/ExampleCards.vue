@@ -13,26 +13,18 @@ const href = (item: Example) => item.slug ? `/examples/${item.slug}` : '/example
 const command = (item: Example) => item.file?.startsWith('examples/packages/') ? `twila check ${item.file.replace(/\/lib\.twl$/, '')}` : `twila dev --web ${item.file}`
 </script>
 <template>
-  <div :class="group ? 'docs-grid' : 'example-grid'">
-    <template v-if="group">
-      <a v-for="item in items" :key="item.slug" :href="href(item)" class="docs-card">
-        <span class="docs-card-title">{{ item.title }}</span>
-        <span class="docs-card-description">{{ item.description }}</span>
-      </a>
-    </template>
-    <template v-else>
-      <a v-for="item in items" :key="item.slug" :href="href(item)" class="example-card">
-        <span class="example-card-shot" aria-hidden="true">
-          <img v-if="item.image" :src="item.image" alt="" loading="lazy" width="390" height="744">
-          <span v-else class="example-card-noshot">{{ item.slug === 'dodge' ? 'Game: runs on a phone' : 'Package: no screen' }}</span>
-        </span>
-        <span class="example-card-body">
-          <span class="example-card-head"><span class="example-card-title">{{ item.title }}</span><span class="pill" :class="`level-${item.level?.toLowerCase().replace(/ /g, '-')}`">{{ item.level }}</span></span>
-          <span class="docs-card-description">{{ item.description }}</span>
-          <span class="example-card-features"><code v-for="feature in item.features" :key="feature">{{ feature }}</code></span>
-          <span class="example-card-run"><code>{{ command(item) }}</code></span>
-        </span>
-      </a>
-    </template>
-  </div>
+  <dl v-if="group" class="docs-list">
+    <div v-for="item in items" :key="item.slug"><dt><a :href="href(item)">{{ item.title }}</a></dt><dd>{{ item.description }}</dd></div>
+  </dl>
+  <ul v-else class="example-list">
+    <li v-for="item in items" :key="item.slug">
+      <img v-if="item.image" class="shot" :src="item.image" alt="" loading="lazy" width="390" height="744">
+      <div>
+        <p class="example-title"><a :href="href(item)">{{ item.title }}</a> <span v-if="item.level === 'Complete app'">Complete app</span></p>
+        <p>{{ item.description }}</p>
+        <p class="example-features">Uses {{ item.features?.join(', ') }}</p>
+        <p><code>{{ command(item) }}</code></p>
+      </div>
+    </li>
+  </ul>
 </template>

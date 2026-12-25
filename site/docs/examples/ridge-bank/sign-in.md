@@ -6,7 +6,7 @@ prev: { text: "Ridge Bank: overview", link: /examples/ridge-bank }
 
 # Sign-in and security
 
-The first screen Ridge Bank shows. A person signs in with their phone number and a 4-digit PIN, or with an Apple or Google account. After that, Face ID or a fingerprint can unlock the app until they sign out.
+This is the first screen Ridge Bank shows. The user signs in with their phone number and a 4-digit PIN, or with an Apple or Google account. After that, Face ID or a fingerprint can unlock the app until they sign out.
 
 **Files:** [`screens/signin.twl`](%GITHUB%/blob/main/examples/bank/app/screens/signin.twl), parts of [`app.twl`](%GITHUB%/blob/main/examples/bank/app/app.twl), [`screens/profile.twl`](%GITHUB%/blob/main/examples/bank/app/screens/profile.twl) and [`twila.toml`](%GITHUB%/blob/main/examples/bank/twila.toml)
 
@@ -36,14 +36,14 @@ Type `1234` in the PIN field and press Return or tap **Sign in**. Try `12` to se
 
 <<< @/snippets/examples/bank-signin/fields.twl
 
-Each `TextField` takes arguments that make it a good form field on a phone:
+The fields use these `TextField` arguments:
 
 - `keyboard: .phone` and `.number` choose the keyboard.
 - `autofill: .phone` lets the phone offer its own number.
 - `mask: "### ### ####"` spaces the number as it's typed; `"####"` stops the PIN at four digits.
 - `secure: true` hides the PIN.
 - `error:` shows a message under the field, or nothing when it's `none`.
-- `submit:` runs when the person presses Return.
+- `submit:` runs when the user presses Return.
 
 The **Sign in** button is enabled only when `pin.count == 4`. See [Views and layout](/docs/views) and [Built-in views](/docs/built-in-views).
 
@@ -65,7 +65,7 @@ The session lives on the app, in `app.twl`:
 
 <<< @/snippets/examples/bank-signin/biometrics.twl
 
-The unlock button only shows when both are true: there's a saved session, and `Biometrics.kind()` says the phone has Face ID or a fingerprint set up. `await Biometrics.check(reason:)` shows the phone's own prompt and gives back `true` or `false`. A failure points the person to the PIN.
+The unlock button only shows when both are true: there's a saved session, and `Biometrics.kind()` says the phone has Face ID or a fingerprint set up. `await Biometrics.check(reason:)` shows the phone's own prompt and gives back `true` or `false`. A failure points the user to the PIN.
 
 <<< @/snippets/examples/bank-signin/enter.twl
 
@@ -86,7 +86,7 @@ On the screen, each button only shows where that provider works. Sign in with Ap
 `Auth.signIn(provider)` opens the provider's own sign-in and gives back one of three things:
 
 - An error: the `catch` logs it and shows a message.
-- `none`: the person closed the page. Nothing changes, and that's not an error.
+- `none`: the user closed the page. This isn't an error, and nothing changes.
 - A credential `w`: the app keeps it in `app.linked` (also `secure stored state`) and enters.
 
 See [Sign-in with Apple, Google and OAuth](/docs/sign-in).

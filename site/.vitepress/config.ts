@@ -16,7 +16,7 @@ export default defineConfig({
   appearance: true,
   sitemap: { hostname: settings.siteUrl },
   head: [
-    ['meta', { name: 'theme-color', content: '#FAF7F0' }],
+    ['meta', { name: 'theme-color', content: '#F2B705' }],
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: settings.name }],
@@ -63,14 +63,13 @@ export default defineConfig({
       '/docs/': [
         { text: 'Documentation', link: '/docs/' },
         ...groups.map(group => ({
-          // VitePress shows a group's text as HTML: the icon goes before it.
-          text: group.icon ? `<span class="sb-icon sb-${group.icon}" aria-hidden="true"></span>${group.title}` : group.title,
+          text: group.title,
           items: group.items.map(page => ({ text: page.title + (page.coming ? ' · Coming later' : ''), link: `/docs/${page.slug}` }))
         }))
       ],
       // '/examples' (no slash) also matches the index page, examples.md.
       '/examples': exampleGroups.map(group => ({
-        text: `<span class="sb-icon sb-${group.icon}" aria-hidden="true"></span>${group.title}`,
+        text: group.title,
         items: group.items.map(page => ({ text: page.title, link: page.slug ? `/examples/${page.slug}` : '/examples' }))
       }))
     },

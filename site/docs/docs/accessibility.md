@@ -22,7 +22,7 @@ Built-in views name themselves:
 | `Image` | Its `description:` |
 | `Icon` | Nothing |
 | `Tab` | Its title, then "tab"; "selected" on the tab showing |
-| `Banner` | Its message. An `.error` or `.warning` banner is read out as soon as it shows, so the person hears why a tap did nothing |
+| `Banner` | Its message. An `.error` or `.warning` banner is read out as soon as it shows, so the user hears why a tap did nothing |
 
 A component with `on tap` is one button. Its name is the words inside it, so a shortcut made of an icon and the text "Send" is read as "Send, button".
 
@@ -71,7 +71,7 @@ Tests and `twila drive` also find a view by its `says:`: `tap("Delete")` taps th
 
 | Code | Warns when | Fix-it |
 | --- | --- | --- |
-| W0701 | A component with `on tap` has no words inside, so it's read as "button" and nothing more | Adds `says:` to its view |
+| W0701 | A component with `on tap` has no words inside, so it's read only as "button" | Adds `says:` to its view |
 | W0702 | A theme text color is under 4.5:1 against what it sits on, in light or dark mode | Suggests a color that passes |
 
 W0702 compares `text` and `muted` with `background` and `surface`, `onPrimary` with `primary` (a primary button), and `danger` with `background`. A color the theme doesn't set is the phone's own. The fix moves the text color toward black or white just far enough:

@@ -16,7 +16,7 @@ Ama's email is lowercased; Kofi has none, so `reach` falls back to a sentence. `
 
 ## Give a fallback with `??`
 
-`a ?? b` is `a` when it's there and `b` when it's `none`. The fallback must have the same type: `c.email ?? "No email"` is a `String`. Use it when the rest of the code needs a value either way, and pick a fallback that means something. An empty string or a zero that hides a missing value is a bug waiting to happen.
+`a ?? b` is `a` when it's there and `b` when it's `none`. The fallback must have the same type: `c.email ?? "No email"` is a `String`. Use it when the rest of the code needs a value either way, and pick a fallback that means something. An empty string or a zero can hide that a value is missing.
 
 ## Unwrap with `if let`
 
@@ -40,7 +40,7 @@ Methods work the same way: `c.email?.lowercase()` calls `lowercase()` on the ema
 | `list.first`, `list.last` | The list may be empty |
 | `list.get(i)`, `list.find { ... }` | There may be no such item |
 | `map[key]`, `map.get(key)` | The key may be missing |
-| `await go Picker()` | The person may close the screen without choosing |
+| `await go Picker()` | The user may close the screen without choosing |
 
 `list[i]` is different: it doesn't give an optional, and an index outside the list stops the program. Use `get` when you aren't sure.
 

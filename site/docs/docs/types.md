@@ -18,7 +18,7 @@ Each field has a name and a type. Fields with `=` have a default, so `Todo(title
 
 Call the type like a function, with named fields: `Todo(title: draft.trim())`. A field without a default must be given.
 
-Types are values: assigning one gives the receiver its own copy, so nothing else can change your copy behind your back. A value held in `state` can have its fields written directly, and the screen updates:
+Types are values: assigning one gives the receiver its own copy, so nothing else can change your copy. A value held in `state` can have its fields written directly, and the screen updates:
 
 <<< @/snippets/standalone/types.twl{20,21}
 
@@ -28,7 +28,7 @@ To build a changed copy, call `with` and name only the fields that change: `todo
 
 ## Methods
 
-Put functions inside the type's braces, as `label()` is above. They can read fields and call the type's other methods directly, but can't change fields: that is error E0208. Return a new value instead; `with(...)` on its own in a method is `self.with(...)`, a changed copy of this value:
+Put functions inside the type's braces, as `label()` is above. They can read fields and call the type's other methods directly, but can't change fields (E0208). Return a new value instead. `with(...)` on its own in a method is `self.with(...)`, a changed copy of this value:
 
 ```twl
 type Card {

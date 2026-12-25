@@ -1,6 +1,6 @@
 ---
 title: "Example: Natter, a chat app"
-description: A chat app in eight Twila files. Sign in with a code by SMS, conversations kept on the phone, messages live over a WebSocket, photos with progress, messages written offline that go later, swipe to archive and pushes that open their chat, with 26 tests and no server.
+description: A chat app in seven Twila files. Sign in with a code by SMS, conversations kept on the phone, messages live over a WebSocket, photos with progress, messages written offline that go later, swipe to archive and pushes that open their chat, with 26 tests and no server.
 ---
 
 # Natter
@@ -9,7 +9,7 @@ A chat app. Sign in with your phone number and a code by SMS. **Chats** lists yo
 
 **Level:** complete app. **Files:** [`examples/chat/`](%GITHUB%/tree/main/examples/chat)
 
-There is no `extern` in it. The chat server is made up: `mocks/chat.json` answers every request and plays the live connection, where Ama types, then replies. `bench/chat.twl` is a different thing, the chat benchmark: one screen with 2,000 messages.
+There is no `extern` in it. The chat server is made up: `mocks/chat.json` answers every request and plays the live connection, where Ama types, then replies. `bench/chat.twl` is separate: it's the chat benchmark, one screen with 2,000 messages.
 
 ## What you'll learn
 
@@ -64,7 +64,7 @@ examples/chat/app/app.twl
 ✓ 26 passed
 ```
 
-In the preview, type any phone number and any 6-digit code but `000000`, which is wrong on purpose. Open **Ama Mensah** and wait a few seconds for her reply.
+In the preview, type any phone number and any 6-digit code except `000000`, which the mock rejects. Open **Ama Mensah** and wait a few seconds for her reply.
 
 ## Walk through the code
 
@@ -86,7 +86,7 @@ In the preview, type any phone number and any 6-digit code but `000000`, which i
 
 The socket lives on the app, so every screen hears it. Each message is kept as a record and counts as unread unless its chat is showing. A `typing` message shows "typing…" in that chat's bar until the reply comes. The socket connects again by itself after a drop, and when the phone is back online. See [Sockets](/docs/realtime#sockets).
 
-The mock plays it: Ama types after four seconds, and replies two seconds later.
+In the mock, Ama types after four seconds and replies two seconds later.
 
 <<< @/snippets/examples/chat/socket-mock.json
 
@@ -94,7 +94,7 @@ The mock plays it: Ama types after four seconds, and replies two seconds later.
 
 <<< @/snippets/examples/chat/swipe.twl
 
-`swipeActions:` gives each row its buttons when swiped; `refresh:` adds pull to refresh. The list comes from the records on the phone, so it shows at once; the server's list is fetched with `cache: 30`. The Chats tab's badge counts unread messages in chats that aren't muted. See [Refresh and swipe actions](/docs/lists#refresh-and-swipe-actions).
+`swipeActions:` gives each row its buttons when swiped; `refresh:` adds pull to refresh. The list comes from the records on the phone, so it shows at once. The server's list is fetched with `cache: 30`. The Chats tab's badge counts unread messages in chats that aren't muted. See [Refresh and swipe actions](/docs/lists#refresh-and-swipe-actions).
 
 ### A conversation
 
@@ -138,7 +138,7 @@ The mock socket plays on the test's virtual clock. `chatsBadge` reads the Chats 
 
 <<< @/snippets/examples/chat/test-push.twl
 
-`push(title, body:, data:, tap: true)` plays a push the person taps. See [Tests](/docs/tests).
+`push(title, body:, data:, tap: true)` plays a push that the user taps. See [Tests](/docs/tests).
 
 ## On a phone
 

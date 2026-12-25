@@ -8,7 +8,7 @@ next: {"text":"Accessibility","link":"/docs/accessibility"}
 
 # Animation
 
-Wrap a state change in `animate` and the views it moves, resizes or recolours glide there instead of jumping; give a view `transition:` and it comes and goes its own way; give two views on two screens one `shared:` name and one flies into the other; show a `Lottie` for a designer's animation; give a component gesture handlers and it follows the finger.
+Wrap a state change in `animate` and the views it moves, resizes or recolours glide there instead of jumping. A view can also come and go with its own `transition:`, fly to another screen with a `shared:` name, or follow the finger with gesture handlers. `Lottie` plays a designer's animation.
 
 Animations run on the platform's own animation system: UIKit on iOS, Android's transitions on Android and CSS transitions in the web preview.
 
@@ -51,11 +51,11 @@ The views the change moves or resizes animate to their new place and size. On iO
 
 Nothing runs in Twila per frame. The app sends the update once, marked as animated, and the platform does the rest, so an animation costs the same Twila work as the change without it.
 
-To choose how a view comes and goes, and to animate it going, give it `transition:`, as the next section explains.
+To choose how a view comes and goes, and to animate it going, give it `transition:`.
 
 ## Show and hide a view
 
-Any view takes `transition:`, a `Transition`. When an `if` or `for` shows the view, it comes in from an offstage state; when it hides the view, the view goes back the same way and is then removed:
+Any view takes `transition:`, a `Transition`. When an `if` or `for` shows the view, it comes in from an offstage state. When it hides the view, the view goes back the same way and is then removed:
 
 <<< @/snippets/transition-api.twl
 
@@ -68,7 +68,7 @@ Any view takes `transition:`, a `Transition`. When an `if` or `for` shows the vi
 | `.scale` | Growing from 85% of its size, fading in |
 | `.instant` | At once, without moving |
 
-Coming in takes 0.3 s; going out takes 0.2 s, back to the same offstage state, and the view no longer takes taps while it goes. In Ridge Bank's card screen above, the card number has `transition: .slideUp`: it rises into place when the customer taps "Show card details" and drops away when they tap "Hide details".
+Coming in takes 0.3 s. Going out takes 0.2 s, back to the same offstage state, and the view takes no taps while it goes. In Ridge Bank's card screen above, the card number has `transition: .slideUp`: it rises into place when the customer taps "Show card details" and drops away when they tap "Hide details".
 
 `transition:` works with or without `animate`. A change outside `animate` still brings the view in and out its own way; the views around it move at once. Inside `animate`, they also move to make room with the animation's style.
 
@@ -90,7 +90,7 @@ Set them from state, and change that state inside `animate` to make them glide: 
 
 ## Fly a view between screens
 
-Give a view on one screen and a view on the next the same name with `shared:`, and they become one view moving: when the screen goes on, the first grows or shrinks into the second, its frame and corners changing and one picture fading into the other. Going back, it flies home (ADR-031).
+Give a view on one screen and a view on the next the same name with `shared:`, and they become one moving view. When the new screen opens, the first grows or shrinks into the second: its frame and corners change, and one picture fades into the other. Going back, it flies the other way.
 
 Ridge Bank's Cards tab shows each card in a row, named after its last four digits:
 
@@ -152,7 +152,7 @@ The send test checks a screen reader hears it:
 
 Apps without a `Lottie` don't carry the player: `twila build ios` leaves the framework out, and `twila build android` adds lottie-android only to apps that show one. An app with one is a few MB bigger on iOS and a few hundred KB on Android. The first iOS build fetches the prebuilt framework once, about 30 MB. The dev hosts always carry it.
 
-Flights, transitions and Lottie all run on the platform, with no Twila work per frame; a runtime test fails if that changes.
+Flights, transitions and Lottie all run on the platform, with no Twila work per frame.
 
 ## Gestures
 
@@ -160,13 +160,13 @@ A component hears gestures with `on` handlers, the way it hears `on tap`. This c
 
 <<< @/snippets/standalone/gestures.twl
 
-`on drag(d)` runs as the finger moves and sets `y`, which moves the card through `offset:`. `on dragEnd(d)` runs once when the finger lifts: it records how far the card was pulled, then sets `y` back to 0 inside `animate(.spring)`, so the card springs home.
+`on drag(d)` runs as the finger moves and sets `y`, which moves the card through `offset:`. `on dragEnd(d)` runs once when the finger lifts. It records how far the card was pulled, then sets `y` back to 0 inside `animate(.spring)`, so the card springs back.
 
 | Handler | Runs |
 | --- | --- |
-| `on tap` | When the person taps the component |
+| `on tap` | When the user taps the component |
 | `on doubleTap` | On two quick taps |
-| `on longPress` | When the person presses and holds |
+| `on longPress` | When the user presses and holds |
 | `on swipe(dir)` | On a quick flick; `dir` is a `Direction`: `.left`, `.right`, `.up` or `.down` |
 | `on drag(d)` | Each time the finger moves while dragging; `d` is a `Drag` |
 | `on dragEnd(d)` | Once, when the finger lifts after a drag; `d` is a `Drag` |
@@ -181,7 +181,7 @@ Gesture handlers go on a `component`, beside its `state`; an `app` or `screen` t
 
 <<< @/snippets/gesture-api.twl
 
-Use `velocity` to fling: on `dragEnd`, a large `d.velocity.y` means the person threw the view rather than placing it. A drag that is still moving fast when the finger lifts also counts as a swipe.
+Use `velocity` to fling: on `dragEnd`, a large `d.velocity.y` means the user threw the view rather than placing it. A drag that is still moving fast when the finger lifts also counts as a swipe.
 
 ### Draw, turn and size
 
@@ -195,9 +195,9 @@ One component can drag, pinch and turn at once. [Tearaway](/examples/tearaway) m
 
 Each handler runs once per touch event the platform reports, never per frame on its own, and the platform draws the movement in between. iOS uses UIKit gesture recognizers, Android a touch listener with its gesture and scale detectors, and the web preview pointer events: drag with the mouse, double-click for `on doubleTap`, hold the button for half a second for `on longPress`, and pinch on a trackpad (or hold Ctrl and scroll) for `on pinch`.
 
-A component with `on tap` gives under the finger: it shrinks a little and dims while it's held, and springs back when let go. There's nothing to write. A touch that turns into a scroll doesn't count, and with reduced motion it only dims (ADR-062).
+A component with `on tap` shrinks a little and dims while it's held, and springs back when let go, with nothing to write. A touch that turns into a scroll doesn't count, and with reduced motion it only dims.
 
-A component's `on tap` runs on a real touch on iOS, Android and the web preview. Builds before `22e2d84` only ran it through `twila drive` and tests.
+A component's `on tap` runs on a real touch on iOS, Android and the web preview.
 
 The press-and-hold menu that lists actions for a view is `menu:`, not a gesture handler; see [Context menus](/docs/platform-interactions#context-menus).
 
@@ -226,10 +226,10 @@ People who turn motion down get the change without the animation, and views with
 | Android | Animations off (animator duration scale 0) | The change happens at once |
 | Web preview | `prefers-reduced-motion: reduce` | The change happens at once |
 
-A [shared view](#fly-a-view-between-screens) doesn't fly, and a [`Lottie`](#play-a-lottie-animation) shows its last frame. You don't need to check the setting yourself. The state change still happens either way; only the motion is skipped.
+A [shared view](#fly-a-view-between-screens) doesn't fly, and a [`Lottie`](#play-a-lottie-animation) shows its last frame. You don't need to check the setting yourself.
 
 ## Tests and drive sessions
 
-Tests and [drive](/docs/drive) sessions see the result of a change straight away, as if there were no animation. After tapping Ridge Bank's "Show card details", a test can look for the card number at once, without waiting. The same goes for `transition:`: a view an `if` hides is gone from the test's view of the screen straight away.
+Tests and [drive](/docs/drive) sessions see the result of a change at once, as if there were no animation. After tapping Ridge Bank's "Show card details", a test can look for the card number without waiting. The same goes for `transition:`: a view an `if` hides is gone from the test's view of the screen straight away.
 
 **Next:** make every screen work with a screen reader in [Accessibility](/docs/accessibility).

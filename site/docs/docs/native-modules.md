@@ -12,7 +12,7 @@ When you need a platform API Twila doesn't wrap, declare it in Twila and write i
 
 <<< @/snippets/native-demo.twl
 
-`Wallet` is a module of three functions; `pay` is `async`, so callers `await` it. `Stars` is a native view that takes a count and some marks, and calls `onPick` when the person picks one. From the Twila side they look like any other function and view, and the checker checks every call.
+`Wallet` is a module of three functions; `pay` is `async`, so callers `await` it. `Stars` is a native view that takes a count and some marks, and calls `onPick` when the user picks one. From the Twila side they look like any other function and view, and the checker checks every call.
 
 Check the [built-in device APIs](/docs/device-apis) and [views](/docs/built-in-views) first: sound, haptics, sharing, the camera, notifications, card payments, eSIMs, [charts](/docs/charts) and [articles from HTML](/docs/rich-text) need no native code of your own.
 
@@ -20,7 +20,7 @@ Check the [built-in device APIs](/docs/device-apis) and [views](/docs/built-in-v
 
 Arguments go to the native side as a JSON object keyed by parameter name, and the reply is decoded into the declared return type, with the same rules as [JSON decoding](/docs/http-json#decoding). A reply that doesn't fit is a runtime failure, not a silent conversion. A component's list and record arguments arrive as JSON too, and again whenever they change.
 
-Each call is one JSON round trip, so keep native calls for platform work, not per-frame drawing; games use the canvas.
+Each call is one JSON round trip, so keep native calls for platform work, not per-frame drawing. Games use the canvas.
 
 ## Write the Swift and Kotlin
 
@@ -87,6 +87,6 @@ A matching mock wins over a real implementation. Without one, a call gets its ty
 
 ## Before you write a native view
 
-Check the built-in views first. Charts, rings and QR codes are built in and drawn natively, with nothing to compile: see [Charts, rings and QR codes](/docs/charts). Ridge Bank's spending chart was an `extern component` in Swift Charts and Compose until it moved to the built-in `Chart` (ADR-042); its [charts guide](/examples/ridge-bank/charts) shows the result. The `Stars` view above is the pattern to follow for a view Twila doesn't have.
+Charts, rings and QR codes are built in and drawn natively, with nothing to compile: see [Charts, rings and QR codes](/docs/charts). Ridge Bank's spending chart was an `extern component` in Swift Charts and Compose until it moved to the built-in `Chart`; its [charts guide](/examples/ridge-bank/charts) shows the result. The `Stars` view above is the pattern to follow for a view Twila doesn't have.
 
 **Next:** use the phone's built-in features with [Device APIs](/docs/device-apis).

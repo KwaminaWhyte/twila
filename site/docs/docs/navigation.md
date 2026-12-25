@@ -8,7 +8,7 @@ next: {"text":"Tabs and icons","link":"/docs/tabs-icons"}
 
 # Navigation and screens
 
-A [screen](/docs/glossary#screen) is a page the person moves to and back from; `go` opens one and `back` closes it. The Checkout example starts on a screen and passes it data:
+A [screen](/docs/glossary#screen) is a page the user moves to and back from. `go` opens one and `back` closes it. The Checkout example starts on a screen and passes it data:
 
 <<< @/snippets/shop-start.twl
 
@@ -16,7 +16,7 @@ The screen is declared `screen Checkout(cart: List<Product>)`. Its parameters ar
 
 ## Two kinds of Screen
 
-The lowercase `screen` declaration owns a page's state, parameters and functions. The capitalized `Screen(title: ...)` inside its view is a view: it draws the native title bar and says how the page is shown. Every screen's view usually starts with one.
+The lowercase `screen` declaration owns a page's state, parameters and functions. The capitalized `Screen(title: ...)` inside its view is a view: it draws the native title bar and says how the page is shown. A screen's view usually starts with one.
 
 An app can have its own `view`, as Counter does, and `go` from it opens a screen on top; `back` returns to the app's view. Once the app has several screens of its own, give it a starting screen with `start` instead, as Checkout and the [tutorial](/docs/tutorial#_5-add-a-second-screen) do.
 
@@ -32,15 +32,15 @@ An app can have its own `view`, as Counter does, and `go` from it opens a screen
 | `back with payee` | Closes the screen and hands `payee` to whoever opened it |
 | `await go PickPayee()` | Opens a screen and waits for what it hands back |
 
-Use `go` when the person should be able to come back, and `replace` when the current step is finished. The screen underneath stays as it was: its state, its chosen tab and its scroll position.
+Use `go` when the user should be able to come back, and `replace` when the current step is finished. The screen underneath stays as it was: its state, its chosen tab and its scroll position.
 
-Every screen above the first gets a back button without you writing one: a chevron on iOS, which also goes back on a swipe from the leading edge, and Material's up arrow on Android, beside the system back gesture. A screen above the first also covers the tab bar, the usual structure for an app with tabs; going back brings the bar back. With [a stack per tab](/docs/tabs-icons#a-stack-per-tab) instead, a pushed screen opens inside the tab showing, with the bar under it, and `back`, `back to`, `replace` and `await go` work on that tab's stack.
+Every screen above the first gets a back button without you writing one. On iOS it's a chevron, and a swipe from the leading edge goes back too. On Android it's Material's up arrow, beside the system back gesture. A screen above the first also covers the tab bar, the usual structure for an app with tabs, and going back brings the bar back. With [a stack per tab](/docs/tabs-icons#a-stack-per-tab) instead, a pushed screen opens inside the tab showing, with the bar under it, and `back`, `back to`, `replace` and `await go` work on that tab's stack.
 
 ## Choose how a screen is shown
 
 A screen says how it comes on with `Screen(presentation:)`:
 
-| Presentation | What the person sees | How it closes |
+| Presentation | What the user sees | How it closes |
 | --- | --- | --- |
 | `.push` (default) | Slides in from the trailing edge, with a back button | Back button, edge swipe, system back |
 | `.modal` | A card from the bottom over the dimmed screen below | Drag down, or its close mark |
@@ -73,13 +73,13 @@ The screen that opens it waits with `await go`:
 
 ## Ask before leaving
 
-A half-filled form can ask before the person loses it. Set `confirmLeave:` to the question, and only when there is something to lose:
+A half-filled form can ask before the user loses it. Set `confirmLeave:` to the question, and only when there is something to lose:
 
 <<< @/snippets/bank-confirm-leave.twl
 
 Every way out then shows the platform's own dialog with **Discard** and **Keep editing**: the back button, the edge swipe, a drag down, a tap outside a sheet, the system back and `twila drive back`. A `back` in your code doesn't ask, because the program chose to leave.
 
-Tests go back the way a person would, and tap the dialog's buttons by name:
+Tests go back the way a user would, and tap the dialog's buttons by name:
 
 <<< @/snippets/bank-leave-test.twl
 
@@ -93,7 +93,7 @@ The bar holds the title and back button. `leading:` and `trailing:` add your own
 
 `bar:` picks the bar's look:
 
-| Bar | What the person sees |
+| Bar | What the user sees |
 | --- | --- |
 | `.standard` (default) | The title in the bar |
 | `.large` | A big title under the bar, as a top-level screen often has |

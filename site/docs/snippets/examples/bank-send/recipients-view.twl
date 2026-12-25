@@ -3,7 +3,7 @@
       Column(gap: 10, padding: 16) {
         Text("New number", style: .headline)
         TextField("Mobile number", text: $phone, keyboard: .phone, mask: "### ### ####")
-        // The phone's own picker: the app reads only the number picked,
+        // The phone's own picker: the app reads only the contact picked,
         // so it needs no contacts permission (ADR-036).
         Button("Choose from contacts", style: .plain) { await fromContacts() }
         Picker("Network", selection: $network, options: ["MTN", "Telecel", "AirtelTigo"], style: .segmented)

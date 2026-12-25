@@ -8,14 +8,14 @@ next: {"text":"Card payments and the in-app browser","link":"/docs/payments"}
 
 # In-app purchases, contacts and calendar
 
-`Store`, `Contacts` and `Calendar` are built-in modules: call them from a handler, with no import and no native code of your own (ADR-036). The phone answers each call. Tests, `twila drive`, headless runs and the web preview stand in for it, so a test of "subscribe", "pick a recipient" or "remind me" never needs a store account, a contact or a calendar.
+`Store`, `Contacts` and `Calendar` are built-in modules you call from a handler, with no import and no native code of your own. Tests, `twila drive`, headless runs and the web preview stand in for the phone, so a test never needs a store account, a contact or a calendar.
 
 The stores only allow `Store` for digital goods: subscriptions, levels, features. For real-world goods and services, such as data bundles, tickets or deliveries, take cards with [Card payments and the in-app browser](/docs/payments).
 
 | Call | Gives |
 | --- | --- |
 | `await Store.products(ids)` | The products with these ids that the store sells, priced in the person's money |
-| `await Store.buy(product)` | A `Purchase`: did it go through, wait, get cancelled or fail |
+| `await Store.buy(product)` | A `Purchase`, which says whether it went through, is waiting, was cancelled or failed |
 | `await Store.entitlements()` | What the person owns now, as `Transaction`s |
 | `await Store.restore()` | The same, after asking the store again, for a Restore purchases button |
 | `on purchase(t)` | On the `app`: a purchase that completed outside `Store.buy` |
@@ -117,7 +117,7 @@ Each receipt goes to the bank's server with `queue: true`, so it's sent later if
 
 `await Contacts.pick()` shows the phone's own contact picker. The person picks someone's phone number, and the app gets a `Contact` with `name` and the `phone` picked, written as the address book has it. It gives `none` when they close the picker.
 
-The system shows the picker, not the app, and the app sees only the number picked. So it needs no permission and no `contacts` reason in twila.toml. Reading the whole address book isn't supported; it would need a permission and a privacy review.
+The system shows the picker, not the app, and the app sees only the name and number picked. So it needs no permission and no `contacts` reason in twila.toml. Reading the whole address book isn't supported; it would need a permission and a privacy review.
 
 Ridge Bank's Send screen offers it under the number field:
 
@@ -160,11 +160,11 @@ Ridge Bank's receipt for a bill offers a reminder of the next one, a month on:
 calendar = "To show your plans beside the app's"
 ```
 
-Someone who says no gets an empty list, as an empty day does, so ask `Permissions.status(.calendar)` which it was:
+Someone who says no gets an empty list, as an empty day does. To tell the two apart, check `Permissions.status(.calendar)`:
 
 <<< @/snippets/standalone/agenda.twl
 
-A `CalendarEvent` has `title`, `starts`, `ends`, `allDay`, `place: String?`, `notes: String?`, `calendar` (the one it's in, such as "Work") and `repeats`. Each time a repeating event happens is an event of its own, with its own `id`. The app can't change or delete the phone's events.
+A `CalendarEvent` has `title`, `starts`, `ends`, `allDay`, `place: String?`, `notes: String?`, `calendar` (the one it's in, such as "Work") and `repeats`. Each occurrence of a repeating event is a separate event with its own `id`. The app can't change or delete the phone's events.
 
 Tests start with an empty calendar; `addEvent(...)` puts an event in it. `twila drive addEvent "Dentist" <starts> <ends>` does the same in a driven app, with times in seconds since 1970.
 
@@ -184,7 +184,7 @@ Tests stand in for the store, the picker and the editor, on a phone too (`twila 
 | Call | From then on |
 | --- | --- |
 | `products(["cookbook.pro.yearly"])` | The store sells only these ids. Buying another fails |
-| `willBuy(.pending)` | Each `Store.buy` turns out so: `.purchased` (the default), `.pending`, `.cancelled` or `.failed` |
+| `willBuy(.pending)` | Each `Store.buy` turns out this way: `.purchased` (the default), `.pending`, `.cancelled` or `.failed` |
 | `completePurchase("cookbook.pro.yearly")` | It's bought outside `Store.buy`, as when a parent approves it: the person owns it, and the app's `on purchase(t)` runs |
 | `willPickContact("Kofi Boateng", phone: "0244123456")` | The next contact picker gives this contact. Without it, the person closes the picker |
 
@@ -236,9 +236,9 @@ bought cookbook.pro.yearly
 
 A test shows the app's logic for each outcome, not that the store sells anything. Real purchases need real products:
 
-- **Products:** set them up in App Store Connect and the Play Console, with the same ids the app names. Until the store knows an id, `Store.products` leaves it out.
-- **Trying it:** buy with a sandbox account on iOS, or a license tester on Google Play. On iOS you can also test locally with a StoreKit configuration file in Xcode. Twila doesn't make one for you.
-- **Your server:** it must check each receipt with Apple or Google. Nothing on the phone does.
+- Set products up in App Store Connect and the Play Console, with the same ids the app names. Until the store knows an id, `Store.products` leaves it out.
+- Buy with a sandbox account on iOS, or a license tester on Google Play. On iOS you can also test locally with a StoreKit configuration file in Xcode. Twila doesn't make one for you.
+- Your server must check each receipt with Apple or Google. Nothing on the phone does.
 
 Check the store's sheet, a pending purchase, a restore and a renewal on both phones before you ship. Check the contact picker and the event editor on both phones too: on Android they're whichever contacts and calendar apps the phone has.
 

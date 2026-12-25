@@ -5,7 +5,7 @@ description: A full mobile bank written in Twila, split into 18 files. What it d
 
 # Ridge Bank
 
-Ridge Bank is a complete mobile banking app: sign in with a PIN, Face ID, Apple or Google; see balances update live; send mobile money with a review step and a receipt; freeze a card; buy airtime; find a branch on a map; subscribe to a premium plan; get payment alerts by push; follow a trip abroad and install travel data as an eSIM; see the balance on the home screen and a transfer on the lock screen. It charts spending with a budget ring, shows a QR code to be paid into, shares receipts as pictures, is in French and Arabic too, and has 98 tests.
+Ridge Bank is a complete mobile banking app. You sign in with a PIN, Face ID, Apple or Google, see balances update live, and send mobile money with a review step and a receipt. You can also freeze a card, buy airtime, find a branch on a map, subscribe to a premium plan, follow a trip abroad and install travel data as an eSIM. Payment alerts come by push, and the balance shows on the home screen and a transfer on the lock screen. The app charts spending with a budget ring, shows a QR code to be paid into and shares receipts as pictures. It's in French and Arabic too, and has 98 tests.
 
 It's a demonstration. The accounts are made up, the PIN is checked on the phone, and a mock file answers every request. No bank, mobile money network or payment provider is connected.
 
@@ -105,7 +105,7 @@ State on the `app` is shared by every screen, read and written as `app.accounts`
 
 <<< @/snippets/examples/bank/check-alerts.twl
 
-On the first launch only, `on appear` saves four sample recipients. Each launch it checks whether the phone allows notifications, and asks the store whether this person has Premium. `on resume` checks notifications again when the app comes back, for example from Settings, where the person may have just turned them on.
+On the first launch only, `on appear` saves four sample recipients. Each launch it checks whether the phone allows notifications, and asks the store whether the user has Premium. `on resume` checks notifications again when the app comes back, for example from Settings, where the user may have just turned them on.
 
 ## Talking to the server
 

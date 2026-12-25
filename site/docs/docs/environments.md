@@ -64,7 +64,7 @@ warning: no value for the secret `mapsKey` (the environment variable `RIDGE_MAPS
 
 ## What goes into the app
 
-Only the values of the environment built go in, sealed rather than as plain text, so `strings`, grep and secret scanners run over an APK or IPA don't find them. That stops casual copying, not a person who takes the app apart: anything an app can read, its user can. A key that must stay secret, such as a payment key or a database password, belongs on your server, which the app calls.
+Only the values of the environment built go in, sealed rather than as plain text, so `strings`, grep and secret scanners run over an APK or IPA don't find them. That stops casual copying. It doesn't stop someone who takes the app apart: anything an app can read, its user can read too. A key that must stay secret, such as a payment key or a database password, belongs on your server, which the app calls.
 
 ## Mistakes the checker catches
 
@@ -74,4 +74,4 @@ Only the values of the environment built go in, sealed rather than as plain text
 
 Run `twila explain E0220` for a wrong and a right example.
 
-**Next:** hear what people do, and turn features on, with [Analytics and flags](/docs/analytics-flags).
+**Next:** see what people do, and turn features on, with [Analytics and flags](/docs/analytics-flags).

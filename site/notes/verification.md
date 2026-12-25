@@ -1,5 +1,16 @@
 # Verification
 
+## 25 December 2026: plain landing page, theme and docs copy
+
+The landing page, theme and docs index were rewritten, and the prose of about 100 docs and example pages was line-edited. Code samples, snippets and command output were kept, checked against git by script. Facts found wrong on the way were corrected against the code: 56 MCP tools, 7 files in Natter, 6 tutorial steps, 12 Home tests in Ridge Bank, and what the contact picker returns.
+
+- `npm run check` passes: 518 excerpts match, types check, the site builds. All 10,139 internal links and anchors in the built pages resolve.
+- Looked at `/`, `/examples`, `/examples/ridge-bank`, `/docs/`, `/docs/state`, `/docs/introduction` and the 404 page at 1280, 820, 390 and 360 wide, light and dark. None scrolls sideways. The code tabs work with the arrow keys.
+- axe (WCAG 2 A and AA, 2.1 AA) reports nothing on `/`, `/docs/`, `/docs/state`, `/docs/cli`, `/examples`, `/examples/todos` and the 404 page, light and dark.
+- Not rerun: Lighthouse. The results below are for the earlier design.
+
+## Earlier design
+
 Verification records from 4 and 5 December 2026 use Node.js 24.13.0, VitePress 1.6.4 and local Chrome. Compiler and native host code were not changed by this website task. Website verification and repository checks are recorded separately below.
 
 ## Visual revision

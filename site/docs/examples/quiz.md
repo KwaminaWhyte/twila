@@ -5,7 +5,7 @@ description: A five-question quiz on one screen. An enum with data picks what th
 
 # Quiz
 
-A quiz of five questions. Tap Start, pick an answer, see if you were right, then move on. At the end you see your score, and your best score is saved on the phone. It's all native views on one screen: no canvas, no server.
+A quiz of five questions. Tap Start, pick an answer, see if you were right, then move on. At the end you see your score, and your best score is saved on the phone. It's all native views on one screen, with no canvas or server.
 
 **Level:** next. **File:** [`examples/quiz.twl`](%GITHUB%/blob/main/examples/quiz.twl)
 
@@ -50,7 +50,7 @@ examples/quiz.twl
 
 `Question` is a plain `type`: the text, the choices, and the index of the right one. `questions` is a list made once at the top of the file.
 
-`Phase` is the heart of the app. The screen is always in exactly one of four phases, and two of them carry data: `.asking` knows which question, `.answered` also knows which choice was picked. One enum value replaces a handful of booleans and numbers that could disagree. See [Enums](/docs/enums#cases-and-their-data).
+`Phase` says which of four phases the screen is in. Two of them carry data: `.asking` knows which question, `.answered` also knows which choice was picked. One enum value replaces a handful of booleans and numbers that could disagree. See [Enums](/docs/enums#cases-and-their-data).
 
 ### The app and its state
 
@@ -66,7 +66,7 @@ examples/quiz.twl
 - `.asking(index)` takes the question number out of the case. `Progress(value:)` takes a number from 0 to 1, so the ints become floats first.
 - `for i in 0..<...count` makes one button per choice. Each button passes its own `i` to `pick`.
 - In `.answered`, an `if` shows "Right!" or the correct answer.
-- `Button(if index + 1 < questions.count { "Next question" } else { "See your score" }, ...)`: here `if` is a value. Each branch gives a text, and the button takes whichever one applies.
+- `Button(if index + 1 < questions.count { "Next question" } else { "See your score" }, ...)`: here `if` is a value, and the branch that applies gives the button's label.
 
 See [Views and layout](/docs/views#show-views-conditionally).
 
@@ -74,13 +74,13 @@ See [Views and layout](/docs/views#show-views-conditionally).
 
 <<< @/snippets/examples/quiz/actions.twl
 
-All the logic is three small functions, and each one ends by setting `phase`:
+Three functions hold the logic, and each one ends by setting `phase`:
 
 - `begin` resets the score and asks question 0.
 - `pick` counts a right answer, plays a success or error haptic, and shows the answer.
 - `next` asks the next question, or saves the best score with `best.max(score)` and finishes.
 
-A haptic is a hint, not the message: the screen always says "Right!" or "Not quite" too. See [Device APIs](/docs/device-apis#haptics).
+The screen always says "Right!" or "Not quite" as well as playing the haptic. See [Device APIs](/docs/device-apis#haptics).
 
 ### The tests
 

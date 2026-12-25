@@ -8,7 +8,7 @@ next: {"text":"Games","link":"/docs/games"}
 
 # Over-the-air updates
 
-An over-the-air update sends a new version of your app's Twila program and assets to phones that already have the app, without a store review. `twila publish-update` signs it and writes it to a folder. You upload that folder to any static host: S3, R2, GitHub Releases or your own web server. Apps check it at launch and when they come back, and run the update at their next launch (ADR-035).
+An over-the-air update sends a new version of your app's Twila program and assets to phones that already have the app, without a store review. `twila publish-update` signs it and writes it to a folder. You upload that folder to any static host: S3, R2, GitHub Releases or your own web server. Apps check it at launch and when they come back, and run the update at their next launch.
 
 There's no service to sign up for. Channels, staged rollouts and rollbacks are edits to a signed `manifest.json`, made with `twila updates`.
 
@@ -108,7 +108,7 @@ Channels:
   staging: update 1, 100 % of phones, edit 1
 ```
 
-Something wrong? Go back:
+If something is wrong with an update, go back:
 
 ```sh
 twila updates rollback split.twl
@@ -128,9 +128,9 @@ Production had run nothing but update 1, so it goes back to the program built in
 | `twila updates rollback [app] [--channel C]` | Goes back to the update the channel ran before |
 | `twila updates rollback [app] --to 0` | Goes back to the program built into the app |
 
-The examples here use `split.twl`, a lone app file. In a [project folder](/docs/glossary#project-folder), leave the file out of `publish-update` and `updates`: they find `app/app.twl`, and twila.toml, `.env` and `assets/` beside `app/`.
-
 Each takes `--out DIR` too.
+
+The examples here use `split.twl`, a lone app file. In a [project folder](/docs/glossary#project-folder), leave the file out of `publish-update` and `updates`: they find `app/app.twl`, and twila.toml, `.env` and `assets/` beside `app/`.
 
 **Channels.** A phone reads `<url>/<channel>/manifest.json` for its own channel and refuses a manifest for another one. A staging build follows `staging`, so you can try an update there before you promote it.
 
@@ -193,6 +193,6 @@ A release build of an app with `[updates]` but no `key` stops with E0235 too, an
 
 ## Not yet
 
-There's no test call that fakes an update yet; the verify, refuse, rollout and rollback rules are covered by Twila's own Rust tests. Asset updates send the whole `assets` folder. A failed download waits for the next launch or resume. A hosted dashboard could sit on these same files later; apps wouldn't change.
+There's no test call that fakes an update yet. The verify, refuse, rollout and rollback rules are covered by Twila's own Rust tests. Asset updates send the whole `assets` folder. A failed download waits for the next launch or resume. A hosted dashboard could sit on these same files later; apps wouldn't change.
 
 **Next:** draw a game with [Games](/docs/games).

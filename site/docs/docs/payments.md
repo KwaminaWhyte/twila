@@ -8,16 +8,16 @@ next: {"text":"Travel eSIMs","link":"/docs/esim"}
 
 # Card payments and the in-app browser
 
-Data bundles, tickets, deliveries and other real-world goods are paid by card, not through the App Store or Google Play. [`Store.buy`](/docs/purchases) is for digital goods only. Twila doesn't charge anything itself: your server charges through its payment provider (Stripe, Adyen, Paystack and the rest), and the app gets the card to it one of two ways (ADR-043).
+Data bundles, tickets, deliveries and other real-world goods are paid by card, not through the App Store or Google Play. [`Store.buy`](/docs/purchases) is for digital goods only. Twila doesn't charge anything itself. Your server charges through its payment provider, such as Stripe, Adyen or Paystack, and the app gets the card to it in one of two ways.
 
 | Call | Does |
 | --- | --- |
-| `await Browser.checkout(url, returnsTo: "shop://payment")` | Shows the provider's hosted checkout page. Gives the address it came back to, as a [`Link`](/docs/links), or `none` when the person closed it |
+| `await Browser.checkout(url, returnsTo: "shop://payment")` | Shows the provider's hosted checkout page. Gives the address it came back to, as a [`Link`](/docs/links), or `none` when the user closed it |
 | `await Pay.available()` | `true` when the phone has Apple Pay or Google Pay with a card the app takes |
 | `await Pay.request(total, label: "Twila shop")` | Shows the wallet's sheet. Gives a `WalletPayment` with a `token` for your server, `none` when closed, or a `PayError` |
-| `await Browser.open(url)` | Shows any web page over the app, until the person closes it |
+| `await Browser.open(url)` | Shows any web page over the app, until the user closes it |
 
-All four are built in: no import and no provider's SDK in the app.
+All four are built in, with no import and no provider's SDK in the app.
 
 ## A whole example
 
@@ -33,13 +33,13 @@ The wallet button shows only when `Pay.available()` says there's a wallet:
 
 ## Pay on the provider's page
 
-The server makes a checkout page for the order (Stripe Checkout, Paystack's, Adyen's) and tells the provider to send the person to an address in the app's scheme when they're done. The app shows that page in the phone's sign-in browser: ASWebAuthenticationSession on iOS, a Custom Tab on Android. The person types their card there, with their saved cards, and the address bar shows whose page it is.
+The server makes a checkout page for the order (Stripe Checkout, Paystack's, Adyen's) and tells the provider to send the user to an address in the app's scheme when they're done. The app shows that page in the phone's sign-in browser: ASWebAuthenticationSession on iOS, a Custom Tab on Android. The user types their card there, with their saved cards, and the address bar shows whose page it is.
 
 <<< @/snippets/examples/checkout/pay-by-card.twl
 
 - The sheet closes as soon as the page goes to any address in `returnsTo`'s scheme. `"shop://payment"` ends at `shop://payment/success?ref=r-456` and at `shop://payment/cancel` alike.
 - It gives that address as a `Link`: read `path` and `query` to see how it went. No route in the app has to catch it.
-- `none` means the person closed the sheet.
+- `none` means the user closed the sheet.
 - `returnsTo` must be in the app's own scheme, `[app] scheme` in [twila.toml](/docs/app-configuration#the-app-table). An `https:` address, or a page that isn't `http` or `https`, stops the app with a message that says so.
 
 Only trust the page's answer for what to show. Your server hears from the provider directly (a webhook) before it sends the goods.
@@ -48,7 +48,7 @@ Only trust the page's answer for what to show. Your server hears from the provid
 
 <<< @/snippets/examples/checkout/pay-with-wallet.twl
 
-The person approves the payment on the wallet's sheet with Face ID, a fingerprint or their PIN. Nothing is charged yet: the app sends `token` to your server, and the server charges it. The sheet says it's done once the token is here, so a card your server's provider declines shows in the app, not on the sheet.
+The user approves the payment on the wallet's sheet with Face ID, a fingerprint or their PIN. Nothing is charged yet: the app sends `token` to your server, and the server charges it. The sheet says it's done once the app has the token, so a card your server's provider declines shows in the app, not on the sheet.
 
 | `WalletPayment` field | Is |
 | --- | --- |
@@ -57,7 +57,7 @@ The person approves the payment on the wallet's sheet with Face ID, a fingerprin
 | `card` | The card as the wallet shows it: `"Visa 4242"` |
 | `network` | `"visa"`, `"mastercard"`, `"amex"` and so on |
 
-`Pay.request` gives `none` when the person closed the sheet, and a `PayError` (with a `message` for a person) when the wallet couldn't take it: no card set up, a card it declined, or a `[pay]` table that doesn't fit this phone.
+`Pay.request` gives `none` when the user closed the sheet, and a `PayError` (with a `message` you can show them) when the wallet couldn't take it: no card set up, a card it declined, or a `[pay]` table that doesn't fit this phone.
 
 ## Say who's paid in twila.toml
 
@@ -88,7 +88,7 @@ Real Apple Pay needs a paid Apple team, a merchant id, and your provider's payme
 
 ## Show a page over the app
 
-`await Browser.open(url)` shows any web page over the app, in Safari's sheet on an iPhone and a Custom Tab on Android, and finishes when the person closes it. `Link.open(url)` leaves the app for the browser instead.
+`await Browser.open(url)` shows any web page over the app, in Safari's sheet on an iPhone and a Custom Tab on Android, and finishes when the user closes it. `Link.open(url)` leaves the app for the browser instead.
 
 <<< @/snippets/standalone/help.twl
 

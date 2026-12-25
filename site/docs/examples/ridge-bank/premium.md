@@ -29,7 +29,7 @@ The `"native": "store.products"` entry answers `Store.products`. The `POST` to `
 
 <<< @/snippets/examples/bank-premium/entitlements.twl
 
-`Store.entitlements()` lists what this person owns now. Profile then shows one thing or the other:
+`Store.entitlements()` lists what the user owns now. Profile then shows the statement or the offer:
 
 <<< @/snippets/examples/bank-premium/profile.twl
 
@@ -37,7 +37,7 @@ The `"native": "store.products"` entry answers `Store.products`. The `POST` to `
 
 <<< @/snippets/examples/bank-premium/offer.twl
 
-`PremiumOffer` is a component with its own state. In `on appear` it asks the store for the product: `Store.products([premiumId])` gives a list, and `.first` the one product or `none`. With no product, for example where the store isn't available, it says Premium isn't on sale. The button's label uses the store's own price text, `p.price`, so it's always in the person's currency. `busy` disables both buttons while the store works.
+`PremiumOffer` is a component with its own state. In `on appear` it asks the store for the product: `Store.products([premiumId])` gives a list, and `.first` the one product or `none`. With no product, for example where the store isn't available, it says Premium isn't on sale. The button's label uses the store's own price text, `p.price`, so it's always in the user's currency. `busy` disables both buttons while the store works.
 
 ## Subscribe
 
@@ -49,7 +49,7 @@ The `"native": "store.products"` entry answers `Store.products`. The `POST` to `
 | --- | --- | --- |
 | `.purchased` | Paid | Turns Premium on with the transaction |
 | `.pending` | Waiting, for example for a parent's approval | Says it turns on once it's through |
-| `.cancelled` | The person closed the sheet | Nothing |
+| `.cancelled` | The user closed the sheet | Nothing |
 | `.failed` | The store couldn't take the payment | Shows the store's message, or its own |
 
 ## Restore, and turn it on
@@ -60,7 +60,7 @@ The `"native": "store.products"` entry answers `Store.products`. The `POST` to `
 
 ## A purchase that completes later
 
-A pending purchase can be approved after the person has left the screen. The store tells the app, in `app.twl`:
+A pending purchase can be approved after the user has left the screen. The store tells the app, in `app.twl`:
 
 <<< @/snippets/examples/bank-premium/on-purchase.twl
 
@@ -70,7 +70,7 @@ A pending purchase can be approved after the person has left the screen. The sto
 
 <<< @/snippets/examples/bank-premium/send-receipt.twl
 
-The app doesn't decide on its own that a payment is real. It sends the store's receipt (`t.receipt`: a signed transaction from Apple, a purchase token from Google) to the bank's server, which checks it with the store. `queue: true` keeps it for later if the phone is offline. See [Your server checks the receipt](/docs/purchases#your-server-checks-the-receipt).
+The app sends the store's receipt (`t.receipt`: a signed transaction from Apple, a purchase token from Google) to the bank's server, which checks it with the store. `queue: true` keeps it for later if the phone is offline. See [Your server checks the receipt](/docs/purchases#your-server-checks-the-receipt).
 
 ## The tests
 

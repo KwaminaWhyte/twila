@@ -6,7 +6,7 @@ next: { text: "Ridge Bank: overview", link: /examples/ridge-bank }
 
 # ghphone package
 
-`ghphone` is a package: Twila code meant to be used by other apps, not run on its own. It has three helpers for Ghana mobile numbers, the kind a mobile money app needs: strip the spaces, check a number looks like a mobile number, and guess its network from the prefix. [Ridge Bank](/examples/ridge-bank/packages) uses it.
+`ghphone` is a package: Twila code meant to be used by other apps, not run on its own. It has three helpers for Ghana mobile numbers: strip the spaces, check a number looks like a mobile number, and guess its network from the prefix. [Ridge Bank](/examples/ridge-bank/packages) uses it.
 
 **Level:** next. **Folder:** [`examples/packages/ghphone/`](%GITHUB%/tree/main/examples/packages/ghphone)
 
@@ -42,11 +42,11 @@ A `[package]` section with a name and a version makes this folder a package rath
 
 <<< @/snippets/examples/full/ghphone/prefixes.twl
 
-Three lists of number prefixes, one per network. Each is `pub`, so other files can use it. The comment is honest: people keep their number when they switch networks, so the prefix is a good guess, not a promise.
+Three lists of number prefixes, one per network. Each is `pub`, so other files can use it. People keep their number when they switch networks, so the prefix is a good guess but can be wrong.
 
 ### lib.twl: what the package offers
 
-`lib.twl` is the package's front door. It starts by bringing in the prefix lists from the file beside it:
+Apps see only what `lib.twl` declares. The file starts by importing the prefix lists from the file beside it:
 
 <<< @/snippets/examples/ghphone/use-prefixes.twl
 
@@ -92,7 +92,7 @@ twila add ghphone --path ../packages/ghphone
 Added ghphone 0.1.0
 ```
 
-That writes two things. The app's `twila.toml` gets a dependency:
+The app's `twila.toml` gets a dependency:
 
 <<< @/snippets/examples/ghphone/bank-dependencies.toml
 
@@ -149,7 +149,7 @@ Running a file of an app runs it as part of the whole app, so the output is grou
 ## Things to try
 
 1. **Add a helper.** Add `pub fn isMtn(text: String) -> Bool` to `lib.twl` that returns `networkOf(text) == "mtn"`. Import it in the bank's `app/model.twl` and use it in a test.
-2. **Reach past the front door.** Add `mtn` to the bank's `use "ghphone" { ... }` line. `mtn` is `pub` in `prefixes.twl`, but an app only sees what `lib.twl` declares:
+2. **Import something the package doesn't offer.** Add `mtn` to the bank's `use "ghphone" { ... }` line. `mtn` is `pub` in `prefixes.twl`, but an app only sees what `lib.twl` declares:
 
    ```text
    error[E0603]: `ghphone.twl` has nothing called `mtn`

@@ -5,42 +5,57 @@
   "branch": "main",
   "installCommand": "brew install kwaminawhyte/twila/twila",
   "siteUrl": "https://twila-lang.vercel.app",
-  "updated": "2026-12-09",
+  "updated": "2026-12-25",
   "license": "MIT OR Apache-2.0",
   "status": {
     "label": "Android and iOS",
     "summary": "The latest alpha, 0.1.0-alpha.8, is out for macOS and Linux. Build apps for Android and iOS.",
     "worksToday": [
-      "Check, format, test, explain and doctor",
-      "Browser, Android and iOS dev modes with hot reload",
-      "Headless UI tests and tests on Android and iOS",
-      "twila drive on previews, phones and simulators",
-      "Android APK/AAB and signed iOS .ipa builds",
-      "twila.toml metadata, App Store export and upload tooling",
-      "Android and iOS GPU game canvases, assets and sound",
-      "Native modules and views with generated Swift/Kotlin bindings",
-      "Search, refresh, row actions, paging and keyboard options",
-      "Labelled native tabs and mapped icons across hosts",
-      "Mock server and Android crash reports",
-      "Translations, plurals and right-to-left screens",
-      "Secure stored state with Face ID and fingerprint unlock",
-      "Sign-in with Apple, Google and any OpenID Connect provider",
-      "Permissions, clipboard, links, calls, texts and review prompts",
-      "Sockets and server-sent events that reconnect, offline writes and cached answers",
-      "Stored entity records in SQLite with indexes and migrations",
-      "Environments, build-time secrets, icon and splash from one image",
-      "Crash reports with .twl lines, a log, analytics and feature flags",
-      "Shared views that fly between screens, and Lottie animations",
-      "Location, photo and document pickers, filming, QR scanning and audio",
-      "Push notifications and background refresh",
-      "In-app purchases and subscriptions, the contact picker and calendar events",
-      "Packages from git, a folder or an index, pinned in twila.lock",
-      "Signed over-the-air updates with channels, rollouts and rollback",
-      "A language server, a debugger, and VS Code and Zed extensions",
-      "twila mcp, twila new, twila fix and twila docs --llm for agents",
-      "Starter templates: tabs, a game, offline-first, sign-in and chat",
-      "An install script and a Homebrew formula, no Rust needed",
-      "twila bench on a phone, and a scorecard against React Native and Flutter"
+      {
+        "name": "Interface",
+        "link": "/docs/views",
+        "items": "Native lists, tabs, search, swipe actions, charts, maps, animation, themes, translations and right-to-left layouts."
+      },
+      {
+        "name": "Data",
+        "link": "/docs/http-json",
+        "items": "HTTP, JSON, WebSockets, SQLite records with migrations, offline writes and encrypted storage."
+      },
+      {
+        "name": "Device",
+        "link": "/docs/device-apis",
+        "items": "Camera, photos, location, Bluetooth, contacts, calendar, push notifications, widgets and background refresh."
+      },
+      {
+        "name": "Accounts and payments",
+        "link": "/docs/sign-in",
+        "items": "Sign-in with Apple, Google or any OpenID Connect provider, Face ID and fingerprint unlock, in-app purchases and subscriptions."
+      },
+      {
+        "name": "Games",
+        "link": "/docs/games",
+        "items": "A GPU canvas with sprites, particles, touch, tilt and sound, beside native screens."
+      },
+      {
+        "name": "Swift and Kotlin",
+        "link": "/docs/native-modules",
+        "items": "Call your own native code and views through generated bindings."
+      },
+      {
+        "name": "Shipping",
+        "link": "/docs/app-configuration",
+        "items": "APK, AAB and signed .ipa builds, App Store upload, crash reports with .twl line numbers and signed over-the-air updates."
+      },
+      {
+        "name": "Editors",
+        "link": "/docs/editor",
+        "items": "A language server, a debugger, and extensions for VS Code and Zed."
+      },
+      {
+        "name": "Coding agents",
+        "link": "/docs/agents",
+        "items": "JSON errors, an MCP server, and commands to read and use a running app."
+      }
     ],
     "comingLater": [
       "Debugging code on a phone"

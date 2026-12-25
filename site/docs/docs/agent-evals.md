@@ -8,7 +8,7 @@ next: {"text":"Editor support","link":"/docs/editor"}
 
 # Agent evals
 
-Twila says an AI agent can build a working app in it. The agent eval suite checks that claim the same way every time: 50 requests a developer might make, handed to an agent with nothing but a fresh project, graded by tests the agent never sees. When an agent keeps tripping on the same thing, the fix goes into the compiler's messages or the reference, and the suite shows whether it helped.
+The agent eval suite checks whether an AI agent can build a working app in Twila. It hands an agent 50 requests a developer might make, each with only a fresh project, and grades the result with tests the agent never sees. When an agent keeps tripping on the same thing, the fix goes into the compiler's messages or the reference, and the suite shows whether it helped.
 
 ## What's in it
 
@@ -29,7 +29,7 @@ The tasks live in [`evals/tasks/`](%GITHUB%/tree/main/evals/tasks), one folder e
 
 ## How a task is graded
 
-For each task the runner, `scripts/eval.sh`, makes a project with `twila new` in a temp folder, adds the task's starter files, and runs the agent there: the `claude` CLI in print mode, with the model you pick. The agent gets the request and the project's `AGENTS.md`, which sends it to `twila docs --llm`. It can edit files in the project and run `twila`, and nothing else: no examples, no website, no other projects.
+For each task the runner, `scripts/eval.sh`, makes a project with `twila new` in a temp folder, adds the task's starter files, and runs the agent there: the `claude` CLI in print mode, with the model you pick. The agent gets the request and the project's `AGENTS.md`, which sends it to `twila docs --llm`. It can edit files in the project and run `twila`, and nothing else. It has no access to the examples, the website or other projects.
 
 When it stops, the runner checks the app and runs the task's hidden tests, the same [`test` blocks](/docs/tests) any Twila app has. They launch the screens the request named, tap, type and read the screen as a person would. A few things a test can't see, such as whether a list is kept on the phone, are checked in the source.
 
@@ -60,14 +60,14 @@ Every run's table and raw JSON, with the agent's code for each task, is in [`eva
 
 Each fix came from a cluster of failures in the first run:
 
-- **A keyword as a name in a test.** `let screen = launch(Home())` was the most common first mistake. It's now one error, with a fix that renames it and every use after it, where before each line that used it failed too.
-- **One mistake, one error.** A missing `use http` also said every `catch` near it wasn't needed. Now it's only the missing `use`, with its fix.
-- **Words from other languages.** `var` in a screen now says to use `state`, and points at `var`, not the line before. It has a fix.
-- **Names that clash.** An app called `Onboarding` with a screen `Onboarding` gets a fix that renames the app.
-- **Imports.** `use "./about.twl"` says to leave off `.twl`, a misspelled `../` path gets the closest name, and two statements joined by `;` get a fix that splits the line.
-- **Left-over files.** An error in a file the app no longer uses says so, so an agent deletes the sample screens instead of putting `Item` back.
+- Using a keyword as a name in a test, as in `let screen = launch(Home())`, was the most common first mistake. It's now one error, with a fix that renames it and every use after it. Before, each line that used it failed too.
+- A missing `use http` also said every `catch` near it wasn't needed. Now the only error is the missing `use`, with its fix.
+- `var` in a screen now says to use `state`, and points at `var` instead of the line before. It has a fix.
+- An app called `Onboarding` with a screen `Onboarding` gets a fix that renames the app.
+- `use "./about.twl"` says to leave off `.twl`, a misspelled `../` path gets the closest name, and two statements joined by `;` get a fix that splits the line.
+- An error in a file the app no longer uses says so, so an agent deletes the sample screens instead of putting `Item` back.
 
-The reference that `twila docs --llm` prints gained the same lessons in its common mistakes.
+The reference that `twila docs --llm` prints now lists these among its common mistakes.
 
 ## React Native and Flutter
 

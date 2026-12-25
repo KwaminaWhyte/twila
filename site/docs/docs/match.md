@@ -31,7 +31,7 @@ When only one case matters, `if let` takes a pattern, the same as a `match` arm,
 <<< @/snippets/standalone/iflet.twl
 
 - `if let .loaded(items) = load { ... }` runs its block only when `load` is `.loaded`, with `items` taken out of it. `else` runs for every other case, and you can leave it out.
-- It's the same as a `match` with that one arm and `_` for the rest, so nothing needs listing.
+- It's the same as a `match` with that one arm and `_` for the rest.
 - A text pattern works too: `if let "card/{last4}" = link` binds `last4` to what follows `card/`, so `card/9967` gives `"9967"`. See [Match text with a pattern](#match-text-with-a-pattern).
 - `if let name = value` with a plain name still unwraps an [optional](/docs/optionals).
 

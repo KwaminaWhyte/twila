@@ -5,7 +5,7 @@ description: A daily habit tracker. Dates and durations, streaks worked out from
 
 # Habits
 
-A daily habit tracker. Add a habit, like "Read 10 pages", and tap it when you've done it today. A ring shows how many are done today, each habit shows its streak of days in a row, and a bar chart shows the last seven days. A switch turns on a reminder notification every evening. Everything is kept on the phone: no server.
+A daily habit tracker. Add a habit, like "Read 10 pages", and tap it when you've done it today. A ring shows how many are done today, each habit shows its streak of days in a row, and a bar chart shows the last seven days. A switch turns on a reminder notification every evening. Everything is kept on the phone, with no server.
 
 **Level:** next. **File:** [`examples/habits.twl`](%GITHUB%/blob/main/examples/habits.twl)
 
@@ -94,8 +94,8 @@ The app keeps three things on the phone: the habits, whether the reminder is on,
 <<< @/snippets/examples/habits/actions.twl
 
 - `add()` trims the name, ignores a blank one, and appends the habit inside `animate(.smooth)`, so the new row slides in. See [Animation](/docs/animation).
-- `remind` first cancels the reminder it scheduled before, if there is one, and sets `app.reminder` back to `none`. Turned off, that's all.
-- Turned on, it asks to show notifications. If the person says no, it turns the switch back off and a toast says where to turn them on.
+- `remind` first cancels the reminder it scheduled before, if there is one, and sets `app.reminder` back to `none`. If the switch was turned off, it stops there.
+- If it was turned on, `remind` asks to show notifications. If the user says no, it turns the switch back off and a toast says where to turn them on.
 - Otherwise it works out the minutes from now until 8:00 in the evening: later today if it's not 8 yet, else tomorrow. At exactly 8:00 it waits a whole day, so the wait is never zero.
 - It schedules one notification after that wait with `every: .day`, and keeps its id in `app.reminder`. The phone shows it at 8:00 every evening from then on, even with the app closed, until it's cancelled. See [Notifications](/docs/device-apis#notifications).
 
@@ -115,7 +115,7 @@ The app keeps three things on the phone: the habits, whether the reminder is on,
 
 - The first two add a habit, with the **Add** button and with the return key, then tick and untick it, watching the ring's label.
 - The third ticks a habit, then `wait(24 * 3600)` moves the app's clock on a whole day at once. The ring is back to "0 of 1", the streak still says "1 day" because yesterday counts until today is done, and ticking it again makes "2 days". See [Time, sockets and events](/docs/tests#time-sockets-and-events).
-- The fourth turns the reminder on and checks `handedOff()` says the app asked for notifications and scheduled a reminder that comes back every day, then turns it off and checks the last hand-off is `cancelled notification: Your habits (every day)`. See [Permissions and hand-offs](/docs/tests#permissions-and-hand-offs).
+- The fourth turns the reminder on and checks `handedOff()` says the app asked for notifications and scheduled a reminder that comes back every day. Then it turns the reminder off and checks the last hand-off is `cancelled notification: Your habits (every day)`. See [Permissions and hand-offs](/docs/tests#permissions-and-hand-offs).
 
 ## Twila features it uses
 

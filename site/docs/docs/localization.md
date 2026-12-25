@@ -8,9 +8,9 @@ next: {"text":"HTTP and JSON","link":"/docs/http-json"}
 
 # Localization
 
-Text written in a view is already translatable. There is no syntax to add: put a `locales/<code>.json` file in the app's [project folder](/docs/glossary#project-folder), keyed by the text as you wrote it, and the app shows it in the phone's language (ADR-024).
+Text written in a view is already translatable. There is no syntax to add. Put a `locales/<code>.json` file in the app's [project folder](/docs/glossary#project-folder), keyed by the text as you wrote it, and the app shows it in the phone's language.
 
-This whole program greets the person, counts their accounts and shows an amount, in English, French or Arabic:
+This whole program greets the user, counts their accounts and shows an amount, in English, French or Arabic:
 
 <<< @/snippets/standalone/greeting/greeting.twl
 
@@ -23,14 +23,14 @@ Its French translation, `locales/fr.json` beside `greeting.twl`:
 The words of the built-in views are looked up in the translation for the app's language: `Text`, a `Button`'s label, a `Screen`'s title, a field's placeholder and `error:`, a `Banner`'s message, a `Progress`'s `label:`, a [widget](/docs/widgets)'s `title:` and `description:`, `says:`, `hint:` and `toast`. The key is the text as written, holes and all: `Text("Welcome back, {name}")` is the key `Welcome back, {name}`.
 
 - A translation may move the holes, naming them as the key does: `"Bon retour, {name}"`.
-- Text with no translation, or an empty one, shows as written. An app with no `locales` folder pays nothing.
+- Text with no translation, or an empty one, shows as written. Translation costs nothing in an app with no `locales` folder.
 - Text that reaches a view from elsewhere (a `state`, a component's argument, a function's result) is looked up as it is when shown. With holes, it's matched to the template it fits, such as `"{cedis(values.sum { it })} this week"` in Ridge Bank's Home tab.
 - Two places that show the same words share one translation. Text that must read differently in two places needs different words in the source.
 - Editing the English text changes its key. Run `twila i18n extract` again and move the translation across.
 
 ## Plurals
 
-`plural(n, one:, other:, zero:)` picks the words for a count. `zero:` is optional and is for none. Ridge Bank's Home tab:
+`plural(n, one:, other:, zero:)` picks the words for a count. `zero:` is optional, for when there are none. Ridge Bank's Home tab:
 
 <<< @/snippets/bank-plural.twl
 
@@ -89,7 +89,7 @@ The app follows the phone's language and changes with it: views that ask draw ag
 
 ## Right to left
 
-In Arabic, Hebrew, Persian and Urdu the screen lays out from the right. Rows run the other way, `leading` is on the right, bars and chevrons turn round, and back is a swipe from the right edge. You don't change the layout yourself: write it once, left to right, and it mirrors.
+In Arabic, Hebrew, Persian and Urdu the screen lays out from the right. Rows run the other way, `leading` is on the right, bars and chevrons turn round, and back is a swipe from the right edge. Write the layout once, left to right, and it mirrors.
 
 ## Test it
 

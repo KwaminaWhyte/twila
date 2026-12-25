@@ -36,7 +36,7 @@ Change the game's state in `on tick`, and describe it in `view`.
 | `input.tilt`, `input.touches` | The phone's tilt and the fingers on screen |
 | `Sound.play("crash.wav")` | A sound effect from `assets/` |
 
-Sprites are [entities](/docs/entities): `for rock in rocks { rock.y += ... }` moves the real rock, the same one that's drawn and checked for hits. `input` only exists inside a `game`.
+Sprites are [entities](/docs/entities): `for rock in rocks { rock.y += ... }` moves the same rock that's drawn and checked for hits. `input` only exists inside a `game`.
 
 On iOS, touches and Core Motion gravity reach the game; on Android, touches and the gravity sensor (the accelerometer on phones without one). The sensor runs only while a game shows. A headless run has no tilt or touch unless something supplies it.
 
@@ -53,14 +53,14 @@ twila dev --android examples/dodge.twl
 twila dev --ios examples/dodge.twl --simulator
 ```
 
-A real phone gives real tilt. The browser preview doesn't run games. Images and sounds go in `assets/` in the [project folder](/docs/glossary#project-folder); [dev mode](/docs/dev-mode#native-code-and-assets) explains which files it sends while you work.
+Use a real phone to try tilt. The browser preview doesn't run games. Images and sounds go in `assets/` in the [project folder](/docs/glossary#project-folder); [dev mode](/docs/dev-mode#native-code-and-assets) explains which files it sends while you work.
 
 Release builds include the game renderer when the program has a `game`, and copy `assets/`: `twila build android examples/dodge.twl`, or `twila build ios examples/dodge.twl --team ABCDE12345` with your own team ID.
 
 ## Where it stands
 
-Dodge has run as a release build on an Android phone (a Galaxy S24): 119 frames a second on its 120 Hz screen with no dropped frame once a round is running, touch and tilt steering, sound, the menu's embedded game and every move between the game and the screens. It used 128 MB of memory while playing (145 before a memory pass), over the 60 MB goal, though on this screen even a plain counter app uses 64.5 MB; the [memory record](%GITHUB%/blob/main/bench/results/2026-12-11-galaxy-scg25-game-memory.md) says where it goes. The low-end phone and an iPhone haven't been measured yet, so treat game performance figures as goals there.
+Dodge has run as a release build on an Android phone (a Galaxy S24). It ran at 119 frames a second on the phone's 120 Hz screen, with no dropped frame once a round is running. The run covered touch and tilt steering, sound, the menu's embedded game and every move between the game and the screens. It used 128 MB of memory while playing (145 before a memory pass), over the 60 MB goal, though on this screen even a plain counter app uses 64.5 MB. The [memory record](%GITHUB%/blob/main/bench/results/2026-12-11-galaxy-scg25-game-memory.md) says where it goes. The low-end phone and an iPhone haven't been measured yet, so treat game performance figures as goals there.
 
-Every canvas in an app shares one GPU device. On Android, a game on a screen that another screen covers holds still until it shows again. The coin sparkles (`Particles`) ran in that session, but no screenshot caught one, so particles are still to be seen on a phone. On iOS these changes compile and haven't run on a phone yet.
+Every canvas in an app shares one GPU device. On Android, a game on a screen that another screen covers holds still until it shows again. The coin sparkles (`Particles`) ran in that session, but no screenshot caught one, so particles haven't been confirmed on a phone yet. On iOS these changes compile and haven't run on a phone yet.
 
 **Next:** call your own Swift and Kotlin with [Native modules](/docs/native-modules).

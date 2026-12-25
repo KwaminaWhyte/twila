@@ -52,9 +52,7 @@ See [Refresh and act on a row](/docs/platform-interactions#refresh-and-act-on-a-
 
 <<< @/snippets/examples/bank-payments/activity-view.twl
 
-One `List` does four things here:
-
-- `Picker(..., style: .segmented)` above it filters by kind.
+- `Picker(..., style: .segmented)` above the `List` filters by kind.
 - `search: $query` on the screen filters by text.
 - `sections: { monthOf(it.date) }` groups rows under a heading per month. `monthOf` in `model.twl` gives text such as "July 2026".
 - `refresh: { await reload() }` adds pull to refresh.

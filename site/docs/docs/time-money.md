@@ -8,7 +8,7 @@ next: {"text":"Tests","link":"/docs/tests"}
 
 # Time and money
 
-Dates, durations and money have their own types, so a time stays a time and an amount keeps its currency until you format it for display.
+Dates, durations and money have their own types, and an amount keeps its currency until you format it for display.
 
 ## Dates
 
@@ -47,7 +47,7 @@ Ridge Bank parses its sample dates with a fallback: `Date.parse(text) catch { Da
 
 `.relative` counts from now: `just now`, `5 min ago`, `yesterday`, `in 3 days` (`à l'instant`, `il y a 5 min`, `hier`, `dans 3 jours` in French). A week or more away, it gives the date: `29 Nov 2026`. Each follows the app's language; see [Localization](/docs/localization#numbers-money-and-dates). The News example shows when a story was published with `day.format(.long)`.
 
-A view that shows `.relative` time, or reads `Date.now()`, draws again each minute while the app is on screen, so "just now" becomes "1 min ago" by itself, and at once when the app comes back from behind. Screens that don't read the clock never tick, so this costs nothing elsewhere. In tests, relative time counts from the test's clock, so `wait(seconds: 61)` moves it and the screen shows the new text.
+A view that shows `.relative` time, or reads `Date.now()`, draws again each minute while the app is on screen, so "just now" becomes "1 min ago". It also draws again at once when the app comes back to the front. Screens that don't read the clock don't redraw this way. In tests, relative time counts from the test's clock, so `wait(seconds: 61)` moves it and the screen shows the new text.
 
 ### Date arithmetic
 
@@ -61,7 +61,7 @@ Count by the calendar with `addingDays` and `addingMonths`, not with durations: 
 
 <<< @/snippets/time-api.twl
 
-A `Duration` has `seconds`, `minutes`, `hours` and `days` (each a `Float`), and `format()`: "1 h 5 min", "45 s", "3 days", in the phone's language: "2 jours" in French, "siku 2" in Swahili, "1 Std. 5 Min." in German (see [Localization](/docs/localization#numbers-money-and-dates)). Add and subtract durations, multiply or divide one by a number, and compare them with `<`. `time.sleep` takes seconds as a `Float`; Notes waits with `await time.sleep(3.0)` after a failed upload. Sleeping pauses only that task. It doesn't schedule anything to run after the app closes.
+A `Duration` has `seconds`, `minutes`, `hours` and `days` (each a `Float`), and `format()`, which gives text such as "1 h 5 min", "45 s" or "3 days". It follows the phone's language: "2 jours" in French, "siku 2" in Swahili, "1 Std. 5 Min." in German (see [Localization](/docs/localization#numbers-money-and-dates)). Add and subtract durations, multiply or divide one by a number, and compare them with `<`. `time.sleep` takes seconds as a `Float`; Notes waits with `await time.sleep(3.0)` after a failed upload. Sleeping pauses only that task. It doesn't schedule anything to run after the app closes.
 
 ## Money
 

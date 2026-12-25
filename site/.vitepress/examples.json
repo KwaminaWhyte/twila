@@ -1,7 +1,6 @@
 [
   {
     "title": "Start here",
-    "icon": "rocket",
     "items": [
       { "slug": "", "title": "All examples", "description": "Every example in the repository, with what each one teaches." },
       { "slug": "counter", "title": "Counter", "description": "One piece of state, a label, two buttons and a test.", "level": "Start here", "file": "examples/counter.twl", "image": "/examples/counter.webp", "features": ["app", "state", "view", "if in views", "test"] },
@@ -10,10 +9,9 @@
   },
   {
     "title": "Next steps",
-    "icon": "layers",
     "items": [
       { "slug": "checkout", "title": "Checkout", "description": "Three ways to pay: mobile money over HTTP with typed errors, a card on the provider's page, and Apple Pay or Google Pay.", "level": "Next", "file": "examples/checkout.twl", "image": "/examples/checkout.webp", "features": ["enum", "match", "typed errors", "http", "Browser.checkout", "Pay.request"] },
-      { "slug": "news", "title": "News", "description": "A paged list of stories that loads more at the end, and articles whose HTML shows as the app's own views.", "level": "Next", "file": "examples/news.twl", "features": ["List(more:)", "RichText", "http", "json", "match on text", "scrollToEnd"] },
+      { "slug": "news", "title": "News", "description": "A paged list of stories that loads more at the end, and articles whose HTML shows as the app's own views.", "level": "Next", "file": "examples/news.twl", "image": "/examples/news-list.webp", "features": ["List(more:)", "RichText", "http", "json", "match on text", "scrollToEnd"] },
       { "slug": "notes", "title": "Offline Notes", "description": "Notes saved at once and sent to a server when it answers, with a retry loop.", "level": "Next", "file": "examples/notes.twl", "image": "/examples/notes.webp", "features": ["stored state", "http.post", "catch", "on appear", "if let"] },
       { "slug": "dodge", "title": "Dodge", "description": "A game on a GPU canvas with a native menu and store: steer by tilt or touch, catch coins and buy ships.", "level": "Next", "file": "examples/dodge.twl", "image": "/examples/dodge-menu.webp", "features": ["game", "Canvas", "on tick", "Sprite", "Particles", "input.touches", "stored state", "replace"] },
       { "slug": "quiz", "title": "Quiz", "description": "Five questions, one screen: an enum with data picks what it shows, with haptics and a saved best score.", "level": "Next", "file": "examples/quiz.twl", "features": ["enum", "match in views", "if as a value", "Progress", "Haptics", "stored state", "test"] },
@@ -25,7 +23,6 @@
   },
   {
     "title": "Complete apps",
-    "icon": "phone",
     "items": [
       { "slug": "chat", "title": "Natter (chat)", "description": "A chat app: sign-in by SMS code, conversations kept on the phone, live messages over a WebSocket, photos, and messages written offline that go later.", "level": "Complete app", "file": "examples/chat/app/app.twl", "features": ["stored entity", "http.socket", "queue: true", "upload", "swipeActions", "push", "26 tests"] },
       { "slug": "tearaway", "title": "Tearaway (calendar)", "description": "A tear-off calendar you decorate: pull a page off, stick on stickers cut from photos, draw, and see your plans under it.", "level": "Complete app", "file": "examples/tearaway/app/app.twl", "image": "/examples/tearaway-day.webp", "features": ["on drag", "on rotate", "Path", "CameraView", "Picture", "List(at:)", "Calendar.events", "8 tests"] },
@@ -34,7 +31,6 @@
   },
   {
     "title": "Ridge Bank",
-    "icon": "landmark",
     "items": [
       { "slug": "ridge-bank", "title": "Overview", "description": "A full mobile bank in 18 Twila files: how it fits together and how to run it.", "level": "Complete app", "file": "examples/bank/bank.twl", "image": "/examples/bank-home.webp", "features": ["tabs", "stored entity", "secure state", "push", "purchases", "maps", "charts", "eSIM", "widgets", "98 tests"] },
       { "slug": "ridge-bank/sign-in", "title": "Sign-in and security", "description": "A PIN, Face ID or a fingerprint, and Continue with Apple or Google." },
@@ -51,7 +47,6 @@
   },
   {
     "title": "Under the hood",
-    "icon": "wrench",
     "items": [
       { "slug": "ridge-bank/push-background", "title": "Push and background refresh", "description": "Payment alerts by push, a tapped alert that opens its receipt, and rates fetched in the background." },
       { "slug": "ridge-bank/packages", "title": "Packages", "description": "How the bank adds the ghphone package and uses it for phone numbers." },

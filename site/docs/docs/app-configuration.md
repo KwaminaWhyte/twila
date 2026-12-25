@@ -8,7 +8,7 @@ next: {"text":"Environments and secrets","link":"/docs/environments"}
 
 # App configuration
 
-A `twila.toml` file in the app's [project folder](/docs/glossary#project-folder) sets what the release build needs: the app's name, ID, version, icon and splash screen, the links it opens, how it turns, and the Apple team that signs it. It also holds each environment's values, the names of build-time secrets, the sign-in providers, the packages the app uses, push and background refresh settings, and where over-the-air updates come from.
+A `twila.toml` file in the app's [project folder](/docs/glossary#project-folder) sets what the release build needs, such as the app's name, ID, version and icon. It also holds each environment's values, the sign-in providers, the packages the app uses, push settings, and where over-the-air updates come from.
 
 In a project `twila new` made, twila.toml sits beside the `app/` folder, not in it. For a lone app file, such as `examples/counter.twl`, it sits beside that file.
 
@@ -39,15 +39,15 @@ The file accepts sections, quoted text, numbers, `true` and `false`, lists of qu
 
 <<< @/snippets/bank-twila.toml
 
-A scheme starts with a letter, followed by letters, digits, `+`, `-` or `.`, and is stored in lowercase. `http` and `https` are refused: for web links, list host names in `domains`, without `https://` or a path: `domains = ["ridge.example"]`.
+A scheme starts with a letter, followed by letters, digits, `+`, `-` or `.`, and is stored in lowercase. `http` and `https` are refused. For web links, list host names in `domains`, without `https://` or a path: `domains = ["ridge.example"]`.
 
-The iOS build adds a URL type for the scheme and an `applinks:` entry per domain. The Android build adds an intent filter for the scheme and a verified (`autoVerify`) one for the domains. For domains, your website must also serve `apple-app-site-association` and `assetlinks.json`; Twila doesn't make those. [Links](/docs/links) covers handling them in `on open(link)`.
+The iOS build adds a URL type for the scheme and an `applinks:` entry per domain. The Android build adds an intent filter for the scheme and a verified (`autoVerify`) one for the domains. For domains, your website must also serve `apple-app-site-association` and `assetlinks.json`. Twila doesn't make those. [Links](/docs/links) covers handling them in `on open(link)`.
 
 ## Turning and tablets
 
 <<< @/snippets/orientation.toml
 
-By default the app turns with the phone, and views that read [`device.window()`](/docs/views#fit-the-screen-tablets-and-turned-phones) show again for the new size. `orientation = "portrait"` keeps a phone upright; `"landscape"` keeps it on its side, either way round. Tablets always turn, whatever you set: iPad does, and so does Android 16 and later.
+By default the app turns with the phone, and views that read [`device.window()`](/docs/views#fit-the-screen-tablets-and-turned-phones) show again for the new size. `orientation = "portrait"` keeps a phone upright; `"landscape"` keeps it on its side, either way round. iPads always turn, whatever you set, and so do tablets on Android 16 and later.
 
 `tablets = true` builds the iOS app for iPhone and iPad. The App Store then asks for iPad screenshots too. Without it, it is an iPhone app, which an iPad shows at iPhone size. Android apps run on tablets either way.
 
@@ -80,7 +80,7 @@ An iPhone build is signed by your Apple Developer team. Put its ID under `[ios]`
 team = "ABCDE12345"
 ```
 
-`twila new` writes this commented out. The ID is 10 characters, uppercase letters or digits, in quotes; Xcode > Settings > Accounts shows it. `--team` or the `TWILA_TEAM` environment variable win over it. `team` is the only key in `[ios]`. A bad ID stops `twila check` and `twila build ios`, naming the line:
+`twila new` writes this commented out. The ID is 10 characters, uppercase letters or digits, in quotes. Xcode > Settings > Accounts shows it. `--team` or the `TWILA_TEAM` environment variable win over it. `team` is the only key in `[ios]`. A bad ID stops `twila check` and `twila build ios`, naming the line:
 
 ```text
 error: twila.toml: line 2: `team` is a 10-character Apple team ID in quotes, like `team = "ABCDE12345"` (Xcode > Settings > Accounts shows it)
@@ -135,7 +135,7 @@ Ridge Bank scans shops' QR codes, photographs receipts and finds the nearest bra
 | `Location.current`, `on location` | `location` (while the app is in use) |
 | `Location.watch`, `on region` | `location` and `locationAlways` (with the app behind or closed); see [Watching places](/docs/geofencing) |
 | `Calendar.events` | `calendar`: `NSCalendarsFullAccessUsageDescription` on iOS, `READ_CALENDAR` on Android. Only an app that names it carries the code that reads |
-| `Photos.pick`, `files.pick` | Nothing: the system pickers show the app only what the person picks |
+| `Photos.pick`, `files.pick` | Nothing: the system pickers show the app only what the user picks |
 | `Contacts.pick`, `Calendar.add` | Nothing: the system's contact picker and event editor. The iOS build writes their Info.plist reasons itself. Don't add `contacts` for the picker alone: that key is for `Permissions.ask(.contacts)`, and adds `READ_CONTACTS` on Android |
 | `Store.products`, `buy`, `entitlements`, `restore` | Nothing. Products are set up in App Store Connect and the Play Console, and named in code |
 
@@ -235,6 +235,6 @@ See [Over-the-air updates](/docs/updates).
 | `native/android/*.kt` | Kotlin for native modules, in package `twila.app` |
 | `assets/` | Images, sounds, videos and [Lottie](/docs/animation#play-a-lottie-animation) `.json` files; release builds copy every non-hidden file and folder |
 
-A program with a `game` turns on the game renderer by itself; there's no setting for it. In the same way, `twila build android` adds lottie-android only to an app that shows a `Lottie`, and ZXing only to one that calls `Scanner.scan`, and Google Pay's wallet library only to one that calls `Pay`; `twila build ios` leaves the Lottie framework out of an app without one.
+A program with a `game` turns on the game renderer by itself; there's no setting for it. `twila build android` adds lottie-android only to an app that shows a `Lottie`, ZXing only to one that calls `Scanner.scan`, and Google Pay's wallet library only to one that calls `Pay`. `twila build ios` leaves the Lottie framework out of an app without one.
 
 **Next:** give each environment its own values in [Environments and secrets](/docs/environments).

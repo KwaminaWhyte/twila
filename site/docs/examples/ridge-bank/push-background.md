@@ -27,7 +27,7 @@ A tapped alert carries a link such as `ridge://receipt/TX-900002`. The `ridge` s
 
 <<< @/snippets/examples/bank-push/on-open.twl
 
-Signed in, the app follows the link now. Otherwise it keeps the path in `app.waiting`, and `Main` follows it once sign-in is done:
+If the user is signed in, the app follows the link now. Otherwise it keeps the path in `app.waiting`, and `Main` follows it once sign-in is done:
 
 <<< @/snippets/examples/bank-home/main-appear.twl
 

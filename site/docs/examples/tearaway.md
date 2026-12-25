@@ -5,7 +5,7 @@ description: A tear-off calendar in Twila. Pull a page off, move, size and turn 
 
 # Tearaway
 
-A tear-off calendar whose pages are yours. Pull today's page up and it tears off. Decorate one with stickers, tape, words and a pen. Make stickers from what the camera sees. Your plans sit under the page, with the phone's own beside them if you like, and today's page goes on the home screen.
+A tear-off calendar with pages you decorate. Pull today's page up and it tears off. Decorate a page with stickers, tape, words and a pen, and make stickers from what the camera sees. Your plans sit under the page, with the phone's own beside them if you like, and today's page goes on the home screen.
 
 <div class="example-shots">
 <figure class="example-shot"><img src="/examples/tearaway-day.webp" alt="Today, a paper page pinned to a pad: Saturday, a large 12, December 2026, sunrise 06:01 and sunset 17:49, with a cat sticker, pink tape, a red line and the words market day. Under it are the plans, and a bar with Month, Week and Day." width="390" height="848" loading="lazy"><figcaption>Day, on the iOS simulator. Pull the page to tear it off.</figcaption></figure>
@@ -62,13 +62,13 @@ A sticker, tape, words and a pen line are all a `Layer`. Places and sizes are sh
 
 <<< @/snippets/examples/tearaway/page.twl
 
-A decorated page is a [stored entity](/docs/entities). A day is a number, not a moment, so a page stays on its day when the clocks change or the person travels.
+A decorated page is a [stored entity](/docs/entities). A day is a number, not a moment, so a page stays on its day when the clocks change or the user travels.
 
 ### Tear a page off
 
 <<< @/snippets/examples/tearaway/drag.twl
 
-`on drag` moves the page with the finger and tilts it a little. When the finger lifts, how far and how fast decide: up or left tears, right or down brings yesterday back, and anything less springs home. `velocity` is what lets a short flick count.
+`on drag` moves the page with the finger and tilts it a little. When the finger lifts, how far and how fast decide: up or left tears, right or down brings yesterday back, and anything less springs home. `velocity` lets a short flick count.
 
 <<< @/snippets/examples/tearaway/tear.twl
 
@@ -122,13 +122,13 @@ A month shows about thirty pages. Drawing every layer of each, again on every sc
 
 <<< @/snippets/examples/tearaway/month.twl
 
-`at: $first` opens the list at the row for this month, a year down. As the person scrolls, `first` is the month showing, so the title above follows. See [Open at an item](/docs/lists#open-at-an-item-or-go-to-one).
+`at: $first` opens the list at the row for this month, a year down. As the user scrolls, `first` is the month showing, so the title above follows. See [Open at an item](/docs/lists#open-at-an-item-or-go-to-one).
 
 ### The phone's own plans
 
 <<< @/snippets/examples/tearaway/phone.twl
 
-`Calendar.events` reads a stretch of the phone's calendars in one go. An event over several days goes under each of them. It runs only once the person switches it on in Settings, so the phone asks when they can see why:
+`Calendar.events` reads a stretch of the phone's calendars in one go. An event over several days goes under each of them. It runs only once the user switches it on in Settings, so the phone asks when they can see why:
 
 <<< @/snippets/examples/tearaway/permissions.toml
 

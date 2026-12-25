@@ -32,11 +32,11 @@ Pick one target per session:
 
 ## A window on the Mac
 
-`twila dev --mac` shows the app in a Mac window. It's the iOS app built for the Mac (Mac Catalyst), with the Mac's own controls and dialogs, and it's experimental: for development only, with no `twila build` for it, no menus and no keyboard shortcuts yet. Lay the screen out by [`device.window()`](/docs/views), as for a tablet; `examples/desk.twl` and `examples/folio.twl` in the repository show three panes that become one in a narrow window. There's no Windows or Linux version.
+`twila dev --mac` shows the app in a Mac window. It's the iOS app built for the Mac (Mac Catalyst), with the Mac's own controls and dialogs. It's experimental and for development only: there's no `twila build` for it, and no menus or keyboard shortcuts yet. Lay the screen out by [`device.window()`](/docs/views), as for a tablet; `examples/desk.twl` and `examples/folio.twl` in the repository show three panes that become one in a narrow window. There's no Windows or Linux version.
 
 ## Who can reach the dev server
 
-The dev server hands out your app's code and its dev secrets, and drives the app, so it answers only you:
+The dev server hands out your app's code and its dev secrets, and drives the app, so it answers only two things:
 
 - **This computer.** It listens on `127.0.0.1`. Web pages you have open can't use it: it answers only to the names `localhost`, `127.0.0.1` and `[::1]`, and refuses requests other sites' pages make.
 - **The iPhone it started.** With an iPhone on Wi-Fi, the server is on the network, and every request must carry a token made for this session, which `twila dev` hands the dev host when it starts it. Anyone else on the network gets `403 Forbidden`.
@@ -45,7 +45,7 @@ The code still travels over plain HTTP on your Wi-Fi, so use a network you trust
 
 ## What a reload keeps
 
-A save rebuilds the program and loads it into the running app. State that still fits the new code is kept, so you can try spacing, labels and handlers without starting over. If the source has errors, the terminal prints them and the line "The app keeps running the last code that built." A phone shows the same error, and the app on it goes on running that last code, so you can keep tapping around while you fix it. The next save that builds reloads as usual.
+A save rebuilds the program and loads it into the running app. State that still fits the new code is kept, so you can try spacing, labels and handlers without starting over. If the source has errors, the terminal prints them and the line "The app keeps running the last code that built." A phone shows the same error, and its app stays usable on that last code. The next save that builds reloads as usual.
 
 Hot reload doesn't restart the app, so it doesn't test `stored state`. To check that saved data loads, or that a changed stored type still reads old data, restart the app.
 
@@ -69,7 +69,7 @@ The preview follows the browser's light or dark setting, as a phone follows its 
 
 ## Keep the phone dev hosts current
 
-The Android and iOS dev hosts carry a stamp of the sources they were built from (unit test files aside). When one connects, `twila dev` compares it with its own, and warns about a host built from an older checkout or another branch, naming the command that rebuilds it: `bash hosts/android/devhost/build.sh`, `bash hosts/ios/devhost/build.sh`, or `TWILA_TEAM=<team ID> bash hosts/ios/devhost/build.sh --device` for an iPhone. `twila drive` and `twila test` refuse to drive a stale host. See [Android](/docs/android#a-dev-host-that-matches-your-twila) and [iOS](/docs/ios#keep-the-dev-host-current).
+The Android and iOS dev hosts carry a stamp of the sources they were built from (unit test files aside). When one connects, `twila dev` compares it with its own and warns about a host built from an older checkout or another branch. The warning names the command that rebuilds it: `bash hosts/android/devhost/build.sh`, `bash hosts/ios/devhost/build.sh`, or `TWILA_TEAM=<team ID> bash hosts/ios/devhost/build.sh --device` for an iPhone. `twila drive` and `twila test` refuse to drive a stale host. See [Android](/docs/android#a-dev-host-that-matches-your-twila) and [iOS](/docs/ios#keep-the-dev-host-current).
 
 ## Use a local API
 
@@ -80,7 +80,7 @@ python3 bench/syncserver.py
 twila dev --android examples/notes.twl --api https://api.example.com=http://localhost:8788
 ```
 
-Start the server in its own terminal. The redirect is in place before the first screen loads, so even the first request goes to it, and it applies before mocks are matched. On Android, `localhost` reaches your computer through `adb reverse`; on an iPhone, Twila rewrites `localhost` to the Mac's network address; the simulator shares the Mac's network. Without `--api`, the app's `.mocks.json` and the files in the project folder's `mocks/` answer requests; see [Mock requests](/docs/tests#mock-requests-and-native-calls).
+Start the server in its own terminal. The redirect is in place before the first screen loads, so even the first request goes to it, and it applies before mocks are matched. On Android, `localhost` reaches your computer through `adb reverse`. On an iPhone, Twila rewrites `localhost` to the Mac's network address. The simulator shares the Mac's network. Without `--api`, the app's `.mocks.json` and the files in the project folder's `mocks/` answer requests; see [Mock requests](/docs/tests#mock-requests-and-native-calls).
 
 ## Drive the running app
 

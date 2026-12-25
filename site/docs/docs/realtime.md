@@ -8,7 +8,7 @@ next: {"text":"Storage and files","link":"/docs/storage-files"}
 
 # Realtime and offline
 
-`use http` also keeps a connection open, so the server can send when it has something: a WebSocket with `http.socket`, or server-sent events with `http.events`. Both connect again by themselves. For the times there's no connection, `device.online()` says so, writes can wait in a queue, and reads can come from a cache. None of it needs new syntax: each is a function or a call option.
+`use http` also keeps a connection open, so the server can send when it has something: a WebSocket with `http.socket`, or server-sent events with `http.events`. Both connect again by themselves. When there's no connection, `device.online()` says so, writes can wait in a queue, and reads can come from a cache.
 
 ## Sockets
 
@@ -16,7 +16,7 @@ next: {"text":"Storage and files","link":"/docs/storage-files"}
 
 <<< @/snippets/standalone/chat/chat.twl
 
-`room?.status` is where the socket is: `.connecting`, `.open` or `.closed`. Views that read it draw again when it changes, so "Connected" shows by itself. A `send` while the socket is down waits and goes once it's open again.
+`room?.status` is where the socket is: `.connecting`, `.open` or `.closed`. Views that read it draw again when it changes. A `send` while the socket is down waits and goes once it's open again.
 
 | Member | Gives |
 | --- | --- |

@@ -27,7 +27,7 @@ Created market-list/ from the `app` template, with 11 files.
 README.md says what it does and how to change it; AGENTS.md is for AI agents.
 ```
 
-You get a two-screen app that checks and passes its tests, with its code in `app/`, plus the files an agent reads first beside it:
+You get a two-screen app that checks and passes its tests, with its code in `app/` and the files an agent reads first beside it:
 
 | File | Is |
 | --- | --- |
@@ -73,7 +73,7 @@ Then the rules that matter most:
   Don't invent views, arguments or keywords.
 ```
 
-Then it lists the commands, says which file holds which screen and where state lives, and names the layout every Twila app keeps to: all Twila code in `app/` (`app/app.twl`, `app/screens/`, `app/components/`, `app/model.twl`, `app/api.twl`), and beside `app/`, never in it, twila.toml, the docs, `assets/`, `mocks/` and `locales/`. Keep it current as the app grows. `CLAUDE.md` imports it rather than being a symlink, since symlinks break on Windows, in zips and in some git setups.
+Then it lists the commands and says which file holds which screen and where state lives. It also gives the layout every Twila app keeps to. All Twila code is in `app/` (`app/app.twl`, `app/screens/`, `app/components/`, `app/model.twl`, `app/api.twl`). twila.toml, the docs, `assets/`, `mocks/` and `locales/` sit beside `app/`, never in it. Keep the file current as the app grows. `CLAUDE.md` imports it rather than being a symlink, since symlinks break on Windows, in zips and in some git setups.
 
 ## 2. Give it the reference
 
@@ -81,7 +81,7 @@ Then it lists the commands, says which file holds which screen and where state l
 twila docs --llm > twila.md
 ```
 
-That's the whole reference in one Markdown file, about 25,000 tokens: how to work and the common mistakes, the language, the standard library, the CLI's help, and the long explanation of every error code. It's generated from those sources when you run it, so it matches your `twila`. A test keeps it under 25,000 tokens.
+This writes the whole reference to one Markdown file, about 25,000 tokens: how to work and the common mistakes, the language, the standard library, the CLI's help, and the long explanation of every error code. It's generated from those sources when you run it, so it matches your `twila`. A test keeps it under 25,000 tokens.
 
 `--out` writes it for a website, with an index in the [llms.txt](https://llmstxt.org) format:
 
@@ -90,12 +90,12 @@ twila docs --llm --out public
 ```
 
 ```text
-Wrote public/llms-full.txt and public/llms.txt (about 21440 tokens; the budget is 25000).
+Wrote public/llms-full.txt and public/llms.txt (about 24998 tokens; the budget is 25000).
 ```
 
 This site has its own [`/llms.txt`](/llms.txt) too. It lists every docs page as plain Markdown, such as `/docs/tutorial.md`, with code samples written out in full. When the site is built next to a `twila` binary, it also serves [`/llms-full.txt`](/llms-full.txt), made by `twila docs --llm`, and its index links to it.
 
-The examples are the final word: when the reference and the repository's `examples/` disagree, the examples win.
+When the reference and the repository's `examples/` disagree, the examples win.
 
 ## 3. Check, fix, check
 
@@ -151,7 +151,7 @@ fixed app/components/item-row.twl:8: use `Text` (E0101)
 {"command":"fix","applied":[{"file":"app/components/item-row.twl","line":8,"code":"E0101","title":"use `Text`","confidence":"medium"}],"check":{"command":"check","files":5,"ok":true,"diagnostics":[]}}
 ```
 
-`twila fix` exits with 1 while errors remain, like `check`. `twila explain` gives the long explanation for the code actually reported; it's better than guessing at a rule.
+`twila fix` exits with 1 while errors remain, like `check`. `twila explain` gives the long explanation for the code reported.
 
 ## 4. Use the running app
 
@@ -200,7 +200,7 @@ An agent that speaks MCP can do all of the above as tool calls. In a folder `twi
 claude mcp add twila -- twila mcp
 ```
 
-The server has 54 tools: `check`, `fix`, `build`, `run`, one `drive_` tool per `twila drive` command, `docs_search`, `explain`, `screenshot` and `bench`. See [The MCP server](/docs/mcp).
+The server has 56 tools: `check`, `fix`, `build`, `run`, a `drive_` tool for most `twila drive` commands, `docs_search`, `explain`, `screenshot` and `bench`. See [The MCP server](/docs/mcp).
 
 ## 6. Check on the phone
 

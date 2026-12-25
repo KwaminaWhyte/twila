@@ -8,21 +8,21 @@ next: {"text":"Built-in views","link":"/docs/built-in-views"}
 
 # Travel eSIMs
 
-An app that sells mobile data for travel can install the eSIM on the phone itself, from the activation code its server gives (ADR-044). `ESim` is built in: no import and no native code of your own.
+An app that sells mobile data for travel can install the eSIM on the phone itself, from the activation code its server gives. `ESim` is built in, with no import and no native code of your own.
 
 | Call | Does |
 | --- | --- |
 | `ESim.available()` | `true` when the phone has an eSIM and an app can start installing one |
 | `await ESim.install(code)` | Installs the eSIM with this activation code (`LPA:1$smdp.example.com$...`) and says how it went |
-| `ESim.openSettings()` | Opens the phone's mobile data settings, where the person turns the line and roaming on |
+| `ESim.openSettings()` | Opens the phone's mobile data settings, where the user turns the line and roaming on |
 
 ## How it went
 
-The phones don't always install in the app, and don't always say how it ended. `ESim.install` gives an `ESimInstall` that says what really happened:
+The phones don't always install in the app, and don't always say how it ended. `ESim.install` gives an `ESimInstall` that says what happened:
 
 <<< @/snippets/esim-api.twl
 
-| Case | What to tell the person |
+| Case | What to tell the user |
 | --- | --- |
 | `.installed` | It's on the phone. Say how to turn it on when they land |
 | `.handedOff` | The phone's own eSIM setup took over. They finish there, and the app can't tell how it ended |

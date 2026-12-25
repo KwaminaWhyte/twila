@@ -8,7 +8,7 @@ next: {"text":"Building for Android","link":"/docs/android"}
 
 # Analytics and flags
 
-Twila doesn't ship an analytics or remote-config SDK. It gives two hooks the app owns: `track(...)` hands events to the app's `on track(event)`, which sends them to whatever analytics you use, and `flags` keeps feature flags the app sets, often from its server. No vendor code, and nothing leaves the phone unless the app sends it.
+Twila doesn't ship an analytics or remote-config SDK. `track(...)` hands events to the app's `on track(event)`, which sends them to whatever analytics you use. `flags` keeps feature flags the app sets, often from its server. Nothing leaves the phone unless the app sends it.
 
 ## A whole program
 
@@ -38,7 +38,7 @@ Send it with `http`, as the program above does, or with a [native module](/docs/
 | `flags.enabled(name) -> Bool` | Whether the flag is on. A flag never set is off |
 | `flags.set(values: Map<String, Bool>)` | These flags take these values; others stay as they were |
 
-Where flags come from is up to the app: its server at launch, as the program above does, or a remote-config service. Flags are kept between launches, so the last values hold offline and at the next launch. Setting them draws every view again, so screens follow without extra state:
+Where flags come from is up to the app: its server at launch, as the program above does, or a remote-config service. Flags are kept between launches, so the last values hold offline and at the next launch. Setting them draws every view again:
 
 <<< @/snippets/bank-flag-banner.twl
 

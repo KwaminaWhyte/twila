@@ -27,18 +27,18 @@ A function that can fail says so in its type, and Twila won't let a caller ignor
 `catch` handles the failure where it happens:
 
 - `catch e { ... }` names the error. Most error types have a `message`. An `HttpError`'s message is written for people, so a `Banner` can show it as it is; see [HTTP and JSON](/docs/http-json#requests-and-responses).
-- The block can leave with `return`, as `check()` does. That matters: the code after the call should only run on success.
+- The block can leave with `return`, as `check()` does, so the code after the call runs only on success.
 - The block can give a fallback value instead: `let n = Int.parse(text) catch { 0 }`. Leave out the name when you don't use it.
 
 Calling something that can fail without `try` or `catch` is error [E0302](/docs/error-index#failure-and-waiting).
 
 ## At the edge of the UI
 
-Handle failures where the person can see them. Checkout's handler sets a status before paying, and records the failure in it:
+Handle failures where the user can see them. Checkout's handler sets a status before paying, and records the failure in it:
 
 <<< @/snippets/pay-submit.twl
 
-`await` waits for the payment and `catch` handles its failure; they do different jobs. A call that can fail but doesn't wait needs only `try` or `catch`, and a call that waits but can't fail needs only `await`.
+`await` waits for the payment and `catch` handles its failure. A call that can fail but doesn't wait needs only `try` or `catch`, and a call that waits but can't fail needs only `await`.
 
 ## Failures versus bugs
 

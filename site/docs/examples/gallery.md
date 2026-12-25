@@ -74,8 +74,8 @@ The app holds the two things that outlive a restart. `favourites` is a `Set<Stri
 
 - `on appear` loads the photos the first time the screen shows.
 - `cache: 3600` keeps the server's answer for an hour. Within that hour, a load or a pull to refresh gets the kept answer at once, with no request. After it, the kept answer still shows at once, and if the server's new answer differs, the lines after `await` run again with it. Offline, the kept answer comes instead of an error. See [Cached answers](/docs/realtime#cached-answers).
-- Each `catch` sets `problem` to a message the person can act on, and `return`s. See [HTTP and JSON](/docs/http-json).
-- `add()` opens the phone's photo picker for up to five pictures. An empty list means the person closed it. Otherwise the new paths go in front of `mine`, and a toast says how many, with `if` as a value picking "photo" or "photos". See [Photos, files and the camera](/docs/location-media#photos-files-and-the-camera).
+- Each `catch` sets `problem` to a message the user can act on, and `return`s. See [HTTP and JSON](/docs/http-json).
+- `add()` opens the phone's photo picker for up to five pictures. An empty list means the user closed it. Otherwise the new paths go in front of `mine`, and a toast says how many, with `if` as a value picking "photo" or "photos". See [Photos, files and the camera](/docs/location-media#photos-files-and-the-camera).
 
 ### A tile
 
@@ -87,7 +87,7 @@ The app holds the two things that outlive a restart. `favourites` is a `Set<Stri
 
 <<< @/snippets/examples/gallery/photo.twl
 
-- The big photo inside `Zoomable` has the same `shared:` name as the tile, so on a push the tile grows into it, and going back it flies home. See [Fly a view between screens](/docs/animation#fly-a-view-between-screens).
+- The big photo inside `Zoomable` has the same `shared:` name as the tile, so on a push the tile grows into it, and going back it flies back to the grid. See [Fly a view between screens](/docs/animation#fly-a-view-between-screens).
 - `zoom` belongs to this screen. `Zoomable(zoom: $zoom)` gets a binding to it, and the caption under the photo reads it.
 - `favourite` is `derived` from `app.favourites`. `toggle()` adds or removes the id, and plays a success haptic when it adds. Because the set is stored, the favourite is still there after a restart. See [Haptics](/docs/device-apis#haptics).
 - `share()` opens the share sheet with a line of text and the photo's link. See [Share](/docs/device-apis#share).

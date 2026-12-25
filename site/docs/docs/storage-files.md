@@ -8,13 +8,13 @@ next: {"text":"Local database","link":"/docs/local-database"}
 
 # Storage and files
 
-For app data, declare it `stored state` and Twila saves and restores it for you; for text documents, `use files` to read and write in the app's own folder.
+Declare app data as `stored state`, and Twila saves and restores it for you. For text documents, `use files` to read and write in the app's own folder.
 
 ## Saved app data
 
 <<< @/snippets/todo-state.twl{1}
 
-That one word, `stored`, is the whole setup: no database to open, no SQL. The list is restored at launch and saved after every change, with atomic writes. On phones it lives in SQLite. See [State and stored state](/docs/state#what-stored-state-promises) for what that does and doesn't promise.
+With `stored`, there's no database to open and no SQL to write. The list is restored at launch and saved after every change, with atomic writes. On phones it lives in SQLite. See [State and stored state](/docs/state#what-stored-state-promises) for what that does and doesn't promise.
 
 `use storage` gives one function, `storage.clear()`, which erases everything the app has stored. It is `async` and can fail with `StorageError`. Call it only from a deliberate action, such as a sign-out button. It clears `secure stored state` too, and the [cached answers](/docs/realtime#cached-answers) of `get(..., cache:)`.
 
@@ -28,11 +28,11 @@ A session token or a PIN doesn't belong in plain stored state. Write `secure sto
 
 ## Read and write text files
 
-`use files` gives three functions:
+`use files` gives four functions:
 
 <<< @/snippets/file-api.twl
 
-`read` and `write` are `async` and can fail with `FileError`; `pick` opens the phone's document picker, see [the pickers](/docs/location-media#photos-files-and-the-camera). This handler from the runtime's tests writes a file and reads it back:
+`read` and `write` are `async` and can fail with `FileError`. `pick` opens the phone's document picker; see [the pickers](/docs/location-media#photos-files-and-the-camera). This handler from the runtime's tests writes a file and reads it back:
 
 <<< @/snippets/file-save.twl
 

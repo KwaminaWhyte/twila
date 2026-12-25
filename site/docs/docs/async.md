@@ -16,21 +16,21 @@ When nothing is waiting, the loop sleeps for a second. Otherwise it sends one no
 
 ## Await from a handler
 
-Button handlers can `await` directly: `Button("Pay") { await submit() }`. Set a status before you start so the person sees that something is happening, as Checkout does with `.paying`. `await` outside an `async` function or handler is E0304, and calling an `async` function without `await` is E0301.
+Button handlers can `await` directly: `Button("Pay") { await submit() }`. Set a status before you start so the user sees that something is happening, as Checkout does with `.paying`. `await` outside an `async` function or handler is E0304, and calling an `async` function without `await` is E0301.
 
 ## Tasks belong to their screen
 
-Work started by a screen stops when that screen goes away. A reply that arrives late can never update a screen that's gone. So start work where its lifetime belongs: in a screen for work that screen needs, on the `app` for work that should last the whole session.
+Work started by a screen stops when that screen goes away. A reply that arrives late can never update a screen that's gone. Start work in a screen when only that screen needs it, and on the `app` when it should last the whole session.
 
 The Notes loop lives as long as the app is open. It is not an operating-system background job: it stops with the app, and the saved notes let the next launch carry on.
 
 ## Wait for a screen
 
-`await go` opens a screen and waits for the value it hands back. Ridge Bank's Airtime screen opens a recipient picker and fills in the number from the person it gets:
+`await go` opens a screen and waits for the value it hands back. Ridge Bank's Airtime screen opens a recipient picker and fills in the number from the recipient it gets:
 
 <<< @/snippets/bank-await-payee.twl
 
-The picker says `returns Payee` in its header and closes with `back with p`. The result is `Payee?`: `none` if the person closes the picker without choosing. `await go` on a screen with no `returns` is [E0306](/docs/e0306). See [Hand a value back](/docs/navigation#hand-a-value-back).
+The picker says `returns Payee` in its header and closes with `back with p`. The result is `Payee?`: `none` if the user closes the picker without choosing. `await go` on a screen with no `returns` is [E0306](/docs/e0306). See [Hand a value back](/docs/navigation#hand-a-value-back).
 
 ## Move heavy work off the UI thread
 

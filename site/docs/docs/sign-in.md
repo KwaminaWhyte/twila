@@ -8,19 +8,19 @@ next: {"text":"Time and money","link":"/docs/time-money"}
 
 # Sign-in with Apple, Google and OAuth
 
-`Auth` lets a person sign in with an account they already have: Google, Apple, or any OpenID Connect provider (ADR-033). It is built in, with no import. You name the providers in twila.toml, call `Auth.signIn("google")`, and get back who signed in and their tokens. There's no native code of your own and no library to add.
+`Auth` lets a user sign in with an account they already have: Google, Apple, or any OpenID Connect provider. It is built in, with no import, no library to add and no native code of your own. You name the providers in twila.toml, call `Auth.signIn("google")`, and get back who signed in and their tokens.
 
 | Call | Gives |
 | --- | --- |
-| `await Auth.signIn(provider)` | A `Credential`, or `none` when the person closed the page. Fails with `AuthError` when the provider says no |
-| `await Auth.refresh(credential)` | A new `Credential` with fresh tokens, without asking the person. Fails with `AuthError` |
+| `await Auth.signIn(provider)` | A `Credential`, or `none` when the user closed the page. Fails with `AuthError` when the provider says no |
+| `await Auth.refresh(credential)` | A new `Credential` with fresh tokens, without asking the user. Fails with `AuthError` |
 | `Auth.available(provider)` | `true` when this phone can sign in with it |
 
 A provider is the text twila.toml names it by: `"google"`, `"apple"`, or your own, such as `"club"`.
 
 ## A whole example
 
-A club app offers three ways in, keeps the person signed in between launches, and renews their tokens:
+A club app offers three ways in, keeps the user signed in between launches, and renews their tokens:
 
 <<< @/snippets/standalone/club/club.twl
 
@@ -65,7 +65,7 @@ Register that address with the provider. `twila build ios` and `twila build andr
 | Field | Is |
 | --- | --- |
 | `provider` | The `[auth.<name>]` it came from: `"google"` |
-| `user` | The provider's id for the person, the same every time |
+| `user` | The provider's id for the user, the same every time |
 | `email`, `name` | `String?`. Apple gives them the first time only |
 | `idToken` | `String?`: an OpenID Connect id token. Send it to your server, which checks it with the provider |
 | `accessToken` | What calls the provider's own APIs. Empty from Apple |
@@ -91,7 +91,7 @@ Both call one function. A failure points back to the PIN; a closed page changes 
 
 <<< @/snippets/bank-auth-continue.twl
 
-The credential is kept on the `app` in [`secure stored state`](/docs/secure-storage), so the person stays signed in after a restart:
+The credential is kept on the `app` in [`secure stored state`](/docs/secure-storage), so the user stays signed in after a restart:
 
 <<< @/snippets/bank-auth-linked.twl
 
@@ -101,13 +101,13 @@ Profile shows who it is, and Sign out sets `app.linked = none`:
 
 ## Stay signed in
 
-Keep the `Credential` in `secure stored state`, as above. When the access token runs out (`expires`), call `Auth.refresh(credential)` and keep what it gives. If the provider says no, sign the person in again, as the club app's Renew does.
+Keep the `Credential` in `secure stored state`, as above. When the access token runs out (`expires`), call `Auth.refresh(credential)` and keep what it gives. If the provider says no, sign the user in again, as the club app's Renew does.
 
 `refresh` needs a refresh token. Google gives one; many providers only do with the `offline_access` scope. Apple gives the app none: your server renews Apple's tokens with the `code`, so `Auth.refresh` fails for an Apple credential.
 
 ## On each platform
 
-The runtime runs the whole protocol the same way everywhere: OAuth 2.0 with PKCE (an S256 challenge from 32 random bytes), `state` and `nonce` checks, discovery, and the code traded for tokens through its own `http`, so [mocks](/docs/tests#mock-requests-and-native-calls) and offline apply. The phone only shows the page:
+The runtime runs the whole protocol the same way everywhere: OAuth 2.0 with PKCE (an S256 challenge from 32 random bytes), `state` and `nonce` checks, and discovery. It trades the code for tokens through its own `http`, so [mocks](/docs/tests#mock-requests-and-native-calls) and offline apply. The phone only shows the page:
 
 | Where | Shows |
 | --- | --- |
@@ -134,7 +134,7 @@ Tests stand in for the browser. Name the driver after your app, as `app` is a ke
 | --- | --- |
 | `willSignIn("google")` | Sign in as `ama@example.com`, "Ama Mensah" |
 | `willSignIn("google", email: "kofi@example.com", name: "Kofi Boateng")` | Sign in as that person |
-| `willSignIn("google", outcome: .cancel)` | Give `none`, as when the person closes the page |
+| `willSignIn("google", outcome: .cancel)` | Give `none`, as when the user closes the page |
 | `willSignIn("google", outcome: .reject)` | Fail with `AuthError`: "google said no" |
 | `willSignIn("apple", outcome: .unavailable)` | Aren't there: `Auth.available("apple")` is `false` |
 
@@ -168,7 +168,7 @@ saw "Signed in as kofi@example.com"
 sign in with google
 ```
 
-The outcome is `pass`, `cancel`, `reject` or `unavailable`; `pass` unless you say. It works on a `launch`ed app and in a `twila dev` session, on a phone too. Answer before you tap: unlike a test, a driven app starts a sign-in you didn't answer for real, and the web preview opens its popup. See [Driving an app](/docs/drive).
+The outcome is `pass`, `cancel`, `reject` or `unavailable`; `pass` unless you say. It works on a `launch`ed app and in a `twila dev` session, on a phone too. Answer before you tap. Unlike a test, a driven app starts a sign-in you didn't answer for real, and the web preview opens its popup. See [Driving an app](/docs/drive).
 
 ## Mistakes the checker catches
 

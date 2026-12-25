@@ -8,7 +8,7 @@ next: {"text":"Error index","link":"/docs/error-index"}
 
 # Glossary
 
-The words these docs use, each defined once, in alphabetical order.
+The words these docs use, in alphabetical order.
 
 ### AGENTS.md
 
@@ -38,14 +38,6 @@ A reusable piece of UI you declare with `component`, with typed parameters and, 
 
 What `Auth.signIn` gives: who signed in (`provider`, `user`, `email`, `name`) and their tokens (`idToken`, `accessToken`, `refreshToken`, `expires`, `code`). Keep it in `secure stored state` to stay signed in. See [Sign-in](/docs/sign-in#what-comes-back).
 
-### Derived
-
-A value computed from state with `derived`, recomputed when what it reads changes: `derived left = todos.count { !it.done }`. See [State](/docs/state).
-
-### Dev host
-
-An app installed on a phone or simulator that runs your code during `twila dev` and receives each save. Release builds don't use it. It carries a build stamp of the sources it was built from; `twila dev` warns about one built from other sources, and `twila test` and `twila drive` refuse it. Rebuild it after you pull or switch branches. See [Android](/docs/android#install-the-dev-host) and [iOS](/docs/ios#keep-the-dev-host-current).
-
 ### Dark twin
 
 An asset named like another with `~dark` before the extension, such as `assets/logo~dark.png` beside `logo.png`. In dark mode `Image("logo.png")` shows the twin. See [A picture for dark mode](/docs/theming#a-picture-for-dark-mode).
@@ -54,13 +46,21 @@ An asset named like another with `~dark` before the extension, such as `assets/l
 
 Waiting until changes stop before acting, as a search does while someone types. In Twila it's `on change(query)` that starts with `await time.sleep(0.3)`: a newer change cancels the run still sleeping. See [React to a change](/docs/state#react-to-a-change).
 
+### Derived
+
+A value computed from state with `derived`, recomputed when what it reads changes: `derived left = todos.count { !it.done }`. See [State](/docs/state).
+
+### Dev host
+
+An app installed on a phone or simulator that runs your code during `twila dev` and receives each save. Release builds don't use it. It carries a build stamp of the sources it was built from. `twila dev` warns about one built from other sources, and `twila test` and `twila drive` refuse it. Rebuild it after you pull or switch branches. See [Android](/docs/android#install-the-dev-host) and [iOS](/docs/ios#keep-the-dev-host-current).
+
 ### Diagnostic
 
 A message from `twila check` about your code, with a stable code such as E0204, an explanation and often a fix. See the [error index](/docs/error-index).
 
 ### Entitlement
 
-Something the person owns from the app's store: a product bought once, or a subscription that hasn't run out. `Store.entitlements()` lists them as `Transaction`s. See [In-app purchases](/docs/purchases#what-the-person-owns).
+Something the user owns from the app's store: a product bought once, or a subscription that hasn't run out. `Store.entitlements()` lists them as `Transaction`s. See [In-app purchases](/docs/purchases#what-the-person-owns).
 
 ### Entity
 
@@ -88,15 +88,11 @@ Running an app with no window and no phone, for tests, `twila run --headless` an
 
 ### Hosted checkout
 
-A payment provider's own page that takes the card, then sends the person back to the app. `Browser.checkout` shows it and gives the address it came back to. See [Card payments](/docs/payments#pay-on-the-provider-s-page).
+A payment provider's own page that takes the card, then sends the user back to the app. `Browser.checkout` shows it and gives the address it came back to. See [Card payments](/docs/payments#pay-on-the-provider-s-page).
 
 ### Hot reload
 
 Loading your saved code into the running app without restarting it, keeping state that still fits. See [Dev mode](/docs/dev-mode).
-
-### twila.lock
-
-The file `twila add`, `remove` and `install` write beside twila.toml: every package's exact version, its source and, for git, its commit. Commit it, so every build uses the same code. See [Packages](/docs/packages#twila-lock).
 
 ### Language server
 
@@ -152,7 +148,7 @@ The share of phones, 0 to 100 %, that take a channel's update. Widening it reach
 
 ### Screen
 
-A page the person navigates to, declared with `screen`, with typed parameters, its own state and functions. Not to be confused with the `Screen(title: ...)` view, which draws a page's title bar. See [Navigation](/docs/navigation#two-kinds-of-screen).
+A page the user navigates to, declared with `screen`, with typed parameters, its own state and functions. Not to be confused with the `Screen(title: ...)` view, which draws a page's title bar. See [Navigation](/docs/navigation#two-kinds-of-screen).
 
 ### Shared view
 
@@ -186,6 +182,10 @@ A `test` block that launches the app and uses it by tapping and typing. See [Tes
 
 A named color, text style, radius or space from the app's `theme`, used with a leading dot: `.primary`, `.title`. See [Theming](/docs/theming).
 
+### twila.lock
+
+The file `twila add`, `remove` and `install` write beside twila.toml: every package's exact version, its source and, for git, its commit. Commit it, so every build uses the same code. See [Packages](/docs/packages#twila-lock).
+
 ### Type
 
 A named record with fields, declared with `type`. Types are values: assigning one copies it. See [Types](/docs/types).
@@ -196,11 +196,11 @@ A description of what's on screen: a built-in view such as `Text` or `Button`, a
 
 ### Wallet token
 
-What Apple Pay or Google Pay gives for a payment the person approved: the card, encrypted for your payment provider. The app sends it to its server, which charges it. See [Card payments](/docs/payments#pay-with-apple-pay-or-google-pay).
+What Apple Pay or Google Pay gives for a payment the user approved: the card, encrypted for your payment provider. The app sends it to its server, which charges it. See [Card payments](/docs/payments#pay-with-apple-pay-or-google-pay).
 
 ### Web preview
 
-The browser host for `twila dev --web`. It draws HTML stand-ins for native controls, for fast iteration. Check the real look on a phone.
+The browser host for `twila dev --web`. It draws HTML stand-ins for native controls. Check the real look on a phone.
 
 ### Widget
 

@@ -14,7 +14,7 @@ screen Invite {
     Screen(title: "Supper") {
       Column(gap: 12, padding: 16) {
         TextField("Guest's number", text: $phone, keyboard: .phone, mask: "### ### ####")
-        // The phone's own picker: the app gets only the number picked, so
+        // The phone's own picker: the app gets only the contact picked, so
         // it needs no contacts permission.
         Button("Choose from contacts") { await choose() }
         if !guest.isEmpty {

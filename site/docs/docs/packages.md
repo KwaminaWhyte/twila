@@ -8,7 +8,7 @@ next: {"text":"Views and layout","link":"/docs/views"}
 
 # Packages
 
-A package is Twila code someone else wrote, in a folder with its own `twila.toml`: helpers, components, and native Swift and Kotlin if it needs them. `twila add` puts it in your app's twila.toml and pins the exact version in `twila.lock`. You import it like a file, in quotes, naming what you use (ADR-035).
+A package is Twila code someone else wrote, in a folder with its own `twila.toml`: helpers, components, and native Swift and Kotlin if it needs them. `twila add` puts it in your app's twila.toml and pins the exact version in `twila.lock`. You import it like a file, in quotes, naming what you use.
 
 ```sh
 twila add charts                     # the newest version in the registry
@@ -18,7 +18,7 @@ twila add charts --git https://github.com/twila-pkgs/charts --tag v1.2.0
 twila add shared --path ../shared    # a folder on this computer
 ```
 
-Fetching uses `git`, so it needs `git` on the computer. There's no hosted service to sign up for.
+Fetching needs `git` on the computer. There's no hosted service to sign up for.
 
 ## A whole example
 
@@ -121,11 +121,11 @@ Ridge Bank uses a package of Ghana phone-number helpers from a folder beside it:
 
 When no version fits, nothing is written: twila.toml and twila.lock stay as they were.
 
-Both files are in the app's [project folder](/docs/glossary#project-folder): beside `app/` in a project `twila new` made. Run these commands there or in any folder below it, `app/` included: they use the nearest twila.toml.
+Both files are in the app's [project folder](/docs/glossary#project-folder): beside `app/` in a project `twila new` made. Run these commands there or in any folder below it, `app/` included. They use the nearest twila.toml.
 
 Git checkouts are kept in `~/.twila/packages/<name>/<commit>`; set `TWILA_CACHE` to keep them elsewhere. `twila check`, `run`, `dev`, `test` and the builds fetch what twila.lock pins and the cache doesn't have yet. In `twila dev` on a phone, the package files travel with your own.
 
-Because `twila check` fetches what a lock pins, twila.lock is checked before git sees it: package names are package names, a git package has a full commit, and its address is `https://`, `ssh://`, `git://`, `file://`, `user@host:path` or a folder on this computer. Anything else (an address git would read as an option, `ext::` commands) stops with an error and nothing is fetched. The commit pins the code: git checks every file against it.
+Because `twila check` fetches what a lock pins, twila.lock is checked before git sees it. Package names must be valid, a git package must have a full commit, and its address must be `https://`, `ssh://`, `git://`, `file://`, `user@host:path` or a folder on this computer. Anything else (an address git would read as an option, `ext::` commands) stops with an error and nothing is fetched. The commit pins the code: git checks every file against it.
 
 ## Ridge Bank's phone numbers
 
@@ -178,6 +178,6 @@ Run `twila explain E0231`, `E0232` or `E0233` for more.
 
 ## Not yet
 
-No hosted registry, no package signing, and no checksums in twila.lock beyond the git commit, which pins the content.
+There's no hosted registry, no package signing, and no checksums in twila.lock beyond the git commit, which pins the content.
 
 **Next:** start building screens with [Views and layout](/docs/views).

@@ -31,7 +31,7 @@ twila drive --port 7710 locale fr
 now in fr
 ```
 
-`twila drive --port 7710 locale ar-GH` switches to Arabic. Those are the commands behind the screenshots above.
+`twila drive --port 7710 locale ar-GH` switches to Arabic.
 
 ## Translations are keyed by the English text
 
@@ -112,7 +112,7 @@ These run with the rest of each file's tests: `twila test examples/bank/app/scre
          "الرصيد الإجمالي" didn't show within 5 s
        ✗ English reads from the left
          "Total balance" didn't show within 5 s
-   ✗ 3 failed, 5 passed
+   ✗ 3 failed, 9 passed
    ```
 3. **Add a language.** Run `twila i18n extract` with another `--locale` in a copy of the folder and look at the file it starts.
 

@@ -1,6 +1,6 @@
 ---
 title: "The MCP server"
-description: "twila mcp: 54 tools over stdio for checking, fixing, building, running, driving and screenshotting an app, searching the docs and explaining errors."
+description: "twila mcp: 56 tools over stdio for checking, fixing, building, running, driving and screenshotting an app, searching the docs and explaining errors."
 lastUpdated: 1796774400000
 prev: {"text":"Using Twila with an agent","link":"/docs/agents"}
 next: {"text":"Agent evals","link":"/docs/agent-evals"}
@@ -8,7 +8,7 @@ next: {"text":"Agent evals","link":"/docs/agent-evals"}
 
 # The MCP server
 
-`twila mcp` is an MCP server over stdio (ADR-039). An agent that speaks the Model Context Protocol gets the `twila` CLI as tools: it checks and fixes code, runs the app, uses it like a person, takes screenshots on the simulator and searches these docs. Each tool runs the same code as its command, so it gives what the command prints.
+`twila mcp` is an MCP server over stdio. An agent that speaks the Model Context Protocol gets the `twila` CLI as tools. It checks and fixes code, runs the app, uses it like a person, takes screenshots on the simulator and searches these docs. Each tool runs the same code as its command, so it gives what the command prints.
 
 ## Add it
 
@@ -40,7 +40,7 @@ When it starts, the server gives the agent short instructions: edit, `check`, `f
 | `fix` | Applies the `high` fixes (`all`: `medium` too), then checks again | `twila fix --json` |
 | `build` | A release build: `platform` (`android` or `ios`), and `file`, `aab`, `simulator` or `env`. Takes minutes | `twila build` |
 | `run` | Starts the app and gives its first screen as a view tree. Headless unless `headless: false`. `file` is optional | `twila drive launch`, `twila dev` |
-| `drive_*` | Use the running app: one tool per `twila drive` command | `twila drive` |
+| `drive_*` | Use the running app: one tool for most `twila drive` commands | `twila drive` |
 | `docs_search` | The best few sections of the language reference and these guides for a `query` | |
 | `explain` | An error code's long explanation | `twila explain` |
 | `screenshot` | A PNG of the Android phone or emulator, or the iOS simulator | |
@@ -61,7 +61,7 @@ Each has its own arguments, so a wrong one is caught before it reaches the app. 
 | `drive_type` | `target`, `text` | Types into a text field, by placeholder or `#id` |
 | `drive_wait` | `text`, `seconds` | Waits until the text shows; on a timeout, gives the tree |
 | `drive_sees` | `text` | Whether the text shows now, without waiting, as a test's `sees` |
-| `drive_back` | | Goes back as the person would |
+| `drive_back` | | Goes back as the user would |
 | `drive_dismiss` | | Closes the modal or sheet |
 | `drive_open` | `url` | Opens the app with a link, through `on open(link)` |
 | `drive_refresh` | | Pulls the list down to refresh |
@@ -105,7 +105,7 @@ See [Driving an app](/docs/drive) for what each command does in detail.
 
 ## A session
 
-These are real calls from the server, in the folder `twila new market-list` made. `run` with no arguments finds the app, `app/app.twl`, and starts it headless. It answers with its first screen:
+These calls were made in the folder `twila new market-list` made. `run` with no arguments finds the app, `app/app.twl`, and starts it headless. It answers with its first screen:
 
 ```text
 App #1
@@ -137,7 +137,7 @@ A call that fails, such as a build error, a missing argument or no app running, 
 `drive_tap` needs `target`
 ```
 
-An argument the tool doesn't have is named rather than dropped, with the likely one and the arguments it takes. `drive_tap` given `targt` answers:
+For an argument the tool doesn't have, the answer names it, the likely one and the arguments the tool takes. `drive_tap` given `targt` answers:
 
 ```text
 `drive_tap` has no argument `targt`: did you mean `target`? it takes `target`
@@ -153,7 +153,7 @@ A tool name that doesn't exist is a JSON-RPC error with code -32602 that names t
 
 ## Sessions
 
-The drive tools reach the session that `.twila/drive-port` names in the folder. So they drive an app the server started with `run`, or one a person started with `twila dev`.
+The drive tools reach the session that `.twila/drive-port` names in the folder. That can be an app the server started with `run`, or one a person started with `twila dev`.
 
 - `run` with `headless: true` (the default) starts a headless session, as `twila drive launch` does, in place of whatever ran there.
 - `run` with `headless: false` runs `twila dev` for a `platform`: `android`, `ios` (with `simulator: true` for the simulator) or `web`. It logs to `.twila/mcp-dev.log`, and the app reloads on save.
@@ -161,7 +161,7 @@ The drive tools reach the session that `.twila/drive-port` names in the folder. 
 
 ## Screenshots
 
-`screenshot` gives a PNG where there are pixels: the Android phone or emulator, through `adb`, or the iOS simulator, through `simctl`. It's shrunk to 1280 pixels on a Mac.
+`screenshot` gives a PNG of the Android phone or emulator, through `adb`, or of the iOS simulator, through `simctl`. It's shrunk to 1280 pixels on a Mac.
 
 A headless app and the browser preview draw nothing the server can capture, and a connected iPhone has no command-line capture. For those, `screenshot` says what to do instead:
 
@@ -169,11 +169,11 @@ A headless app and the browser preview draw nothing the server can capture, and 
 the app runs headless, which draws nothing: `drive_tree` shows the screen as views. For pixels, run it on a phone or simulator. Start one with `run` {"headless": false, "platform": "ios", "simulator": true} (or platform "android" with an emulator or phone connected), or `twila dev --ios --simulator` in a terminal, in the project folder.
 ```
 
-On the iOS simulator, Ridge Bank went through the whole loop: `run` with `{"file": "bank.twl", "headless": false, "platform": "ios", "simulator": true}` started the app, `drive_type` entered the PIN and `drive_tap` "Sign in" signed in, `screenshot` returned the Home screen as a PNG, and the session stopped when the server exited.
+For example, with Ridge Bank on the iOS simulator, `run` with `{"file": "bank.twl", "headless": false, "platform": "ios", "simulator": true}` started the app. `drive_type` entered the PIN and `drive_tap` "Sign in" signed in. `screenshot` returned the Home screen as a PNG, and the session stopped when the server exited.
 
 ## docs_search
 
-`docs_search` searches the language reference (docs/02) and the Markdown pages of this site, which are built into `twila`. It gives 4 sections by default, or up to 10 with `limit`, best first, each under its heading and source file:
+`docs_search` searches the language reference and the Markdown pages of this site, which are built into `twila`. It gives 4 sections by default, or up to 10 with `limit`, best first, each under its heading and source file:
 
 ````text
 ## 12. Building UI > Bindings

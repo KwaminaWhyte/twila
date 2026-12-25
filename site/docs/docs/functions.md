@@ -16,7 +16,7 @@ A function gives a piece of work a name, typed inputs and a typed result.
 
 ## Call with names
 
-The first argument may be positional. Every other argument is named: `greet(name, excited: loud)`. A reader can see what `true` means without opening the function. One rule, no exceptions.
+The first argument may be positional. Every other argument is named: `greet(name, excited: loud)`. A reader can see what `true` means without opening the function.
 
 A parameter with a default, such as `excited: Bool = false`, can be left out.
 

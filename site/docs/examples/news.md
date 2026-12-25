@@ -66,7 +66,7 @@ Each story has a `"type"` in the JSON, `"news"` or `"video"`. `type` is a Twila 
 
 The screen keeps the stories loaded so far, the last page it loaded, the number of the last page there is, and a problem to show if a page fails.
 
-`List(stories, refresh: ..., more: ...)` gives two things for free:
+In `List(stories, refresh: ..., more: ...)`:
 
 - `more:` runs when the reader nears the end: on a phone, when one of the last three rows shows. A spinner shows under the rows while it runs, and it never runs twice at once.
 - `refresh:` adds pull to refresh, which starts again from the first page.
@@ -89,7 +89,7 @@ Otherwise it sleeps for 0.3 seconds first. A keystroke during that sleep changes
 
 <<< @/snippets/examples/news/next.twl
 
-`next()` asks for the page after `page`, unless that was the last. A failed request or an answer in another shape sets `problem` and stops; the stories already loaded stay. Otherwise `stories += p.data` adds the new stories to the end, and it keeps `current_page` and `last_page` from `meta`. Reaching the end of the last page calls `next()` again, which returns at once: the list never decides there's no more, the app does.
+`next()` asks for the page after `page`, unless that was the last. A failed request or an answer in another shape sets `problem` and stops; the stories already loaded stay. Otherwise `stories += p.data` adds the new stories to the end, and it keeps `current_page` and `last_page` from `meta`. Reaching the end of the last page calls `next()` again, which returns at once. The list doesn't know which page is the last, so `next()` has to check.
 
 The mock's first page:
 

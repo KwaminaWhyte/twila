@@ -30,7 +30,7 @@ An app split into files is one program. The file with the `app` is its entry, an
 
 ## The standard library
 
-Built-in types and views need no import: `String`, `List`, `Date`, `Text`, `Button` and the rest are always there. Library modules need `use`:
+Built-in types and views, such as `String`, `List`, `Date`, `Text` and `Button`, need no import. Library modules need `use`:
 
 | Module | Gives you |
 | --- | --- |
@@ -56,6 +56,6 @@ Code from someone else comes as a package. `twila add charts` adds it to twila.t
 
 <<< @/snippets/bank-ghphone-use.twl
 
-`"ghphone"` reads that package's `lib.twl`, and `"ghphone/prefixes"` would read its `prefixes.twl`. `use ghphone`, without quotes, is E0231: bare names are the standard library's. See [Packages](/docs/packages).
+`"ghphone"` reads that package's `lib.twl`, and `"ghphone/prefixes"` would read its `prefixes.twl`. `use ghphone`, without quotes, is E0231: bare names are the standard library's.
 
 **Next:** add code from git or a folder with [Packages](/docs/packages).

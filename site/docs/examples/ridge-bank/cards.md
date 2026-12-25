@@ -26,7 +26,7 @@ The Cards tab shows each prepaid card as a card face you can swipe through, with
 
 <<< @/snippets/examples/bank-cards/card-face.twl
 
-A component that only shows a card. The colors and radius are theme tokens from `app.twl` (`.ink`, `.onInk`, `.card`, `.gutter`), so changing the theme restyles every card. `Badge(...)` is a small label; its text comes from an `if` expression.
+This component only shows a card. The colors and radius are theme tokens from `app.twl` (`.ink`, `.onInk`, `.card`, `.gutter`), so changing the theme restyles every card. `Badge(...)` is a small label; its text comes from an `if` expression.
 
 ## One card's screen
 
@@ -34,7 +34,7 @@ A component that only shows a card. The colors and radius are theme tokens from 
 
 <<< @/snippets/examples/bank-cards/indices.twl
 
-This is the key idea of the page. `indices()` finds where the card with this `cardId` sits in `app.cards`. The `for i in indices()` loop runs once (or not at all, if the card is gone), and inside it every control binds to one field of that one card:
+`indices()` finds where the card with this `cardId` sits in `app.cards`. The `for i in indices()` loop runs once (or not at all, if the card is gone), and inside it every control binds to one field of that one card:
 
 - `Toggle("Freeze card", on: $app.cards[i].frozen)`
 - `Toggle("Online payments", on: $app.cards[i].online)`
@@ -56,7 +56,7 @@ On the card's screen the card is a `TurnCard`: a tap turns it to its back, with 
 
 ## The card flies between screens
 
-The card face on the tab and the one on the card's screen have the same `shared:` name, `"card 9967"`. When the card's screen opens, the phone grows one into the other; going back, it flies home. On the web preview the browser's View Transitions do the same. Nothing else is needed. See [Fly a view between screens](/docs/animation#fly-a-view-between-screens).
+The card face on the tab and the one on the card's screen have the same `shared:` name, `"card 9967"`. When the card's screen opens, the phone grows one into the other. Going back, it flies the other way. On the web preview the browser's View Transitions do the same. See [Fly a view between screens](/docs/animation#fly-a-view-between-screens).
 
 ## The frozen badge
 

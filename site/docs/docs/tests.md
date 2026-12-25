@@ -22,7 +22,7 @@ twila test examples/notes.twl
 twila test examples/ --filter "note"
 ```
 
-Without a platform flag, tests run on the headless host: no window, no phone. `--filter` picks tests whose name contains the text. For an app split into files, `twila test app/app.twl` runs every test of the app and `twila test app/screens/send.twl` only that file's.
+Without a platform flag, tests run on the headless host, with no window and no phone. `--filter` picks tests whose name contains the text. For an app split into files, `twila test app/app.twl` runs every test of the app and `twila test app/screens/send.twl` only that file's.
 
 On a phone, with its dev host installed:
 
@@ -34,7 +34,7 @@ twila test --ios --simulator examples/
 
 `--ios` prefers a connected iPhone and falls back to the simulator. The test code runs on your computer and drives the app on the phone; you don't need a `twila dev` session open.
 
-A cold emulator or simulator can take a while, so the runner waits up to 3 minutes for the dev host to connect, saying `waiting for the dev host to start and connect` every 10 seconds. A dev host built from other Twila sources than your `twila` (an older checkout, another branch) can run code its own way, so the runner refuses it and prints the command that rebuilds it: see [Android](/docs/android#a-dev-host-that-matches-your-twila) and [iOS](/docs/ios#keep-the-dev-host-current).
+A cold emulator or simulator can take a while, so the runner waits up to 3 minutes for the dev host to connect, saying `waiting for the dev host to start and connect` every 10 seconds. A dev host built from other Twila sources than your `twila` (an older checkout, another branch) can run code differently, so the runner refuses it and prints the command that rebuilds it: see [Android](/docs/android#a-dev-host-that-matches-your-twila) and [iOS](/docs/ios#keep-the-dev-host-current).
 
 ## What a test can do
 
@@ -78,12 +78,12 @@ A cold emulator or simulator can take a while, so the runner waits up to 3 minut
 | `setLocation(Location(latitude: 5.556, longitude: -0.182))` | Puts the phone there: `Location.current()` gives it and `on location` hears it; see [Location, pickers and the scanner](#location-pickers-and-the-scanner) |
 | `willPick(["/tmp/invoice.jpg"])` | What the next photo or document picker, camera or recorder gives; `[]` cancels |
 | `willScan("ridge://pay?to=0244123456")` | The code the scanner reads; without it, the scanner is closed unread |
-| `push("Delivered", body: "At your door", data: ["link": "courier://parcel/P-31"])` | A push message comes while the app is open: its `on push(message)` runs. With `tap: true` the person taps it instead, and `data["link"]` opens through `on open(link)`; see [Push and background refresh](#push-and-background-refresh) |
+| `push("Delivered", body: "At your door", data: ["link": "courier://parcel/P-31"])` | A push message comes while the app is open: its `on push(message)` runs. With `tap: true` the user taps it instead, and `data["link"]` opens through `on open(link)`; see [Push and background refresh](#push-and-background-refresh) |
 | `backgroundRefresh()` | The app's `on backgroundRefresh` runs to the end |
 | `products(["ridge.premium.monthly"])` | The store sells only these ids; without it, any id at `"$0.99"`. See [Purchases, contacts and calendar](#purchases-contacts-and-calendar) |
 | `willBuy(.pending)` | How each `Store.buy` turns out: `.purchased` (the default), `.pending`, `.cancelled` or `.failed` |
 | `completePurchase("ridge.premium.monthly")` | Bought outside `Store.buy`, as when a parent approves it: the app's `on purchase(t)` runs |
-| `willPickContact("Akua Sarpong", phone: "+233 24 498 7654")` | Who the next contact picker gives; without it, the person closes the picker |
+| `willPickContact("Akua Sarpong", phone: "+233 24 498 7654")` | Who the next contact picker gives; without it, the user closes the picker |
 | `addEvent("Dentist", starts: nine, ends: ten)` | An event in the phone's calendar, for `Calendar.events`; `allDay:` and `place:` too |
 | `setPlace(city: "Accra", country: "Ghana")` | What `Location.name(of:)` answers from now on |
 | `willPay(.decline)` | How each Apple Pay or Google Pay sheet turns out: `.pass` (with `token:`), `.cancel`, `.decline` or `.unavailable`. See [Payments, eSIMs and visits](#payments-esims-and-visits) |
@@ -94,7 +94,7 @@ A cold emulator or simulator can take a while, so the runner waits up to 3 minut
 
 The gesture calls find the [component](/docs/animation#gestures) showing that text, and fail if it has no handler for that gesture. A view's `says:` counts as its text for `tap`, `waitFor` and `sees`, so a tappable icon with no words is found by what a screen reader says: `tap("Saved stories")` taps a component whose `Column(says: "Saved stories")` holds only an icon and a count. Where several buttons show the same word, tap one by its `says:`, as Ridge Bank taps `"Copy the Savings account number"` rather than `"Copy"`. A test fails when a `tap` or `enter` finds nothing, a `waitFor` times out, the app crashes, an `expect` doesn't hold, or the test calls `fail("reason")`.
 
-Check what you expect with `expect(condition)`. When it doesn't hold, the test fails with the condition and, for a comparison, the value of each side, so there's no message to write:
+Check what you expect with `expect(condition)`. When it doesn't hold, the test fails with the condition and, for a comparison, the value of each side:
 
 ```twl
 expect(bank.sees("Paid"))
@@ -107,7 +107,7 @@ expected `shop.handedOff().count == 2`, but `shop.handedOff().count` is 1
 
 `none`, `[]` and an enum case work on either side of `==` and `!=`: `expect(payees.first != none)`, `expect(cart.items == [])`, `expect(status == .paid)`.
 
-`expect` is only available inside a `test`, like `launch`. Wait for what the person would see rather than sleeping for a fixed time. `launch` is only available inside a `test`, and `app` is a keyword, so name the driver after your app: `let bank = launch(Main())`.
+`expect` and `launch` are only available inside a `test`. `app` is a keyword, so name the driver after your app: `let bank = launch(Main())`. Wait for what the user would see rather than sleeping for a fixed time.
 
 ## Examples from Ridge Bank
 
@@ -145,7 +145,7 @@ A screen opened with `await go` hands back `none` when a test leaves it with `go
 
 ## Try many values
 
-`expect` checks the values you thought of. `forAll` makes up others: it runs its block 100 times, each with another value of the type you name.
+`forAll` makes up values for a test to check. It runs its block 100 times, each with another value of the type you name.
 
 ```twl
 test "sorting keeps every item" {
@@ -155,7 +155,7 @@ test "sorting keeps every item" {
 }
 ```
 
-When a value fails, `forAll` looks for simpler ones that fail too, and the test says the simplest. Here `total` was written to skip 13 by mistake:
+When a value fails, `forAll` looks for simpler ones that fail too, and the test reports the simplest it found. Here `total` was written to skip 13 by mistake:
 
 ```
 ✗ total adds them all
@@ -166,7 +166,7 @@ When a value fails, `forAll` looks for simpler ones that fail too, and the test 
 - It works with `Int`, `Float`, `Bool`, `String`, `Id`, `Date`, `Duration`, `Money`, `Location`, lists, sets, maps, optionals, and your own `type`, `entity` and `enum`. For several values at once, name a `type` that has them.
 - Values start small. Numbers go up to a million, texts include spaces, quotes, accents and emoji, and all `Money` is in GHS.
 - The values are the same on every run, so a test that passes keeps passing. `forAll<Int>(runs: 2000)` tries more.
-- Ask for what always holds: decoding what you encoded gives it back, a discount is never more than the price, an order doesn't change a total.
+- Check what always holds: decoding what you encoded gives it back, a discount is never more than the price, an order doesn't change a total.
 
 ## A wider window
 
@@ -199,7 +199,7 @@ snapshots.twl
 ✓ 1 passed
 ```
 
-The file lists each view on the screen with its arguments, one per line and indented under its parent, with no node ids, so it reads like the screen and stays the same from run to run:
+The file lists each view on the screen with its arguments, one per line and indented under its parent. It has no node ids, so it stays the same from run to run:
 
 ```text
 App
@@ -251,7 +251,7 @@ A `.mocks.json` file beside the app's entry file answers its HTTP requests in te
 ]
 ```
 
-A request is answered by the entry whose `url` starts its address; when several do, the longest wins, so `https://api.example.com/recipes/2` answers that recipe even below `https://api.example.com/recipes`. Each entry can also give `headers` for its answer, `times` to answer only that many requests, `"offline": true` to give no answer at all, and `"request": {"email": "alex@example.com"}` to answer only requests whose JSON body has those fields with those values (it wins over an entry for the same address without them, which answers the rest), so a wrong password and a right one get different answers. An entry with `"socket"` or `"events"` for the address scripts a socket or an event stream: its `messages` are sent once it's connected, each after its `delay`; see [Mock a socket or an event stream](/docs/realtime#mock-a-socket-or-an-event-stream). A 503 for `"times": 1` followed by a 200 tests a retry; a `delay` over the call's `timeout` tests a timeout. Retries, backoff and timeouts run on the same clock as on a phone, so a test sees what the phone would. See [HTTP and JSON](/docs/http-json#work-without-a-real-server).
+A request is answered by the entry whose `url` starts its address; when several do, the longest wins, so `https://api.example.com/recipes/2` answers that recipe even below `https://api.example.com/recipes`. Each entry can also give `headers` for its answer, `times` to answer only that many requests, and `"offline": true` to give no answer at all. With `"request": {"email": "alex@example.com"}`, it answers only requests whose JSON body has those fields with those values, so a wrong password and a right one get different answers. It wins over an entry for the same address without them, which answers the rest. An entry with `"socket"` or `"events"` for the address scripts a socket or an event stream: its `messages` are sent once it's connected, each after its `delay`; see [Mock a socket or an event stream](/docs/realtime#mock-a-socket-or-an-event-stream). A 503 for `"times": 1` followed by a 200 tests a retry; a `delay` over the call's `timeout` tests a timeout. Retries, backoff and timeouts run on the same clock as on a phone. See [HTTP and JSON](/docs/http-json#work-without-a-real-server).
 
 A big app can split its mocks by area into a `mocks/` folder in its [project folder](/docs/glossary#project-folder), such as `mocks/articles.json` and `mocks/profile.json`. `twila test` and `twila dev` read the `.mocks.json` beside the entry file first, then every `.json` file in `mocks/`, sorted by name, as one list. Other files in the folder are skipped.
 
@@ -291,7 +291,7 @@ Each `launch` starts with no [stored entity](/docs/local-database) records, as j
 
 ## Face ID and fingerprints
 
-A test can't show a face, so it says how the check turns out. Without it, as in a preview, the phone has nothing set up: `Biometrics.kind()` is `none`.
+A test says how the check turns out. Until it does, as in a preview, the phone has nothing set up: `Biometrics.kind()` is `none`.
 
 | Call | From then on |
 | --- | --- |
@@ -315,7 +315,7 @@ See [Sign-in](/docs/sign-in#test-it) for every outcome.
 
 ## Permissions and hand-offs
 
-Tests stand in for the phone, on a phone too: nothing is dialled, opened or asked for real. Each permission starts `.notAsked`, and when the app asks, the person allows it. `setPermission(.notifications, to: .denied)` changes one as if in Settings, and runs the app's `on resume`. `handedOff()` lists what the app handed to the phone, one line each: `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL`, `shared text: Paid https://ridge.example/r/1` (a `Share.text`, its text then its link), `notified: Water`, `cancelled notification: Water` and `cancelled all notifications` (see [Notifications](/docs/device-apis#notifications)), `asked for a review`, `sign in with google`, `bought ridge.premium.monthly` and `restored purchases`.
+Tests stand in for the phone, on a phone too: nothing is dialled, opened or asked for real. Each permission starts `.notAsked`, and when the app asks, the user allows it. `setPermission(.notifications, to: .denied)` changes one as if in Settings, and runs the app's `on resume`. `handedOff()` lists what the app handed to the phone, one line each: `asked for camera`, `opened settings`, `copied 1020 4471 0063`, `opened https://...` (a `Link` tapped too), `called 0302000000`, `texted 1515: BAL`, `shared text: Paid https://ridge.example/r/1` (a `Share.text`, its text then its link), `notified: Water`, `cancelled notification: Water` and `cancelled all notifications` (see [Notifications](/docs/device-apis#notifications)), `asked for a review`, `sign in with google`, `bought ridge.premium.monthly` and `restored purchases`.
 
 <<< @/snippets/bank-call-test.twl
 
@@ -323,7 +323,7 @@ See [Permissions and hand-offs](/docs/permissions#test-it).
 
 ## Location, pickers and the scanner
 
-A test never waits on a GPS fix, a camera or a picker. The phone is nowhere until `setLocation(...)` puts it somewhere; calling it again moves it, and each `on location` showing hears the move. The camera and pickers give small sample files (`photo-1.png`, `document-2.pdf`) unless `willPick([...])` says what the person picks, and `willPick([])` cancels. The scanner reads what `willScan(...)` says, and is closed without it. Each adds `handedOff()` lines, such as `picked 1 image` and `scanned ridge://pay?...`.
+A test never waits on a GPS fix, a camera or a picker. The phone is nowhere until `setLocation(...)` puts it somewhere; calling it again moves it, and each `on location` showing hears the move. The camera and pickers give small sample files (`photo-1.png`, `document-2.pdf`) unless `willPick([...])` says what the user picks, and `willPick([])` cancels. The scanner reads what `willScan(...)` says, and is closed without it. Each adds `handedOff()` lines, such as `picked 1 image` and `scanned ridge://pay?...`.
 
 Ridge Bank's QR code payment:
 

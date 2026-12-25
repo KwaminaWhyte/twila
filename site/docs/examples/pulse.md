@@ -5,7 +5,7 @@ description: A heart rate strap over Bluetooth Low Energy, with no Swift or Kotl
 
 # Pulse
 
-Pulse finds Bluetooth devices nearby, connects to a heart rate strap and shows its pulse as it beats, with the strap's battery level. It's a few dozen lines of Twila and no Swift or Kotlin. Its tests fake the strap, so they run anywhere, with no hardware.
+Pulse finds Bluetooth devices nearby, connects to a heart rate strap and shows its pulse as it beats, with the strap's battery level. It's a few dozen lines of Twila, with no Swift or Kotlin. Its tests fake the strap, so they need no hardware.
 
 **Level:** next. **Files:** [`examples/pulse/app/app.twl`](%GITHUB%/blob/main/examples/pulse/app/app.twl) and [`examples/pulse/twila.toml`](%GITHUB%/blob/main/examples/pulse/twila.toml)
 
@@ -14,7 +14,7 @@ Pulse finds Bluetooth devices nearby, connects to a heart rate strap and shows i
 - `Bluetooth.scan`, `connect`, `read`, `subscribe` and `disconnect`.
 - `on found(device)` for each device a scan finds, and `on reading(r)` for each value a device sends.
 - Bytes as a `List<Int>`, and how to read a number from them.
-- `BluetoothError` matched into words a person can act on.
+- `BluetoothError` turned into messages the user can act on.
 - A project folder with a permission reason in `twila.toml`.
 - Tests that fake devices nearby with `willFind`, `setCharacteristic`, `setBluetooth` and `loseDevice`.
 
@@ -51,7 +51,7 @@ A Bluetooth device offers services, and each service has characteristics: values
 
 <<< @/snippets/examples/pulse/said.twl
 
-Every Bluetooth call that waits can fail with a `BluetoothError`. Each case needs something different from the person: turn Bluetooth on, allow it, or move closer. So `said` matches every case into a sentence. Leave one out and `twila check` points at the `match`. See [Match](/docs/match).
+Every Bluetooth call that waits can fail with a `BluetoothError`. Each case needs something different from the user, such as turning Bluetooth on, allowing it or moving closer, so `said` gives each case its own sentence. Leave one out and `twila check` points at the `match`. See [Match](/docs/match).
 
 ### Reading the heart rate
 

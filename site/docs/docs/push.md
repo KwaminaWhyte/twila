@@ -8,13 +8,13 @@ next: {"text":"Widgets and Live Activities","link":"/docs/widgets"}
 
 # Push and background refresh
 
-Push notifications and background refresh are three handlers on the `app`, beside `on open` and `on crash`, and two twila.toml sections (ADR-034). There's no new syntax and no native code of your own.
+Push notifications and background refresh use three handlers on the `app`, beside `on open` and `on crash`, and two twila.toml sections. They need no native code of your own.
 
 | Handler | Runs |
 | --- | --- |
 | `on pushToken(token)` | At launch, and again whenever the phone's push token changes. `token` is a `String` |
 | `on push(message)` | When a message comes while the app is open. `message` is a `PushMessage` |
-| `on open(link)` | When the person taps a message whose data has a `link`, the app closed or not |
+| `on open(link)` | When the user taps a message whose data has a `link`, the app closed or not |
 | `on backgroundRefresh` | When the phone gives the app a moment in the background |
 
 Screens don't declare these; `on push` on a `screen` is E0107. Tests stand in for the phone, so every handler runs headless.
@@ -35,9 +35,9 @@ The tests answer requests from `courier.mocks.json` beside it:
 
 ## The push token
 
-`on pushToken(token)` gets the phone's push token: from APNs on an iPhone, from Firebase Cloud Messaging (FCM) on Android. Send it to your server, which sends messages to it. The handler runs at launch and again whenever the token changes, so FCM's token refreshes reach the server from the same place.
+`on pushToken(token)` gets the phone's push token: from APNs on an iPhone, from Firebase Cloud Messaging (FCM) on Android. Send it to your server, which sends messages to it. The handler runs again whenever the token changes, so FCM's token refreshes reach the server too.
 
-The app asks the phone for a token at launch, by itself, when it has `on pushToken`. A token doesn't need the person's permission. Showing a notification does: ask with `Notifications.ask()` or `Permissions.ask(.notifications)`, at a moment the person can see why. See [Permissions and hand-offs](/docs/permissions).
+An app with `on pushToken` asks the phone for a token at launch. A token doesn't need the user's permission. Showing a notification does. Ask with `Notifications.ask()` or `Permissions.ask(.notifications)`, at a moment when the user can see why. See [Permissions and hand-offs](/docs/permissions).
 
 Ridge Bank sends its token, with the phone's OS, to the bank's server:
 
@@ -54,7 +54,7 @@ Ridge Bank sends its token, with the phone's OS, to the bank's server:
 | `data` | `Map<String, String>`: what the server put in the message's data, such as `message.data["amount"]` |
 | `link` | `data["link"]` as a [`Link`](/docs/links), or `none` |
 
-A message with a title shows as a banner even while the app is open, as it does when the app is closed, and `on push` runs as well. A message with no title shows nothing. On Android it still reaches `on push`; iOS needs a title, since silent pushes aren't handled yet. So the server that sends the message decides whether a banner shows.
+A message with a title shows as a banner even while the app is open, as it does when the app is closed, and `on push` runs as well. A message with no title shows nothing. On Android it still reaches `on push`; iOS needs a title, since silent pushes aren't handled yet.
 
 Ridge Bank's payment alerts carry the amount in their data, so the balance goes up at once:
 
@@ -62,7 +62,7 @@ Ridge Bank's payment alerts carry the amount in their data, so the balance goes 
 
 ## A tap opens a link
 
-When the person taps a notification, its `data["link"]` opens through the app's [`on open(link)`](/docs/links), whether the app was open or closed. A push that opens a screen needs no second routing table. A message without a link just brings the app forward.
+When the user taps a notification, its `data["link"]` opens through the app's [`on open(link)`](/docs/links), whether the app was open or closed. A message without a link brings the app forward.
 
 Ridge Bank's alert links to its receipt, `ridge://receipt/TX-900002`. Before sign-in, the link waits:
 
@@ -76,9 +76,9 @@ Then `follow` routes it. A receipt the app hasn't seen, because it was closed wh
 
 `on backgroundRefresh` runs when the phone gives the app a moment after it has left the screen. Use it to fetch what the next launch should show at once: the day's rates, new messages, a feed. Answers cached with `cache:` are there offline too; see [Realtime and offline](/docs/realtime).
 
-The phone decides when a refresh runs, not the app. It isn't a timer, so don't rely on one coming. `[background] refresh` sets the least number of minutes between two; Android won't go below 15.
+The phone decides when a refresh runs, so don't rely on one coming. `[background] refresh` sets the least number of minutes between two; Android won't go below 15.
 
-When the app isn't running, the phone starts the program with no screen: the `app` only, its stored state and records, `http` and the cache, queued writes sent, nothing drawn and no `on appear`. A link that comes then waits until the app shows. If the person opens the app meanwhile, it starts afresh and the refresh ends.
+When the app isn't running, the phone starts the program with no screen. Only the `app` runs, with its stored state and records, `http` and the cache. Queued writes are sent, nothing is drawn and `on appear` doesn't run. A link that comes then waits until the app shows. If the user opens the app meanwhile, it starts afresh and the refresh ends.
 
 A refresh can also draw the app's [widgets](/docs/widgets#with-the-app-closed) again with `Widgets.update`, so the home screen shows fresh data.
 
@@ -112,7 +112,7 @@ An Android app that takes push without `[push] android`, or whose file isn't the
 | --- | --- |
 | `launch(...)` | The app gets the token `"twila-test-push-token"`, so `on pushToken` runs |
 | `app.push(title, body:, data:)` | A message comes while the app is open: `on push(message)` runs |
-| `app.push(title, body:, data:, tap: true)` | The person taps the message: its `data["link"]` opens through `on open(link)` |
+| `app.push(title, body:, data:, tap: true)` | The user taps the message: its `data["link"]` opens through `on open(link)` |
 | `app.backgroundRefresh()` | `on backgroundRefresh` runs to the end, on the test's clock (30 seconds at most) |
 
 Name the driver after your app, as `app` is a keyword. Ridge Bank's alert, tapped while the app was closed, then one that comes while it's open:

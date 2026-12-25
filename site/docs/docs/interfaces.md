@@ -20,7 +20,7 @@ An `interface` names the fields and functions some code needs, so one generic fu
 
 ## Fit an interface
 
-A type fits an interface when it has what the interface asks for. `Fee` fits `Priced` without saying so. `type Product: Priced` says it on purpose, so the checker reports it at the declaration if `Product` ever loses its price (E0211).
+A type fits an interface when it has what the interface asks for. `Fee` fits `Priced` without saying so. `type Product: Priced` says so, and the checker reports it at the declaration if `Product` ever loses its price (E0211).
 
 There is no inheritance: no base classes, no overriding. Keep an interface as small as the code that uses it. If only one type will ever use a function, take that type directly instead.
 

@@ -12,7 +12,7 @@ next: {"text":"Articles from HTML","link":"/docs/rich-text"}
 
 <<< @/snippets/todo-list.twl
 
-The block describes one row. `$todos` gives each row a binding to its item, so `TodoRow` can tick it off, and `swipeToDelete: true` lets the person swipe a row away. On Android a `List` is a `RecyclerView`; on iOS a `UICollectionView`.
+The block describes one row. `$todos` gives each row a binding to its item, so `TodoRow` can tick it off, and `swipeToDelete: true` lets the user swipe a row away. On Android a `List` is a `RecyclerView`; on iOS a `UICollectionView`.
 
 ## Show or edit
 
@@ -25,7 +25,7 @@ For a short, fixed set of views, `for` inside a `Column` is fine. Use `List` for
 A list is as tall as the room it's given, not as tall as its rows, since it only builds the rows that show.
 
 - Straight in a `Screen`, it fills the rest of the screen.
-- In a component that's straight in a `Screen`, it does the same: a component lays out as if its view were written where it's used, so one holding a list, a `Spacer` or a `grow:` view fills the column it's in.
+- In a component that's straight in a `Screen`, it does the same. A component lays out as if its view were written where it's used, so one holding a list, a `Spacer` or a `grow:` view fills the column it's in.
 - A `Column` hugs what's in it, so a list in a plain `Column` gets no room and shows nothing. Give the column `grow: 1`, or the list a `height:`.
 
 ```twl
@@ -70,7 +70,7 @@ Items with an `id` field are keyed by it automatically. Keep that ID when you ed
 
 ## Load more at the end
 
-`more:` loads the next page when the person nears the end of the list (ADR-041). Paged APIs, such as Laravel's `{data, meta: {current_page, last_page}}`, need nothing more:
+`more:` loads the next page when the user nears the end of the list. Paged APIs, such as Laravel's `{data, meta: {current_page, last_page}}`, need no extra setup:
 
 <<< @/snippets/examples/news/stories.twl
 
@@ -108,7 +108,6 @@ Bank's Activity screen groups payments by month the same way, with `monthOf` in 
 
 <<< @/snippets/standalone/gallery.twl
 
-- Rows are built only as they show, like any `List`.
 - Each cell is a column's width. `aspectRatio: 1` makes square photos.
 - With `sections:`, each section starts a new row under its pinned title.
 - `Grid` is for a few views written out. Use `List(items, columns: 3)` for data that can grow.
@@ -119,14 +118,14 @@ Bank's Activity screen groups payments by month the same way, with `monthOf` in 
 `List(messages, anchor: .bottom) { m in Bubble(message: m) }` rests at the end, for chats and logs:
 
 - It opens at the last item. Items keep their order, oldest first.
-- A new item scrolls into view only while the person is at the end. Someone reading older messages stays where they are.
+- A new item scrolls into view only while the user is at the end. Someone reading older messages stays where they are.
 - Older items loaded above don't move what's on screen.
 
 `anchor:` only says where the list rests. To go to an item, use `at:`.
 
 ## Open at an item, or go to one
 
-`at:` takes a binding to a row's place in the list, from 0. The list opens there. Set it, and the list scrolls until that row is first; as the person scrolls, it holds the first row showing. This list of days opens at today, names the month on screen and comes back with a button:
+`at:` takes a binding to a row's place in the list, from 0. The list opens there. Set it, and the list scrolls until that row is first; as the user scrolls, it holds the first row showing. This list of days opens at today, names the month on screen and comes back with a button:
 
 <<< @/snippets/standalone/days.twl
 

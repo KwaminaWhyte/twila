@@ -5,7 +5,7 @@ description: Ridge Bank's Travel screen. The countries a trip reaches, noted by 
 
 # Travel
 
-Profile's **Travel** opens a screen for trips abroad. **Follow my trips** has the phone note each country it arrives in, even with the app closed, and welcome the person with a notification. The countries show on a card, and **Share my trips** sends that card as a picture. **Get travel data** buys a 5 GB eSIM from the bank and installs it on the phone.
+Profile's **Travel** opens a screen for trips abroad. **Follow my trips** has the phone note each country it arrives in, even with the app closed, and welcome the user with a notification. The countries show on a card, and **Share my trips** sends that card as a picture. **Get travel data** buys a 5 GB eSIM from the bank and installs it on the phone.
 
 **Files:** [`screens/travel.twl`](%GITHUB%/blob/main/examples/bank/app/screens/travel.twl), `on visit` and `visited` in [`app.twl`](%GITHUB%/blob/main/examples/bank/app/app.twl), the `/esims` answer in [`mocks/bank.json`](%GITHUB%/blob/main/examples/bank/mocks/bank.json)
 
@@ -29,13 +29,13 @@ The screen has two halves:
 - **Your trips.** `Location.watchingVisits()` says whether the phone is following trips. If it is, the card shows the countries so far, with **Share my trips** and a button to stop. If not, a line says what following does and **Follow my trips** starts it.
 - **Travel data.** `ESim.available()` says whether this phone can take an eSIM. While installing, a spinner shows; afterwards, `said` holds what happened.
 
-**Mobile data settings** opens the phone's settings, where the person turns the new line and roaming on when they land.
+**Mobile data settings** opens the phone's settings, where the user turns the new line and roaming on when they land.
 
 ## Following trips
 
 <<< @/snippets/examples/bank-travel/follow.twl
 
-Visits need location all the time, as the bank's [branch reminders](/examples/ridge-bank/branches) do, so the button asks for `.locationAlways` first. If the person says no, the screen says where to change it.
+Visits need location all the time, as the bank's [branch reminders](/examples/ridge-bank/branches) do, so the button asks for `.locationAlways` first. If the user says no, the screen says where to change it.
 
 The app keeps the countries in `stored state`, so they survive restarts:
 
@@ -45,13 +45,13 @@ The phone wakes the app each time it arrives somewhere new, open, behind or clos
 
 <<< @/snippets/examples/bank-travel/on-visit.twl
 
-Only the country is kept, once. Outside Ghana (`countryCode` `"GH"`), a notification and a toast welcome the person. See [Follow trips](/docs/geofencing#follow-trips-visits).
+Only the country is kept, once. Outside Ghana (`countryCode` `"GH"`), a notification and a toast welcome the user. See [Follow trips](/docs/geofencing#follow-trips-visits).
 
 ## Sharing the trips card
 
 <<< @/snippets/examples/bank-travel/trips-card.twl
 
-`TripsCard` is an ordinary component, shown on the screen. **Share my trips** passes the same component to `Share.image`, which lays it out off the screen, has the phone draw it into a PNG and opens the share sheet with it and the text "My trips with Ridge". The picture is what the phone draws, in the app's theme. See [Share](/docs/device-apis#share).
+`TripsCard` is an ordinary component, shown on the screen. **Share my trips** passes the same component to `Share.image`, which lays it out off the screen and has the phone draw it into a PNG in the app's theme. It then opens the share sheet with the picture and the text "My trips with Ridge". See [Share](/docs/device-apis#share).
 
 Receipts share the same way; see [Sending money](/examples/ridge-bank/send-money#share-a-receipt-as-a-picture).
 
@@ -63,13 +63,13 @@ The bank's server sells the eSIM and answers with its activation code. In dev an
 
 <<< @/snippets/examples/bank-travel/mock.json
 
-`ESim.install(code.code)` installs it and says how it went, and `match` gives each outcome its own message. On Android it usually installs in the app, after Android's consent screen. On an iPhone, the code usually goes to Apple's eSIM setup (`.handedOff`), and the person finishes there. See [Travel eSIMs](/docs/esim).
+`ESim.install(code.code)` installs it and says how it went, and `match` gives each outcome its own message. On Android it usually installs in the app, after Android's consent screen. On an iPhone, the code usually goes to Apple's eSIM setup (`.handedOff`), and the user finishes there. See [Travel eSIMs](/docs/esim).
 
 ## The tests
 
 <<< @/snippets/examples/bank-travel/test-trips.twl
 
-`visit(city:, country:, countryCode:)` says the phone arrived somewhere. Lisbon is welcomed; Porto is in the same country, so nothing new is added, though the person is welcomed again. `handedOff()` shows the permission asks, `watching visits`, each welcome as `notified: Welcome to Portugal`, and the shared picture with the card's words: "Ridge trips, 1 country, Portugal". Without location all the time, a visit does nothing.
+`visit(city:, country:, countryCode:)` says the phone arrived somewhere. Lisbon is welcomed; Porto is in the same country, so nothing new is added, though the user is welcomed again. `handedOff()` shows the permission asks, `watching visits`, each welcome as `notified: Welcome to Portugal`, and the shared picture with the card's words: "Ridge trips, 1 country, Portugal". Without location all the time, a visit does nothing.
 
 <<< @/snippets/examples/bank-travel/test-esim.twl
 

@@ -8,7 +8,7 @@ next: {"text":"Realtime and offline","link":"/docs/realtime"}
 
 # HTTP and JSON
 
-`use http` to send requests and decode the replies into your own types; every request can fail, and the type says so. Checkout sends a payment and expects a receipt:
+`use http` to send requests and decode the replies into your own types. Every request can fail, and the type says so. Checkout sends a payment and expects a receipt:
 
 <<< @/snippets/pay-function.twl
 
@@ -24,7 +24,7 @@ next: {"text":"Realtime and offline","link":"/docs/realtime"}
 | `http.patch(url, json: value)` | A PATCH with a JSON body |
 | `http.delete(url)` | A DELETE |
 
-All five are `async` and fail with `HttpError`, which has a `message` and a `status`. The status is the server's (404, 500, ...), or 0 when no answer came at all: offline, timed out, or the server can't be reached. The `message` is fine to show people as it is, in a `Banner` say: the server's own reason when its answer gives one (`{"error": "Card declined"}` or a short line of text), else a plain sentence for the status, never raw JSON or a web page. A `Response` has `status`, `headers`, `text()` and `json<T>()`. Header names are lowercase: `res.headers["etag"]`. Check `status` when your endpoint signals success with a particular code: Notes requires 200 before it marks a note as synced.
+All five are `async` and fail with `HttpError`, which has a `message` and a `status`. The status is the server's (404, 500, ...), or 0 when no answer came at all: offline, timed out, or the server can't be reached. The `message` is fine to show people as it is, for example in a `Banner`. It's the server's own reason when its answer gives one (`{"error": "Card declined"}` or a short line of text), or else a plain sentence for the status, never raw JSON or a web page. A `Response` has `status`, `headers`, `text()` and `json<T>()`. Header names are lowercase: `res.headers["etag"]`. Check `status` when your endpoint signals success with a particular code: Notes requires 200 before it marks a note as synced.
 
 Each call also takes these options:
 
@@ -55,7 +55,7 @@ This whole program loads rates through a client, with `query:` and three retries
 
 ### Refresh a token
 
-`refresh:` is an `async` function that gives new headers. On a 401, it runs once, and other requests that get a 401 meanwhile wait for the same run. Its headers replace those of the same name, and the request goes again. If it fails, the request fails with the 401, so the app can sign the person out. From the [language reference](%GITHUB%/blob/main/docs/02-language.md):
+`refresh:` is an `async` function that gives new headers. On a 401, it runs once, and other requests that get a 401 meanwhile wait for the same run. Its headers replace those of the same name, and the request goes again. If it fails, the request fails with the 401, so the app can sign the user out. From the [language reference](%GITHUB%/blob/main/docs/02-language.md):
 
 ```twl
 let api = http.client(base: "https://api.ridge.bank", headers: ["Authorization": "Bearer {token}"], timeout: 10, refresh: renew)
@@ -85,7 +85,7 @@ Each way out sets `loading = false`, so the Skeleton never stays up. `return` en
 
 Each try waits 15 seconds for an answer unless the call or its client gives `timeout:`. A request is tried again when no answer comes or the server is busy or down (408, 429, 500, 502, 503 or 504). It waits 0.5 seconds, then 1, then 2, or as long as the server's `Retry-After` header says.
 
-GET, PUT and DELETE try twice more unless the call says otherwise. POST and PATCH only retry when the call gives `retries:`, because sending a payment twice is worse than failing once. To retry a POST safely, make it idempotent: send a key the server can recognise, such as `headers: ["Idempotency-Key": key]`. Notes sends the oldest unsynced note with its own ID, waits three seconds after a failure and tries again; its demo server ignores an ID it has already seen. That is a queue in your app. For one Twila keeps for you, even across a restart, give the call [`queue: true`](/docs/realtime#writes-made-offline).
+GET, PUT and DELETE try twice more unless the call says otherwise. POST and PATCH only retry when the call gives `retries:`, because sending a payment twice is worse than failing once. To retry a POST safely, make it idempotent: send a key the server can recognise, such as `headers: ["Idempotency-Key": key]`. Notes sends the oldest unsynced note with its own ID, waits three seconds after a failure and tries again; its demo server ignores an ID it has already seen. To have Twila keep a queue for you, even across a restart, give the call [`queue: true`](/docs/realtime#writes-made-offline).
 
 Retries, backoff and timeouts run on Twila's own clock, the same on every phone and in tests, so a mock can show a retry or a timeout exactly as a phone would see it.
 

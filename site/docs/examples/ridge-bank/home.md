@@ -5,7 +5,7 @@ description: Ridge Bank's four tabs, and the Home tab with a live feed of money 
 
 # Home and live updates
 
-After sign-in, Ridge Bank shows four tabs: Home, Payments, Cards and Profile. Home shows the total balance, which updates the moment money comes in, four shortcuts, a spending chart and the latest activity. The accounts screen shows each account's number, its balance and a QR code to be paid into. It says so when the phone is offline, or when transfers are waiting to send.
+After sign-in, Ridge Bank shows four tabs: Home, Payments, Cards and Profile. Home shows the total balance, which updates the moment money comes in, four shortcuts, a spending chart and the latest activity. It says so when the phone is offline, or when transfers are waiting to send. The accounts screen shows each account's number, its balance and a QR code to be paid into.
 
 **Files:** [`screens/main.twl`](%GITHUB%/blob/main/examples/bank/app/screens/main.twl), [`screens/home.twl`](%GITHUB%/blob/main/examples/bank/app/screens/home.twl), [`screens/accounts.twl`](%GITHUB%/blob/main/examples/bank/app/screens/accounts.twl)
 
@@ -20,7 +20,7 @@ After sign-in, Ridge Bank shows four tabs: Home, Payments, Cards and Profile. Ho
 `Tabs` draws the platform's tab bar. Each `Tab` has a label, an icon and the view it shows.
 
 - `selection: $app.tab` binds the selected tab to app state, so any screen can switch tabs by setting `app.tab`. Home's "Manage cards" button does `app.tab = 2`.
-- There is no `stacks:`, so a screen opened from a tab, such as a receipt, a card or Send, covers the tab bar. Going back brings the bar back. The tabs hold the top-level screens and everything else opens over them.
+- There is no `stacks:`, so a screen opened from a tab, such as a receipt, a card or Send, covers the tab bar. Going back brings the bar back.
 - `badge:` shows a count on the Cards tab when a card is frozen; `none` shows no badge.
 
 The icon names are SF Symbols; Android and the web show the matching Material icons. See [Tabs and icons](/docs/tabs-icons).
@@ -45,7 +45,7 @@ The mock file plays one credit, 45 seconds after Home opens, so you can watch it
 
 <<< @/snippets/examples/bank-home/live-label.twl
 
-`liveLabel()` reads the stream's status: `live?.status` is `none` until the stream exists. `credited` passes the credit to the app's own `credited` (in `app.twl`, which adds it to the first account and the activity, once per reference) and shows a `toast`.
+`liveLabel()` reads the stream's status: `live?.status` is `none` until the stream exists. `credited` passes the credit to the app's own `credited` and shows a `toast`. The app's version, in `app.twl`, adds it to the first account and the activity, once per reference.
 
 ## The balance card
 

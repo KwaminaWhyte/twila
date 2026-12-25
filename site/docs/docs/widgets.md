@@ -8,7 +8,7 @@ next: {"text":"In-app purchases, contacts and calendar","link":"/docs/purchases"
 
 # Widgets and Live Activities
 
-A widget shows a little of your app outside it: a balance on the home screen, or a transfer on its way on the lock screen and in the Dynamic Island. You write it in Twila, as a `widget`, and the app draws it. The phone keeps the drawing, so it shows with the app closed (ADR-045). No Swift, Kotlin or second project.
+A widget shows a little of your app outside it: a balance on the home screen, or a transfer on its way on the lock screen and in the Dynamic Island. You write it in Twila, as a `widget`, and the app draws it. The phone keeps the drawing, so it shows with the app closed. You don't need Swift, Kotlin or a second project.
 
 | Call | Does |
 | --- | --- |
@@ -19,11 +19,11 @@ A widget shows a little of your app outside it: a balance on the home screen, or
 | `await a.update(w)`, `await a.end(w?)` | Shows it with new values, or closes it |
 | `LiveActivity.all()` | The Live Activities showing, oldest first |
 
-`Widgets` and `LiveActivity` are built in: no import.
+`Widgets` and `LiveActivity` are built in and need no import.
 
 ## A whole example
 
-A travel data app with a home screen widget for the data left, drawn now and planned for tomorrow, and a Live Activity while an eSIM installs. The highlighted lines draw the widget:
+This travel data app has a home screen widget for the data left, drawn now and planned for tomorrow, and a Live Activity while an eSIM installs. The highlighted lines draw the widget:
 
 <<< @/snippets/standalone/roam.twl{46-60}
 
@@ -33,7 +33,7 @@ Ridge Bank's balance widget:
 
 <<< @/snippets/examples/bank-widgets/balance.twl
 
-A `widget` is a component in every way but one: the phone can show it outside the app.
+A `widget` is a component the phone can also show outside the app.
 
 - **Its parameters are what it shows.** Each needs a default (E0237). The phone shows the defaults in its widget gallery, and after a fresh install until the app draws one. Here that's `GHS ••••••`, so the gallery never shows a real balance.
 - **Its root is `Widget`.** `title:` and `description:` are what the widget gallery says, `sizes:` the sizes it comes in, and `link:` what a tap opens.
@@ -79,7 +79,7 @@ The rest of the language works as usual, because your app does the drawing: text
 
 `drawBalance()` runs after sign-in, when money comes in, after a transfer, and when **Hide** or **Show** is tapped on Home. A widget is only as fresh as the last time the app drew it: no code runs when the phone shows it.
 
-`Widgets.clear()` puts every widget back to its defaults. Call it when the person signs out.
+`Widgets.clear()` puts every widget back to its defaults. Call it when the user signs out.
 
 ### Planned entries
 
@@ -103,7 +103,7 @@ A Live Activity is a widget too. Ridge Bank's transfer is one, `sizes: [.lockScr
 
 <<< @/snippets/examples/bank-widgets/transfer.twl
 
-The Review screen starts it when **Send** is tapped, so the person can leave the app while the money goes:
+The Review screen starts it when **Send** is tapped, so the user can leave the app while the money goes:
 
 <<< @/snippets/examples/bank-widgets/live-start.twl
 
@@ -113,7 +113,7 @@ When the transfer is through, it shows "Sent to Ama Mensah" a last time and goes
 
 A failed or queued transfer ends it with `await l.end()`, which closes it at once.
 
-- **iOS** shows it on the lock screen and, on an iPhone with one, in the Dynamic Island. It needs iOS 16.2 or later. `start` gives `none` when the person has turned Live Activities off for the app.
+- **iOS** shows it on the lock screen and, on an iPhone with one, in the Dynamic Island. It needs iOS 16.2 or later. `start` gives `none` when the user has turned Live Activities off for the app.
 - **Android** shows an ongoing notification, on the channel `twila.live`, drawn from the `.lockScreen` size.
 
 In the Dynamic Island's small sizes, check `size` and show less: `Text("{step}/3")` instead of a column, as `Install` does in [the whole example](#a-whole-example). ActivityKit takes up to 4 KB per update, so keep a Live Activity's widget small.
@@ -200,7 +200,7 @@ Run it from a copy of `roam.twl` in an empty folder, since the snippets folder h
 
 ## Drive it
 
-A [driven app](/docs/drive) answers the same questions. From `examples/bank`, sign in:
+You can read the same from a [driven app](/docs/drive). From `examples/bank`, sign in:
 
 ```sh
 twila drive launch
@@ -250,7 +250,7 @@ Once the receipt shows, `liveActivities` prints nothing and `widget Balance` rea
 
 ## Not yet
 
-- **Configurable widgets.** The person can't pick what a widget shows, such as which account (iOS intents).
+- **Configurable widgets.** The user can't pick what a widget shows, such as which account (iOS intents).
 - **Buttons in a widget.** A tap opens the app; there are no buttons that act in place (iOS 17's App Intents).
 - **Live Activities updated by push.** A Live Activity changes only while the app runs (no ActivityKit push tokens or FCM updates yet).
 - **Your own fonts** in widgets, and **web pictures on Android**. iOS fetches web pictures when the app draws; Android leaves them out.

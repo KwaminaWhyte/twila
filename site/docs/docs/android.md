@@ -38,7 +38,7 @@ It needs Android 7.0 (API 24) or newer. It contains ARM libraries only, so an x8
 
 ### A dev host that matches your twila
 
-Each dev host carries a stamp of the sources it was built from: the runtime and the host's own code, without the crates' unit test files (`tests.rs`, `tests_*.rs`), so a change to a test doesn't ask for a rebuild. When it connects, `twila` compares the stamp with its own. A host built from an older checkout or another branch may run your code differently, so `twila dev` warns and names the command that rebuilds it:
+Each dev host carries a stamp of the sources it was built from: the runtime and the host's own code. The crates' unit test files (`tests.rs`, `tests_*.rs`) are left out, so a change to a test doesn't ask for a rebuild. When it connects, `twila` compares the stamp with its own. A host built from an older checkout or another branch may run your code differently, so `twila dev` warns and names the command that rebuilds it:
 
 ```text
 warning: the Twila dev host on the device was built from other Twila sources (build <stamp>, this `twila` wants <stamp>), so it may not run this code as `twila` does. Reinstall it:
@@ -47,7 +47,7 @@ warning: the Twila dev host on the device was built from other Twila sources (bu
 
 For a host from before stamps, the message says it "is older than this `twila` (it doesn't say what it was built from)" instead. `twila drive` and `twila test` refuse to drive a stale host and print the same message, since its results can't be trusted.
 
-`twila test --android` waits up to 3 minutes for the dev host to start and connect, printing `waiting for the dev host to start and connect` with the seconds so far every 10 seconds, so a cold emulator isn't a failure. A `twila drive` command waits up to 60 seconds for a host that hasn't connected yet, and 10 seconds for one that was connected and went quiet.
+`twila test --android` waits up to 3 minutes for the dev host to start and connect, so a cold emulator isn't a failure. Every 10 seconds it prints `waiting for the dev host to start and connect` with the seconds so far. A `twila drive` command waits up to 60 seconds for a host that hasn't connected yet, and 10 seconds for one that was connected and went quiet.
 
 ## Run with hot reload
 
@@ -83,7 +83,7 @@ keytool -genkeypair -v -keystore ~/.twila-keys/jotter/upload.jks \
   -alias upload -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-Then name it in twila.toml's [`[android]`](/docs/app-configuration#the-upload-key) and give its password as `TWILA_KEYSTORE_PASSWORD`, or in a file `password` beside it (`chmod 600`). Gradle gets the password in its environment; it's never written into the generated project. Back the keystore and its password up somewhere safe: Play only takes updates signed with the same upload key, unless you ask Play Console to reset it.
+Then name it in twila.toml's [`[android]`](/docs/app-configuration#the-upload-key) and give its password as `TWILA_KEYSTORE_PASSWORD`, or in a file `password` beside it (`chmod 600`). Gradle gets the password in its environment; it's never written into the generated project. Back up the keystore and its password somewhere safe. Play only takes updates signed with the same upload key, unless you ask Play Console to reset it.
 
 What a release bundle has for Google Play:
 
@@ -99,7 +99,7 @@ The [showcase apps](/showcase/) are built this way, each with its own key.
 
 ## Widgets and Live Activities
 
-An app with a home screen [`widget`](/docs/widgets) gets, for each one, a `TwilaWidget_<Name>` provider class, its `res/xml/twila_widget_<name>.xml` info and a `<receiver>` in the manifest, with `assets/twila-widgets.json` holding each widget drawn from its defaults. A widget that's only a Live Activity gets no provider: it shows as an ongoing notification on the channel `twila.live`. The dev host has no receivers, so in `twila dev` a widget shows only as a preview on a screen. See [What twila build adds](/docs/widgets#what-twila-build-adds).
+For each home screen [`widget`](/docs/widgets), the app gets a `TwilaWidget_<Name>` provider class, its `res/xml/twila_widget_<name>.xml` info and a `<receiver>` in the manifest. `assets/twila-widgets.json` holds each widget drawn from its defaults. A widget that's only a Live Activity gets no provider: it shows as an ongoing notification on the channel `twila.live`. The dev host has no receivers, so in `twila dev` a widget shows only as a preview on a screen. See [What twila build adds](/docs/widgets#what-twila-build-adds).
 
 ## Games and native code
 

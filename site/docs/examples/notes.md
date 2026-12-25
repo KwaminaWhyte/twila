@@ -91,19 +91,19 @@ The subtitle comes from `status()`. The problem text only shows when there is on
 
 <<< @/snippets/examples/notes/loop.twl
 
-`on appear` runs when the screen shows, and its work stops when the screen goes away. This one never ends while the app is open: with nothing waiting it sleeps a second; otherwise it sends the next note, and if that failed it waits three seconds before trying again. `time.sleep` comes from `use time`. This retry policy is written right here in the example; it isn't a hidden sync service. See [Async and threads](/docs/async).
+`on appear` runs when the screen shows, and its work stops when the screen goes away. This one never ends while the app is open. With nothing waiting it sleeps a second. Otherwise it sends the next note, and if that failed it waits three seconds before trying again. `time.sleep` comes from `use time`. The retry policy is all in this loop. See [Async and threads](/docs/async).
 
 ### Save, then pick the next one
 
 <<< @/snippets/examples/notes/save.twl
 
-`save()` only appends to the stored list. Nothing waits for the network. `sendNext()` takes the oldest unsynced note: `unsent.first` may be missing, so `if let next = ...` runs the block only when there is one. See [Optionals](/docs/optionals).
+`save()` appends to the stored list without waiting for the network. `sendNext()` takes the oldest unsynced note: `unsent.first` may be missing, so `if let next = ...` runs the block only when there is one. See [Optionals](/docs/optionals).
 
 ### Send one note
 
 <<< @/snippets/examples/notes/send.twl
 
-Two kinds of failure, handled separately:
+Two kinds of failure are handled separately:
 
 - No answer at all (no connection, a timeout): the `catch e { ... }` block runs. It sets the offline message and returns `false`.
 - An answer that isn't 200: the status check sets a different message.

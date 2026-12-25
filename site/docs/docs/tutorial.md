@@ -1,6 +1,6 @@
 ---
 title: "Tutorial: a market list"
-description: "Build a shopping list in five steps: state, a list, saving, a second screen and a test."
+description: "Build a shopping list in six steps: state, a list, saving, a second screen and a test."
 lastUpdated: 1796601600000
 prev: {"text":"Install and run","link":"/docs/quick-start"}
 next: {"text":"Starter templates","link":"/docs/templates"}
@@ -57,11 +57,11 @@ A name alone can't be ticked off. Give each item its own fields with a [type](/d
 
 ## 4. Count and save
 
-Two small changes make this useful in a market:
+Now count what's left, and save the list:
 
 <<< @/snippets/tutorial/step-4.twl{8,10,13}
 
-- `derived left = items.count { !it.got }` computes how many items are left. Twila recomputes it when `items` changes, so the subtitle `"{left} to get"` is always right. You never update it by hand.
+- `derived left = items.count { !it.got }` computes how many items are left. Twila recomputes it when `items` changes, so you never update the subtitle `"{left} to get"` by hand.
 - `stored state items` saves the list on the device, so it is still there after the app restarts. `draft` stays plain `state`, so the field starts empty each time.
 
 ## 5. Add a second screen
@@ -74,7 +74,7 @@ Adding items from a sheet leaves room for more fields, such as how many to buy. 
 - `trailing:` puts an **Add** button at the end of the screen's bar.
 - `screen NewItem returns Item` is a screen that hands an `Item` back. `presentation: .sheet` shows it from the bottom of the screen.
 - `back with Item(...)` closes the sheet and hands the new item back.
-- `await go NewItem()` opens the sheet and waits for it. The result is `Item?`, an [optional](/docs/optionals): `none` if the person closes the sheet without saving. `if let` runs its block only when there is an item.
+- `await go NewItem()` opens the sheet and waits for it. The result is `Item?`, an [optional](/docs/optionals): `none` if the user closes the sheet without saving. `if let` runs its block only when there is an item.
 - The `Slider` edits a `Float`, so `qty.round()` turns it into the whole number an `Item` needs.
 
 ## 6. Test it

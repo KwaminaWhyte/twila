@@ -9,7 +9,7 @@ next: {"text":"Basics","link":"/docs/basics"}
 # Starter templates
 
 `twila new` starts every app from a template. Each one is a small, finished app you can
-keep building on: it checks, it's formatted, its tests pass, and it runs with no server,
+keep building on. It checks, it's formatted and its tests pass. It runs with no server,
 because `mocks/` answers its requests. Its README says what it does and how to change it.
 
 ```sh
@@ -44,8 +44,8 @@ twila dev --web
 
 ## app
 
-A list you add to, with a screen for each item that marks it done or deletes it. Two
-screens, a shared component and the app's state: the smallest app that shows every part.
+A list you add to, with a screen for each item that marks it done or deletes it. It
+has two screens, a shared component and the app's state.
 The [tutorial](/docs/tutorial) builds the same app step by step.
 
 ## tabs
@@ -66,19 +66,18 @@ Change `Guide` in `app/model.twl` and the list in `app/sample.twl` to what your 
 
 ## game
 
-Catch the green orbs and dodge the red ones with a paddle you drag (or tilt). Three lives;
-it speeds up the longer you last. A [game](/docs/games) on a GPU canvas between native
-menu and game over screens, with the best score in `stored state`.
+Catch the green orbs and dodge the red ones with a paddle you drag (or tilt). You have three
+lives, and it speeds up the longer you last. It's a [game](/docs/games) on a GPU canvas between
+native menu and game over screens, with the best score in `stored state`.
 
 The numbers and rules live in `app/rules.twl` as plain functions, so tests check them
 directly and you tune the game in one place. It draws shapes, so there are no images to
-ship; swap in `Sprite`s from `assets/` when you have art. The browser preview shows the
+ship. Swap in `Sprite`s from `assets/` when you have art. The browser preview shows the
 menus but doesn't draw games: play it on a phone or simulator.
 
 ## offline-first
 
-A to-do list that works the same with or without a connection, for patchy networks
-anywhere.
+A to-do list that works the same with or without a connection.
 
 - Each to-do is a [stored entity](/docs/local-database), saved on the phone at once.
 - A change not yet on the server is queued (`synced` is false; a delete leaves a tombstone),
@@ -95,7 +94,7 @@ Its mocks give two titles their own answers: add a to-do called "Test a server e
 
 ## auth
 
-Accounts: create one, sign in with an email and password or with Google
+Create an account, sign in with an email and password or with Google
 ([Sign-in](/docs/sign-in)), and sign out.
 
 - The session (a token and who it's for) is `secure stored state`
@@ -103,7 +102,7 @@ Accounts: create one, sign in with an email and password or with Google
 - At launch it's checked with the server: the app opens signed in, or on the welcome with
   "You've been signed out" when the server ended it. With no connection it stays signed in.
 - Forms point out an empty name, a malformed email or a short password next to the field,
-  show a spinner while waiting, and say plainly when the password is wrong, the email is
+  show a spinner while waiting, and say when the password is wrong, the email is
   taken (with "Sign in instead") or there's no connection.
 - Leaving a half-filled sign-up asks first.
 

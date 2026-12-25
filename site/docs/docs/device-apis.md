@@ -8,17 +8,27 @@ next: {"text":"Permissions and hand-offs","link":"/docs/permissions"}
 
 # Device APIs
 
-`Sound`, `Haptics`, `Share`, `Camera`, `Notifications` and `Bluetooth` are built in: call them from any handler, with no import and no native code of your own. Permissions, the clipboard, links, calls, texts and the store's rating prompt are in [Permissions and hand-offs](/docs/permissions); location, the photo and document pickers, filming, scanning and longer audio in [Location, photos, scanning and audio](/docs/location-media); Face ID and fingerprints in [Secure storage and biometrics](/docs/secure-storage#unlock-with-face-id-or-a-fingerprint); selling in the app, the contact picker and the calendar editor in [In-app purchases, contacts and calendar](/docs/purchases); card payments, Apple Pay, Google Pay and the in-app browser in [Card payments and the in-app browser](/docs/payments); installing an eSIM in [Travel eSIMs](/docs/esim); home screen widgets and Live Activities in [Widgets and Live Activities](/docs/widgets).
+`Sound`, `Haptics`, `Share`, `Camera`, `Notifications` and `Bluetooth` are built in. Call them from any handler, with no import and no native code of your own.
+
+Other device features have their own pages:
+
+- [Permissions and hand-offs](/docs/permissions): permissions, the clipboard, links, calls, texts and the store's rating prompt.
+- [Location, photos, scanning and audio](/docs/location-media): location, the photo and document pickers, filming, scanning and longer audio.
+- [Secure storage and biometrics](/docs/secure-storage#unlock-with-face-id-or-a-fingerprint): Face ID and fingerprints.
+- [In-app purchases, contacts and calendar](/docs/purchases): selling in the app, the contact picker and the calendar editor.
+- [Card payments and the in-app browser](/docs/payments): card payments, Apple Pay, Google Pay and the in-app browser.
+- [Travel eSIMs](/docs/esim): installing an eSIM.
+- [Widgets and Live Activities](/docs/widgets): home screen widgets and Live Activities.
 
 <<< @/snippets/standalone/device.twl
 
-On Android and iOS, the phone answers each call. Headless runs, tests and the web preview log the call and answer it from mocks, or with an empty value. The camera is stood in for: it gives a small sample photo unless the test says what the person does, and `willPick([])` in this program's test closes it, so it gives `none`.
+On Android and iOS, the phone answers each call. Headless runs, tests and the web preview log the call and answer it from mocks, or with an empty value. The camera gives a small sample photo unless the test says what the user does. In this program's test, `willPick([])` closes it, so it gives `none`.
 
 ## Sound
 
 <<< @/snippets/sound-api.twl
 
-Put sound files in `assets/` in the app's [project folder](/docs/glossary#project-folder). For a voice note, a podcast or recording, use [`Audio`](/docs/location-media#longer-sound-and-recording). iOS plays them with AVAudioPlayer in an ambient session, which mixes with other audio and follows the silent switch. Android uses SoundPool, which loads each effect once and plays it when ready. This is for short effects, not music.
+Put sound files in `assets/` in the app's [project folder](/docs/glossary#project-folder). iOS plays them with AVAudioPlayer in an ambient session, which mixes with other audio and follows the silent switch. Android uses SoundPool, which loads each effect once and plays it when ready. This is for short effects, not music. For a voice note, a podcast or recording, use [`Audio`](/docs/location-media#longer-sound-and-recording).
 
 A missing or unreadable file plays nothing, with no error. If it's silent, check the file is in the built app and try it on the phone.
 
@@ -30,21 +40,21 @@ A missing or unreadable file plays nothing, with no error. If it's silent, check
 | `Haptics.notify(.success)`, `.warning`, `.error` | How something turned out |
 | `Haptics.selection()` | A choice moving, such as a picker's value |
 
-The person may have haptics turned off, so always show the result on screen too.
+The user may have haptics turned off, so always show the result on screen too.
 
 ## Share
 
 <<< @/snippets/share-api.twl
 
-`Share.text` opens the share sheet with your text and an optional link, `Share.file` with a file the app saved (a photo, a PDF, a CSV), and `Share.image` with a picture of a view (ADR-044). On iOS the result is `true` when the person shared. Android gives `true` once its chooser opens, because it can't tell whether they shared, so don't treat `true` as delivered. `false` means no sheet showed, or there was no such file.
+`Share.text` opens the share sheet with your text and an optional link. `Share.file` shares a file the app saved (a photo, a PDF, a CSV), and `Share.image` a picture of a view. On iOS the result is `true` when the user shared. Android gives `true` once its chooser opens, because it can't tell whether they shared, so don't treat `true` as delivered. `false` means no sheet showed, or there was no such file.
 
-`Share.image(text:) { view }` lays the view out off the screen, at most the screen's width (give it a `width:` to make it narrower), has the phone draw it into a PNG, and shares that with `text`. It never shows on the screen. Because the phone draws it, the picture is the real thing, in the app's fonts and theme, and differs a little between iOS and Android. It's drawn once the pictures inside it have loaded. Ridge Bank shares a receipt this way:
+`Share.image(text:) { view }` lays the view out off the screen, at most the screen's width (give it a `width:` to make it narrower). The phone draws it into a PNG, in the app's fonts and theme, and shares that with `text`. The picture differs a little between iOS and Android. It's drawn once the pictures inside it have loaded. Ridge Bank shares a receipt this way:
 
 <<< @/snippets/examples/bank-send/share-receipt.twl
 
 <<< @/snippets/examples/bank-send/receipt-card.twl
 
-In tests nothing opens, on a phone too. `handedOff()` has `shared text: Paid https://ridge.example/r/1` for `Share.text("Paid", url: "https://ridge.example/r/1")` (the text, then the link), `shared statement.csv` for a file, and `shared a picture: ` with the picture's words for a view, so a test can check what it shows:
+In tests nothing opens, even on a phone. `handedOff()` has `shared text: Paid https://ridge.example/r/1` for `Share.text("Paid", url: "https://ridge.example/r/1")` (the text, then the link) and `shared statement.csv` for a file. For a view it has `shared a picture: ` with the picture's words, so a test can check what it shows:
 
 <<< @/snippets/examples/bank-send/test-share.twl
 
@@ -52,11 +62,11 @@ In tests nothing opens, on a phone too. `handedOff()` has `shared text: Paid htt
 
 ## Camera
 
-`Camera.takePhoto()` gives the saved photo's path, ready for `Image`, or `none` if the person cancelled or didn't allow the camera. Handle the `none`. `Camera.recordVideo()` films, giving a path for `Video`; it needs a `microphone` reason as well as a `camera` one. To choose existing photos or documents, see [the pickers](/docs/location-media#photos-files-and-the-camera). Release builds add the iOS usage text and the Android file provider the camera needs. The photo stays on the phone until you send or save it yourself.
+`Camera.takePhoto()` gives the saved photo's path, ready for `Image`, or `none` if the user cancelled or didn't allow the camera. Handle the `none`. `Camera.recordVideo()` films, giving a path for `Video`; it needs a `microphone` reason as well as a `camera` one. To choose existing photos or documents, see [the pickers](/docs/location-media#photos-files-and-the-camera). Release builds add the iOS usage text and the Android file provider the camera needs. The photo stays on the phone until you send or save it yourself.
 
 ### A camera in your own screen
 
-`Camera.takePhoto()` opens the phone's camera. `CameraView()` shows what the camera sees inside your own screen, and `await Camera.capture()` gives what it shows as a photo's path. The view takes the space left unless you give it a `height:`. It asks for `.camera` when it first shows, and is black until the camera is on; `front: true` is the camera facing the person.
+`Camera.takePhoto()` opens the phone's camera. `CameraView()` shows what the camera sees inside your own screen, and `await Camera.capture()` gives what it shows as a photo's path. The view takes the space left unless you give it a `height:`. It asks for `.camera` when it first shows, and is black until the camera is on; `front: true` is the camera facing the user.
 
 This screen makes a sticker from what's in front of it:
 
@@ -78,7 +88,7 @@ Each call gives the path of a new PNG in the app's folder, or `none`:
 
 Show one in an `Image`, send it with `http.upload`, or put it in a [widget](/docs/widgets#what-a-widget-can-show), which can't draw every view itself. `await files.delete(path)` takes away one you no longer show.
 
-`cutout` runs on the phone. An iPhone finds people, animals and things against any background. Android needs a plain background: it takes away what matches the edges. When nothing stands out it gives `none`, not the photo as it was, so say so and let the person try again.
+`cutout` runs on the phone. An iPhone finds people, animals and things against any background. Android needs a plain background: it takes away what matches the edges. When nothing stands out it gives `none`, not the photo as it was, so tell the user and let them try again.
 
 In tests `Camera.capture()` gives what `willPick([...])` says, else a sample file, and `Picture` calls give paths at once. The web preview uses the computer's camera; `Picture.of` is `none` there.
 
@@ -93,7 +103,7 @@ In tests `Camera.capture()` gives what `willPick([...])` says, else a sample fil
 | `Notifications.cancel(id)` | Cancels one |
 | `Notifications.cancelAll()` | Cancels all pending ones |
 
-These are local notifications, not push; for push, see [Push and background refresh](/docs/push). The delay is at least one second. Android may show one up to 10 minutes late, to save battery. Ask at a moment when the person can see why notifications help.
+These are local notifications. For push, see [Push and background refresh](/docs/push). The delay is at least one second. Android may show one up to 10 minutes late, to save battery. Ask at a moment when the user can see why notifications help.
 
 A repeating one keeps its clock time: one first shown at 8:00 in the evening comes at 8:00 each evening, across daylight saving changes, with the app closed and after the phone restarts. Keep `after` under one `every`; iOS shows the first one at the next matching time. The [Habits example](/examples/habits) sets a reminder for 8 each evening this way.
 
@@ -101,11 +111,11 @@ In tests, a repeating one reads `notified: Your habits (every day)` in `handedOf
 
 ## Bluetooth
 
-`Bluetooth` talks to Bluetooth Low Energy devices nearby: heart rate straps, locks, scales and sensors, with no Swift or Kotlin (ADR-056).
+`Bluetooth` talks to Bluetooth Low Energy devices nearby: heart rate straps, locks, scales and sensors, with no Swift or Kotlin.
 
 <<< @/snippets/bluetooth-api.twl
 
-`await Bluetooth.scan()` looks for devices; `services: ["180D"]` keeps only those that advertise one of them. Each device found runs `on found(device)` on the app or the screen showing, with its `id`, `name`, `rssi` and `services`: once each, and again if its name arrives later. The scan goes on until `Bluetooth.stopScan()`, or until nothing showing has `on found`, so a forgotten scan doesn't drain the battery. From [Pulse](/examples/pulse):
+`await Bluetooth.scan()` looks for devices; `services: ["180D"]` keeps only those that advertise one of them. Each device found runs `on found(device)` on the app or the screen showing, with its `id`, `name`, `rssi` and `services`. It runs once for each device, and again if the name arrives later. The scan goes on until `Bluetooth.stopScan()`, or until nothing showing has `on found`, so a forgotten scan doesn't drain the battery. From [Pulse](/examples/pulse):
 
 <<< @/snippets/bluetooth-found.twl
 
@@ -115,7 +125,7 @@ In tests, a repeating one reads `notified: Your habits (every day)` in `handedOf
 
 UUIDs are text: the short form for the standard ones (`"180D"` heart rate, `"2A37"` its measurement), else the full one. Either way the runtime gives them back in one form, so `r.characteristic == "2A37"` holds on both phones. A device's `id` is an address on Android and a UUID on an iPhone, so a saved id only reconnects on the phone that found it.
 
-Each call that waits can fail with a `BluetoothError`: `.off`, `.denied`, `.unsupported`, `.notFound`, `.disconnected` or `.failed`. `match` on it to tell the person what to do. The first scan or connect asks for `.bluetooth`; say why in twila.toml:
+Each call that waits can fail with a `BluetoothError`: `.off`, `.denied`, `.unsupported`, `.notFound`, `.disconnected` or `.failed`. `match` on it to tell the user what to do. The first scan or connect asks for `.bluetooth`; say why in twila.toml:
 
 <<< @/snippets/examples/pulse/permissions.toml
 
@@ -123,7 +133,7 @@ The web preview has no Bluetooth: calls fail with `.unsupported`. Tests fake the
 
 <<< @/snippets/bluetooth-test.twl
 
-`willFind` puts a device nearby, and `setCharacteristic` gives it a value: `read` returns it, and a subscription hears it at once. `setBluetooth(enabled: false)` turns the radio off and `loseDevice("hr-1")` takes a device out of range. `handedOff()` has `scanning for Bluetooth devices`, `connected to Polar H10`, `disconnected from Polar H10` and each write, as `wrote 01 to 2A39 on Polar H10`. [`twila drive`](/docs/drive) has the same commands for an app on a phone. The simulator has no Bluetooth: try it on a phone.
+`willFind` puts a device nearby, and `setCharacteristic` gives it a value: `read` returns it, and a subscription hears it at once. `setBluetooth(enabled: false)` turns the radio off and `loseDevice("hr-1")` takes a device out of range. `handedOff()` has `scanning for Bluetooth devices`, `connected to Polar H10`, `disconnected from Polar H10` and each write, as `wrote 01 to 2A39 on Polar H10`. [`twila drive`](/docs/drive) has the same commands for an app on a phone. The simulator has no Bluetooth, so try it on a phone.
 
 Left out for now: unsubscribing, an event when a device drops (the next call fails with `.disconnected`), background scanning and acting as a device yourself. An app that needs them can write an [`extern module`](/docs/native-modules).
 

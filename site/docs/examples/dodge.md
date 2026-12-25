@@ -40,7 +40,7 @@ examples/dodge.twl
 ✓ 1 passed
 ```
 
-The [Games guide](/docs/games#run-and-package) has the commands for Android and iOS. A real phone gives real tilt.
+The [Games guide](/docs/games#run-and-package) has the commands for Android and iOS. Use a real phone to steer by tilt.
 
 The pictures and the crash sound come from `examples/assets/`, next to the app. They're drawn in code by `examples/assets-src/make.py`, so the repository holds no binary sources for them.
 
@@ -64,13 +64,13 @@ The app holds what every screen shares, all in `stored state` so it survives res
 
 <<< @/snippets/examples/dodge/menu.twl
 
-A normal native screen. `Canvas(Drift(), height: 160)` puts a whole game inside it, 160 points tall, between ordinary views. It reads the shared values as `app.best` and `app.coins`. `go Play` pushes the game on top; `go Store` opens the store.
+The menu is a normal native screen. `Canvas(Drift(), height: 160)` puts a whole game inside it, 160 points tall, between ordinary views. It reads the shared values as `app.best` and `app.coins`. `go Play` pushes the game on top; `go Store` opens the store.
 
 ### A game inside the menu
 
 <<< @/snippets/examples/dodge/drift.twl
 
-`Drift` is a game like any other, just small: rocks drift across and spin. `fit: .cover` fills the space and crops the edges. On Android, when another screen covers the menu, `Drift` holds still until the menu shows again, so it costs nothing while you play.
+`Drift` is a small `game` where rocks drift across and spin. `fit: .cover` fills the space and crops the edges. On Android, when another screen covers the menu, `Drift` holds still until the menu shows again, so it costs nothing while you play.
 
 ### The game and its state
 

@@ -8,7 +8,7 @@ next: {"text":"Push and background refresh","link":"/docs/push"}
 
 # Watching places
 
-An app can ask the phone to watch a place, such as a circle around a bank branch. When the person walks in or out, the app's `on region` runs, with the app open, behind or closed. This is geofencing. It's a call, a handler and a reason in twila.toml, with no native code of your own (ADR-037).
+An app can ask the phone to watch a place, such as a circle around a bank branch. When the user walks in or out, the app's `on region` runs, with the app open, behind or closed. This is geofencing. It takes a call, a handler and a reason in twila.toml, with no native code of your own.
 
 | Call | Does |
 | --- | --- |
@@ -19,7 +19,7 @@ An app can ask the phone to watch a place, such as a circle around a bank branch
 | `Location.watchStops()` | The phone notices when it stays somewhere; see [Notice a stop](#notice-a-stop) |
 | `Location.watchVisits()` | The phone notes each city and country it arrives in; see [Follow trips](#follow-trips-visits) |
 | `on visit(place)` | Runs on the `app` each time it arrives somewhere new |
-| `Permissions.ask(.locationAlways)` | Asks for location all the time, which both need |
+| `Permissions.ask(.locationAlways)` | Asks for location all the time, which regions, stops and visits all need |
 
 For where the phone is right now, and `on location` while a screen shows, see [Where the phone is](/docs/location-media#where-the-phone-is).
 
@@ -31,19 +31,17 @@ A `Region` is a circle: an id, a centre and a radius in metres (150 unless you s
 
 <<< @/snippets/location-watch/region-api.twl
 
-A few things to know:
-
-- **The phone keeps watching** after the app closes and after a restart, until `stopWatching`. Twila keeps the list in storage and gives it to the phone at each launch.
-- **The id is the region's name.** Watching another region with the same id moves it. Use something the person would recognise, such as the branch's name: `on region` gets it back as `crossing.id`.
-- **Already inside counts as going in.** Watching a branch the person is standing in runs `on region` at once, so "remind me near the branch" works when they're there already.
-- **20 at most.** iOS watches 20 regions per app, so Twila keeps that limit on Android too. A 21st `watch` is an error that says so.
-- **100 m or more.** Below that, the phone may notice late or not at all. Neither phone promises a crossing on time: iOS can take minutes.
+- The phone keeps watching after the app closes and after a restart, until `stopWatching`. Twila keeps the list in storage and gives it to the phone at each launch.
+- The id is the region's name, and watching another region with the same id moves it. Use something the user would recognise, such as the branch's name: `on region` gets it back as `crossing.id`.
+- Already being inside counts as going in. Watching a branch the user is standing in runs `on region` at once.
+- iOS watches 20 regions per app at most, so Twila keeps that limit on Android too. A 21st `watch` is an error that says so.
+- Use a radius of 100 m or more. Below that, the phone may notice late or not at all. Neither phone promises a crossing on time: iOS can take minutes.
 
 ## Hear a crossing
 
 `on region(crossing)` goes on the `app`, beside `on push` and `on backgroundRefresh`. No screen may be showing when it runs: if the app was closed, the phone starts it with no screen, runs the handler, and puts it back to sleep. A `RegionCrossing` has `id`, `entered` (`true` going in, `false` coming out) and the `region` itself.
 
-The handler should be short. Schedule a notification, save something, send something. It gets 25 seconds at most when the app was closed.
+Keep the handler short: schedule a notification, or save or send something. It gets 25 seconds at most when the app was closed.
 
 ## Location all the time
 
@@ -53,10 +51,10 @@ Watching needs `.locationAlways`: location with the app behind or closed, not on
 
 `Permissions.ask(.locationAlways)` asks for `.location` first, then for "always":
 
-- **iOS** shows its own prompt. iOS asks only once, and if the person keeps "while using the app", it says nothing. Twila notes that it asked and reads the answer when the person comes back.
-- **Android 11 and later** has no "always" prompt: the app's location page in Settings opens, and the person picks "Allow all the time".
+- **iOS** shows its own prompt. iOS asks only once, and if the user keeps "while using the app", it says nothing. Twila notes that it asked and reads the answer when the user comes back.
+- **Android 11 and later** has no "always" prompt: the app's location page in Settings opens, and the user picks "Allow all the time".
 
-Ask from a button, right when the person can see why. Without it the phone watches nothing; once it's allowed later (from Settings), the watched regions start working.
+Ask from a button, when the user can see why. Without it the phone watches nothing. Once it's allowed later (from Settings), the watched regions start working.
 
 ## Ridge Bank's branch reminder
 
@@ -74,19 +72,19 @@ The app's `on region` turns a crossing into a notification and a toast:
 
 <<< @/snippets/examples/bank-branches/on-region.twl
 
-The notification is what the person sees with the app closed. The toast is for when it's open.
+The notification is what the user sees with the app closed. The toast is for when it's open.
 
 ## Follow trips: visits
 
-For a travel journal, or a welcome when someone lands abroad, the phone can note the city and country it arrives in, with the app open, behind or closed (ADR-044). This is the same machinery as regions, so it also needs `.locationAlways`.
+For a travel journal, or a welcome when someone lands abroad, the phone can note the city and country it arrives in, with the app open, behind or closed. Like regions, it needs `.locationAlways`.
 
 <<< @/snippets/visits-api.twl
 
-Each new place runs the app's `on visit(place)`. A place the same as the last one doesn't run it again, so the handler hears arrivals, not every fix. The place is a `Visit`:
+Each new place runs the app's `on visit(place)`. A place the same as the last one doesn't run it again. The place is a `Visit`:
 
 <<< @/snippets/visit-type.twl
 
-Ridge Bank keeps the countries in `stored state` and welcomes the person abroad:
+Ridge Bank keeps the countries in `stored state` and welcomes the user abroad:
 
 <<< @/snippets/examples/bank-travel/on-visit.twl
 
@@ -94,20 +92,18 @@ Its Travel screen asks for location all the time from a button, then starts watc
 
 <<< @/snippets/examples/bank-travel/follow.twl
 
-A few things to know:
-
-- **It's rough and late.** The phone notices a move of a kilometre or so, a few times an hour at most. It's for a journal or a welcome message, not directions.
-- **The place is named on the phone,** by Apple's and Android's geocoders, so nothing goes to a server of yours. Naming needs a connection; a fix the phone can't name is dropped.
-- **It keeps on** after the app closes and after a restart, until `stopWatchingVisits()`.
-- **Keep what you need.** The phone keeps no history of visits for you. Store the city or country in `stored state`, and leave out `location` if you don't need it.
+- Visits are rough and late. The phone notices a move of a kilometre or so, a few times an hour at most. That suits a journal or a welcome message, not directions.
+- The place is named on the phone, by Apple's and Android's geocoders, so nothing goes to a server of yours. Naming needs a connection, and a fix the phone can't name is dropped.
+- The phone keeps watching after the app closes and after a restart, until `stopWatchingVisits()`.
+- The phone keeps no history of visits for you. Store the city or country in `stored state`, and leave out `location` if you don't need it.
 
 On iOS it uses significant location changes, which wake a closed app as region crossings do. On Android it asks for a rough fix every 15 minutes and 1 km, with no Play services, and starts again after the phone restarts.
 
 ## Notice a stop
 
-To ask about a purchase after a stop at a shop, or to log time at a customer's, the phone can notice when it stays somewhere and when it leaves (ADR-059). It needs `.locationAlways`, as regions and visits do.
+To ask about a purchase after a stop at a shop, or to log time at a customer's, the phone can notice when it stays somewhere and when it leaves. It needs `.locationAlways`, as regions and visits do.
 
-`Location.watchStops()` turns it on, from a button that says why; `Location.stopWatchingStops()` turns it off, and `Location.watchingStops()` says which it is. About 5 minutes counts as a stop; `after:` says otherwise. Each stop runs the app's `on stop(stop)` twice, when the phone has stopped and when it leaves:
+Turn it on with `Location.watchStops()`, from a button that says why. `Location.stopWatchingStops()` turns it off, and `Location.watchingStops()` says whether it's on. About 5 minutes counts as a stop unless you give `after:`. Each stop runs the app's `on stop(stop)` twice, when the phone has stopped and when it leaves:
 
 ```twl
 use time
@@ -137,11 +133,9 @@ app Wallet {
 | `arrived`, `left` | When; `left` is `none` while it's still there |
 | `stayed` | How long so far, or in all once it has left |
 
-A few things to know:
-
-- **iPhones decide for themselves** how long counts as a stop, often more than 5 minutes. `after:` is Android's to keep to.
-- **It can be late, or miss a short stop.** Android gives an app that's behind only a few places an hour, to save the battery.
-- **Nothing leaves the phone.** The app gets each stop once; store what you need, and let the person delete it.
+- iOS decides how long counts as a stop, often more than 5 minutes. Only Android keeps to `after:`.
+- The phone can report a stop late, or miss a short one. Android gives an app that's behind only a few places an hour, to save the battery.
+- Nothing leaves the phone. The app gets each stop once, so store what you need, and let the user delete it.
 
 On iOS it's the system's own visits, which cost almost no battery. On Android the phone asks for a rough fix every 2 minutes, with no Play services, and starts again after a restart.
 
@@ -154,18 +148,18 @@ On iOS it's the system's own visits, which cost almost no battery. On Android th
 location = true
 ```
 
-iOS gets the `location` background mode and shows its blue indicator while the app uses location from behind. Android gets a location foreground service, with its own notification, started when the app goes behind and stopped when it comes back. Both store reviews ask why an app needs this, so add it only when the app really does. Watching regions doesn't need it.
+iOS gets the `location` background mode and shows its blue indicator while the app uses location from behind. Android gets a location foreground service, with its own notification, started when the app goes behind and stopped when it comes back. Both store reviews ask why an app needs this, so add it only when the app does. Watching regions doesn't need it.
 
 ## Test it
 
-Tests stand in for the phone. Move it with `setLocation`: crossing a watched region's edge runs `on region`, once `.locationAlways` is allowed. A test reads as the person walking:
+In a test, move the phone with `setLocation`. Crossing a watched region's edge runs `on region`, once `.locationAlways` is allowed:
 
 <<< @/snippets/examples/bank-branches/test-reminders.twl
 
 | In a test | Does |
 | --- | --- |
 | `setLocation(Location(latitude:, longitude:))` | Puts the phone there. Into or out of a watched region runs `on region` |
-| `setPermission(.locationAlways, to: .denied)` | The person says no to "always" |
+| `setPermission(.locationAlways, to: .denied)` | The user says no to "always" |
 | `handedOff()` | Has `asked for locationAlways`, `watching Osu branch` and `stopped watching Osu branch` |
 | `visit(city: "Lisbon", country: "Portugal", countryCode: "PT")` | The phone arrives there: `on visit` runs, once the app watches visits and `.locationAlways` is allowed. `handedOff()` has `watching visits` |
 | `stopHere(minutes: 10)`, `leaveHere()` | The phone has been where `setLocation` put it for that long, then goes: `on stop` runs each time, once the app watches stops. `handedOff()` has `watching stops` |

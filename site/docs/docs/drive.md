@@ -8,7 +8,7 @@ next: {"text":"Crash reports and logs","link":"/docs/crashes"}
 
 # Driving an app
 
-`twila drive` uses a running app from the terminal: it reads the screen, taps, types and waits, so you or an AI agent can check behaviour without touching a phone.
+`twila drive` uses a running app from the terminal. It reads the screen, taps, types and waits, so you or an AI agent can check behaviour without touching a phone.
 
 An agent connected to [`twila mcp`](/docs/mcp) gets each command as a tool, such as `drive_tap` and `drive_tree`, that reaches the same session.
 
@@ -45,7 +45,7 @@ On a phone, a command waits up to 60 seconds for a dev host that hasn't connecte
 | `type <text or #id> <value>` | Type into the field with this placeholder |
 | `submit <text or #id>` | Press return on the field with this placeholder, running its `submit:` |
 | `wait <text> [seconds]` | Wait until this text shows; 5 seconds by default |
-| `back` | Go back as the person would; a `confirmLeave` screen asks first |
+| `back` | Go back as the user would; a `confirmLeave` screen asks first |
 | `dismiss` | Close the modal or sheet showing |
 | `open <url>` | Open the app with a link, running its `on open(link)` |
 | `refresh` | Pull the list showing down |
@@ -71,7 +71,7 @@ On a phone, a command waits up to 60 seconds for a dev host that hasn't connecte
 | `products <id>...` | The store sells only these products, as a test's `products([...])` does; see [In-app purchases](/docs/purchases#drive-it) |
 | `willBuy <purchased\|pending\|cancelled\|failed>` | How each `Store.buy` turns out from now on |
 | `completePurchase <id>` | Bought outside `Store.buy`, as when a parent approves it: the app's `on purchase(t)` runs |
-| `willPickContact <name> <phone>` | Who the person picks the next time the app shows the contact picker |
+| `willPickContact <name> <phone>` | Who the user picks the next time the app shows the contact picker |
 | `addEvent <title> <starts> <ends>` | An event in the phone's calendar, with times in seconds since 1970; see [Read the calendar](/docs/purchases#read-the-calendar) |
 | `setPlace <city> <country> [code] [name]` | What `Location.name(of:)` answers from now on |
 | `willPay <pass\|cancel\|decline\|unavailable> [token]` | How Apple Pay and Google Pay sheets turn out from now on, without a wallet; see [Card payments](/docs/payments#drive-it) |
@@ -111,7 +111,7 @@ twila drive tap "Saved stories"
 tapped @Saved #4
 ```
 
-When nothing matches, the error lists what on the screen can take that action, up to eight, so a typo is quick to spot. In the counter example:
+When nothing matches, the error lists what on the screen can take that action, up to eight. In the counter example:
 
 ```text
 error: nothing to tap shows "Tap you"
@@ -190,7 +190,7 @@ twila drive tap "Turn on"
 twila drive handedOff
 ```
 
-`handedOff` prints what has been handed off so far; an `async` handler may still be waiting when `tap` returns, so `wait` for what the screen shows next before you read it.
+`handedOff` prints what has been handed off so far. An `async` handler may still be waiting when `tap` returns, so `wait` for what the screen shows next before you read it.
 
 `location`, `pick` and `scan` stand in for the GPS, the camera, the pickers and the scanner, as `setLocation`, `willPick` and `willScan` do in a test. On Ridge Bank's Send screen:
 
@@ -236,7 +236,7 @@ twila drive handedOff
 
 `handedOff` then prints `tried to buy cookbook.pro.yearly: pending` and `bought cookbook.pro.yearly`, and the app's `on purchase(t)` has turned Pro on. `willPickContact "Kate Bell" "(555) 564-8583"` answers the next contact picker.
 
-`tracked` prints what the app gave `track(...)`, and `flags newHome=on` turns a feature flag on, in a `launch`ed app and in a `twila dev` session alike. A value other than `on` or `off` is an error.
+`tracked` prints what the app gave `track(...)`, and `flags newHome=on` turns a feature flag on, in a `launch`ed app or a `twila dev` session. A value other than `on` or `off` is an error.
 
 `state` shows the screen's state, which helps tell an input problem from a display problem. `logs` shows requests, the app's `log(...)` lines, crashes, reloads and [native calls](/docs/native-modules) with their arguments; see [Crash reports and logs](/docs/crashes). A logged native call shows the call reached the bridge, not that the phone finished the action.
 

@@ -158,7 +158,7 @@ Only `start`, `end` and `contains` work on a range that isn't whole numbers. Ask
 | `Region` | `id`, `center: Location`, `radius: Float` (metres, 150 unless you say); `Region("osu", center: osu, radius: 200)` is a circle the phone can watch with `Location.watch(region)`, `Location.stopWatching(id)` and `Location.watching() -> List<Region>`. The app's `on region(crossing)` hears a `RegionCrossing` (`id`, `entered: Bool`, `region`). See [Watching places](/docs/geofencing) |
 | `Visit` | `city: String?`, `country`, `countryCode` (`"PT"`), `location: Location`, `at: Date`: where the phone arrived, for the app's `on visit(place)`. `Location.watchVisits()`, `stopWatchingVisits()` and `watchingVisits() -> Bool` turn it on and off. See [Follow trips](/docs/geofencing#follow-trips-visits) |
 | `Stop` | `id`, `location: Location`, `arrived: Date`, `left: Date?`, `stayed: Duration`: where the phone stayed, for the app's `on stop(stop)`. `Location.watchStops(after:)`, `stopWatchingStops()` and `watchingStops() -> Bool` turn it on and off. See [Notice a stop](/docs/geofencing#notice-a-stop) |
-| `Appearance` | `setColor(token, light: Color, dark: Color? = none)`, `setMode(.system \| .light \| .dark)`, `mode()`, `isDark() -> Bool`, `reset()`: the person's own colors over the theme's. See [Let people pick](/docs/theming#let-people-pick) |
+| `Appearance` | `setColor(token, light: Color, dark: Color? = none)`, `setMode(.system \| .light \| .dark)`, `mode()`, `isDark() -> Bool`, `reset()`: the user's own colors over the theme's. See [Let people pick](/docs/theming#let-people-pick) |
 | `ParseError` | `message` |
 
 ## Modules
@@ -274,12 +274,12 @@ Built in, with no import. The phone answers each call; tests stand in for it. Se
 | `Link` | `open(url: String)`, `parse(url: String) -> Link` |
 | `Phone` | `call(number: String)`, `text(to: String, body: String = "")`, `hideKeyboard()` |
 | `Store` | `askForReview()`, `products(ids: List<String>) async -> List<Product>`, `buy(product: Product) async -> Purchase`, `entitlements() async -> List<Transaction>`, `restore() async -> List<Transaction>` |
-| `Contacts` | `pick() async -> Contact?` (`none` when the person closed the picker) |
+| `Contacts` | `pick() async -> Contact?` (`none` when the user closed the picker) |
 | `Calendar` | `add(title: String, starts: Date, ends: Date? = none, allDay: Bool = false, notes: String? = none) async -> Bool` (`true` when saved; on Android, once the editor opened), `events(from: Date, to: Date) async -> List<CalendarEvent>`. See [Read the calendar](/docs/purchases#read-the-calendar) |
 | `Biometrics` | `kind() -> Biometry?`, `check(reason: String) async -> Bool` |
-| `Auth` | `signIn(provider: String) async -> Credential? ! AuthError` (`none` when the person closed the page), `refresh(credential: Credential) async -> Credential ! AuthError`, `available(provider: String) -> Bool`. A provider is an `[auth.<name>]` in twila.toml |
-| `Browser` | `open(url: String) async`, `checkout(url: String, returnsTo: String) async -> Link?` (`none` when the person closed it). See [Card payments and the in-app browser](/docs/payments) |
-| `Pay` | `available() async -> Bool`, `request(amount: Money, label: String) async -> WalletPayment? ! PayError` (`none` when the person closed the sheet) |
+| `Auth` | `signIn(provider: String) async -> Credential? ! AuthError` (`none` when the user closed the page), `refresh(credential: Credential) async -> Credential ! AuthError`, `available(provider: String) -> Bool`. A provider is an `[auth.<name>]` in twila.toml |
+| `Browser` | `open(url: String) async`, `checkout(url: String, returnsTo: String) async -> Link?` (`none` when the user closed it). See [Card payments and the in-app browser](/docs/payments) |
+| `Pay` | `available() async -> Bool`, `request(amount: Money, label: String) async -> WalletPayment? ! PayError` (`none` when the user closed the sheet) |
 | `ESim` | `available() -> Bool`, `install(code: String) async -> ESimInstall`, `openSettings()`. See [Travel eSIMs](/docs/esim) |
 | `Widgets` | `update(widget: View, at: Date? = none)`, `clear()`. See [Widgets and Live Activities](/docs/widgets) |
 | `LiveActivity` | `start(widget: View) async -> LiveActivity?` (`none` when the phone won't show one), `all() -> List<LiveActivity>`; on one: `id`, `update(widget: View) async`, `end(widget: View? = none) async` |
@@ -345,7 +345,7 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | `pinch(label, scale: Float)` | Pinches what shows the text to that scale (its `on pinch`, then `on pinchEnd`) |
 | `rotate(label, by: Float)` | Turns what shows the text that many degrees clockwise (its `on rotate`, then `on rotateEnd`) |
 | `menu(label, action:)` | Opens the `menu:` of what shows the text and taps its button `action` |
-| `goBack()`, `dismiss()` | Leaves the screen as the person would |
+| `goBack()`, `dismiss()` | Leaves the screen as the user would |
 | `open(url)` | Opens the app with a link |
 | `resize(width: Float, height: Float)` | Makes the window that size; skipped on a phone |
 | `goOffline()`, `goOnline()` | Cuts the app's connection, so requests fail with status 0, then brings it back. See [Offline](/docs/tests#offline) |
@@ -360,12 +360,12 @@ What `launch` gives a test; see [Tests](/docs/tests#what-a-test-can-do).
 | `setLocation(to: Location)` | Puts the phone there: `Location.current()` gives it and each `on location` showing hears it. Until then the phone can't tell where it is |
 | `willPick(files: List<String>)` | What the next photo or document picker, camera or recorder gives; `[]` cancels. Without it, small sample files |
 | `willScan(code: String?)` | The code the scanner reads from now on; `none`, as when a test doesn't say, closes it unread |
-| `push(title: String, body: String = "", data: Map<String, String> = [:], tap: Bool = false)` | A push message comes while the app is open (its `on push`); with `tap: true` the person taps it, opening `data["link"]` through `on open(link)`. See [Push and background refresh](/docs/push#test-it) |
+| `push(title: String, body: String = "", data: Map<String, String> = [:], tap: Bool = false)` | A push message comes while the app is open (its `on push`); with `tap: true` the user taps it, opening `data["link"]` through `on open(link)`. See [Push and background refresh](/docs/push#test-it) |
 | `backgroundRefresh()` | The phone gives the app a moment in the background: its `on backgroundRefresh` runs to the end |
 | `products(ids: List<String>)` | The store sells only these ids, each at `"$0.99"`; until then, any id asked for |
 | `willBuy(outcome: PurchaseStatus)` | How each `Store.buy` turns out from now on; `.purchased` until a test says |
-| `completePurchase(product: String)` | Bought outside `Store.buy`: the person owns it, and the app's `on purchase(t)` runs. See [In-app purchases](/docs/purchases#test-it) |
-| `willPickContact(name: String, phone: String)` | Who the person picks the next time the app shows the contact picker; until then, they close it |
+| `completePurchase(product: String)` | Bought outside `Store.buy`: the user owns it, and the app's `on purchase(t)` runs. See [In-app purchases](/docs/purchases#test-it) |
+| `willPickContact(name: String, phone: String)` | Who the user picks the next time the app shows the contact picker; until then, they close it |
 | `addEvent(title: String, starts: Date, ends: Date, allDay: Bool = false, place: String = "")` | An event in the phone's calendar, for `Calendar.events` |
 | `stopHere(minutes: Float = 10)`, `leaveHere()` | The phone has stopped where `setLocation` put it, and goes: the app's `on stop(stop)` runs. See [Notice a stop](/docs/geofencing#notice-a-stop) |
 | `setPlace(city: String, country: String, countryCode: String = "", name: String = "")` | What `Location.name` answers from now on |

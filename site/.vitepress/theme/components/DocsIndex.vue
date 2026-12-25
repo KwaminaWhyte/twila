@@ -5,15 +5,12 @@ const props = defineProps<{ group: string }>()
 const selected = computed(() => groups.filter(group => group.title === props.group))
 </script>
 <template>
-  <div class="docs-index">
-    <section v-for="group in selected" :key="group.title">
-      <div class="docs-grid">
-        <a v-for="page in group.items" :key="page.slug" :href="`/docs/${page.slug}`" class="docs-card">
-          <span class="docs-card-title">{{ page.title }}</span>
-          <span v-if="page.coming" class="pill">Coming later</span>
-          <span class="docs-card-description">{{ page.description }}</span>
-        </a>
+  <template v-for="group in selected" :key="group.title">
+    <dl class="docs-list">
+      <div v-for="page in group.items" :key="page.slug">
+        <dt><a :href="`/docs/${page.slug}`">{{ page.title }}</a><span v-if="page.coming" class="pill">Coming later</span></dt>
+        <dd>{{ page.description }}</dd>
       </div>
-    </section>
-  </div>
+    </dl>
+  </template>
 </template>

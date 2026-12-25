@@ -24,7 +24,7 @@ Every crash in your Twila code leaves a report: when, which screen, the message,
 
 <<< @/snippets/bank-on-crash.twl
 
-A report is written to storage before `on crash` starts, and removed when the handler finishes, sent or not: the handler decides. If the app closes first, or the handler crashes, the next launch hands the report over again, three tries in all; at most ten wait. A crash inside `on crash` is logged and never handed to `on crash` again in that launch.
+A report is written to storage before `on crash` starts, and removed when the handler finishes, whether or not it was sent. If the app closes first, or the handler crashes, the next launch hands the report over again, three tries in all. At most ten reports wait. A crash inside `on crash` is logged and never handed to `on crash` again in that launch.
 
 | `CrashReport` member | Gives |
 | --- | --- |
@@ -35,7 +35,7 @@ A report is written to storage before `on crash` starts, and removed when the ha
 | `at` | `Date`, when it crashed |
 | `text` | All of it as text, as `twila crashes` shows it |
 
-The line is the one the function starts on, not the exact expression. Reports need no symbol files: the program already knows its `.twl` names and lines.
+The line is the one the function starts on, not the exact expression. Reports need no symbol files, because the program already has its `.twl` names and lines.
 
 ## A whole program
 
@@ -74,6 +74,6 @@ twila crashes --clear
 
 A crash of the phone's own code (Swift, Kotlin, or Twila's runtime itself) isn't a crash in your program, and `on crash` doesn't see it. Those go to the platform's own reports: Xcode Organizer and the Play Console.
 
-On an iPhone, those reports reach you two ways. From TestFlight and the App Store, open Xcode's **Window > Organizer > Crashes**; reports show up there once people who share analytics hit them. From a phone on your cable, open **Window > Devices and Simulators**, pick the phone and choose **View Device Logs**. Android's are in the Play Console under **Android vitals > Crashes and ANRs**, and on a phone on your cable through `adb logcat`.
+On an iPhone, those reports reach you two ways. From TestFlight and the App Store, open Xcode's **Window > Organizer > Crashes**; reports show up there once people who share analytics hit them. From a phone connected by cable, open **Window > Devices and Simulators**, pick the phone and choose **View Device Logs**. Android's are in the Play Console under **Android vitals > Crashes and ANRs**, and for a phone connected by cable, in `adb logcat`.
 
 **Next:** measure your app on a phone in [Performance and benchmarks](/docs/performance).

@@ -5,7 +5,7 @@ description: Ridge Bank's Balance widget on the home screen, drawn again wheneve
 
 # Widgets and Live Activities
 
-Ridge Bank shows two things outside the app. The **Balance** widget puts the total on the home screen, small or medium, and hides it when the person hides balances in the app. The **Transfer** Live Activity shows a transfer on the lock screen and in the Dynamic Island while it goes, so the person can leave the app.
+Ridge Bank shows two things outside the app. The **Balance** widget puts the total on the home screen, small or medium, and hides it when the user hides balances in the app. The **Transfer** Live Activity shows a transfer on the lock screen and in the Dynamic Island while it goes, so the user can leave the app.
 
 **Files:** [`widgets.twl`](%GITHUB%/blob/main/examples/bank/app/widgets.twl), `drawBalance` in [`app.twl`](%GITHUB%/blob/main/examples/bank/app/app.twl), and calls from [`screens/home.twl`](%GITHUB%/blob/main/examples/bank/app/screens/home.twl), [`screens/signin.twl`](%GITHUB%/blob/main/examples/bank/app/screens/signin.twl) and [`screens/send.twl`](%GITHUB%/blob/main/examples/bank/app/screens/send.twl)
 
@@ -40,7 +40,7 @@ When balances are hidden in the app, the widget gets the hidden total too. `Widg
 - **When money comes in** on the live feed, at the end of the app's `credited`.
 - **After a transfer**, below.
 
-Tapping the widget opens the app with `ridge://home`. The app's `follow` has no route for it, so the app opens where the person left it. See [A tap opens the app](/docs/widgets#a-tap-opens-the-app).
+Tapping the widget opens the app with `ridge://home`. The app's `follow` has no route for it, so the app opens where the user left it. See [A tap opens the app](/docs/widgets#a-tap-opens-the-app).
 
 ## The Transfer Live Activity
 
