@@ -33,7 +33,7 @@ twila --version
 ```
 
 ```text
-twila 0.1.0-alpha.8 (4ca2ce6)
+twila 0.1.0-alpha.8 (1f531b3)
 ```
 
 The part in brackets is the commit it was built from.
