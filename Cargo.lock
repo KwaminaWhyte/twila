@@ -1676,7 +1676,7 @@ checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
 
 [[package]]
 name = "twila-android"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "jni",
  "twila-canvas",
@@ -1690,7 +1690,7 @@ dependencies = [
 
 [[package]]
 name = "twila-bytecode"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "postcard",
  "serde",
@@ -1701,7 +1701,7 @@ dependencies = [
 
 [[package]]
 name = "twila-canvas"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "ab_glyph",
  "bytemuck",
@@ -1712,7 +1712,7 @@ dependencies = [
 
 [[package]]
 name = "twila-cli"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "ed25519-dalek",
  "rustix",
@@ -1733,7 +1733,7 @@ dependencies = [
 
 [[package]]
 name = "twila-codegen-rust"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "twila-bytecode",
  "twila-mir",
@@ -1742,11 +1742,11 @@ dependencies = [
 
 [[package]]
 name = "twila-diagnostics"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 
 [[package]]
 name = "twila-driver"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "salsa",
  "twila-diagnostics",
@@ -1757,7 +1757,7 @@ dependencies = [
 
 [[package]]
 name = "twila-hir"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "rowan",
  "twila-diagnostics",
@@ -1766,7 +1766,7 @@ dependencies = [
 
 [[package]]
 name = "twila-host"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "ed25519-dalek",
  "twila-layout",
@@ -1780,7 +1780,7 @@ dependencies = [
 
 [[package]]
 name = "twila-ios"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "twila-canvas",
  "twila-host",
@@ -1793,7 +1793,7 @@ dependencies = [
 
 [[package]]
 name = "twila-layout"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "taffy",
  "twila-ui-proto",
@@ -1801,7 +1801,7 @@ dependencies = [
 
 [[package]]
 name = "twila-lsp"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "twila-diagnostics",
  "twila-driver",
@@ -1812,14 +1812,14 @@ dependencies = [
 
 [[package]]
 name = "twila-mcp"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "twila-diagnostics",
 ]
 
 [[package]]
 name = "twila-mir"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "serde",
  "twila-diagnostics",
@@ -1829,7 +1829,7 @@ dependencies = [
 
 [[package]]
 name = "twila-native-tests"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "twila-bytecode",
  "twila-codegen-rust",
@@ -1844,7 +1844,7 @@ dependencies = [
 
 [[package]]
 name = "twila-reactive"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "twila-mir",
  "twila-types",
@@ -1852,7 +1852,7 @@ dependencies = [
 
 [[package]]
 name = "twila-runtime"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "qrcodegen",
  "twila-canvas",
@@ -1865,7 +1865,7 @@ dependencies = [
 
 [[package]]
 name = "twila-std"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "rusqlite",
  "twila-mir",
@@ -1877,7 +1877,7 @@ dependencies = [
 
 [[package]]
 name = "twila-syntax"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "insta",
  "logos",
@@ -1887,11 +1887,11 @@ dependencies = [
 
 [[package]]
 name = "twila-tasks"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 
 [[package]]
 name = "twila-types"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "insta",
  "twila-diagnostics",
@@ -1901,11 +1901,11 @@ dependencies = [
 
 [[package]]
 name = "twila-ui-proto"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 
 [[package]]
 name = "twila-vm"
-version = "0.1.0-alpha.9"
+version = "0.1.0-alpha.10"
 dependencies = [
  "twila-bytecode",
  "twila-mir",

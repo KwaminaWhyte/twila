@@ -2,7 +2,9 @@
 
 Every release of Twila, newest first. During the alpha a release may change the language; each change that can break your code is listed under **Breaking**.
 
-## Unreleased
+## 0.1.0-alpha.10 (2026-12-25)
+
+Upgrade with `brew upgrade twila`, or run the install script again. Nothing in the language changed.
 
 ### Fixed
 

@@ -9,6 +9,10 @@ next: { text: Contributing, link: /docs/contributing }
 
 News from Twila's development, newest first. Follow along on [GitHub](%GITHUB%).
 
+## [Twila 0.1.0-alpha.10](/blog/alpha-10)
+
+Two fixes to `twila build`: a failed Google Play build no longer prints your upload key's password, and two builds at once no longer break each other. [Read it](/blog/alpha-10).
+
 ## [Twila 0.1.0-alpha.9](/blog/alpha-9)
 
 A fix for alpha.8: release apps no longer copy a whole list when a change reads the row first. [Read it](/blog/alpha-9).

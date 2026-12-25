@@ -1,6 +1,6 @@
 # Launch posts
 
-Drafts for 0.1.0-alpha.9. Every number here is from `bench/results/` or the README; keep them in step if anything changes. Post the HN one first, on a weekday morning US Eastern time, and stay around for a few hours to answer comments.
+Drafts for 0.1.0-alpha.10. Every number here is from `bench/results/` or the README; keep them in step if anything changes. Post the HN one first, on a weekday morning US Eastern time, and stay around for a few hours to answer comments.
 
 Links:
 - Repo: https://github.com/KwaminaWhyte/twila

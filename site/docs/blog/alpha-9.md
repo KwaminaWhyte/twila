@@ -1,7 +1,7 @@
 ---
 title: Twila 0.1.0-alpha.9
 description: The ninth alpha of Twila fixes a slow list change that alpha.8 left in release apps.
-prev: { text: Development notes, link: /blog }
+prev: { text: Twila 0.1.0-alpha.10, link: /blog/alpha-10 }
 next: { text: Twila 0.1.0-alpha.8, link: /blog/alpha-8 }
 ---
 
