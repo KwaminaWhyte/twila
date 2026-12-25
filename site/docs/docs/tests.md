@@ -365,7 +365,7 @@ See [Widgets and Live Activities](/docs/widgets#test-it).
 
 ## Languages
 
-`launch(Main(), locale: "fr")` starts the app in French, with its `locales/fr.json`; without `locale:` it is English. Tap and wait for the French words. `rightToLeft()` says whether the screen runs from the right:
+`launch(Main(), locale: "fr")` starts the app in French, with its `locales/fr.json`; without `locale:` it is English. Tap and wait for the French words. The test's own `date.format()` and `amount.format()` write as the app does; on a phone, in the phone's region. `rightToLeft()` says whether the screen runs from the right:
 
 <<< @/snippets/bank-locale-test.twl
 

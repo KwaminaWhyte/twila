@@ -2008,7 +2008,11 @@ impl Runtime {
     /// `date.now()` moves with it.
     pub fn pass_time(&mut self, seconds: f64) {
         self.skip(seconds);
-        self.advance(seconds);
+        // The time since the last tick goes by first, and only once: left in
+        // `late`, each sleep of a countdown would take that much longer.
+        let (now, late) = (self.now, std::mem::take(&mut self.late));
+        self.advance(late + seconds.max(0.0));
+        (self.now, self.late) = (now + seconds.max(0.0), late);
     }
 
     /// `date.now()` and cached answers' ages count `seconds` more; the

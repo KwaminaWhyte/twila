@@ -22,6 +22,8 @@ Every release of Twila, newest first. During the alpha a release may change the 
 
 - **An index that runs code runs once.** `xs[next()] += 5` called `next` twice, and `xs[next()].tags.append(5)` three times.
 - **`rows.append(add())` keeps both changes** when `add` changes `rows` too, or another task does during an `await` in the arguments. The first was lost.
+- **`app.wait(30)` in a test on a phone passes 30 seconds, no less.** A countdown of one-second sleeps moved on by half of it or so, since each sleep also waited for the time since the phone's last tick.
+- **A test writes dates, numbers and amounts as the app it launched does:** in the phone's language and region, or in `launch(..., locale:)`. `Date.now().format()` in a test on a phone set to US English didn't match the app's.
 
 ## 0.1.0-alpha.7 (2026-12-22)
 

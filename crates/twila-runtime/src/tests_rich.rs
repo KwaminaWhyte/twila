@@ -546,3 +546,77 @@ app Waits {
     h.pass(0.0);
     assert!(h.sees("Said done"), "{}", h.dump());
 }
+
+#[test]
+fn passing_time_counts_every_sleep_once_however_long_ago_the_last_tick_was() {
+    let mut h = inline(
+        r#"use time
+
+app Countdown {
+  state left = 60
+  on appear {
+    while left > 0 {
+      await time.sleep(1.0)
+      left -= 1
+    }
+  }
+  view { Text("{left} left") }
+}
+"#,
+    );
+    h.rt.host_tick(0.0);
+    h.rt.call_ended();
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    // `app.wait(30)` in a test on a phone, between two of its ticks.
+    h.rt.call_began();
+    h.rt.pass_time(30.0);
+    h.rt.call_ended();
+    h.rt.host_tick(0.3);
+    h.pass(0.0);
+    assert!(h.sees("30 left"), "{}", h.dump());
+}
+
+#[test]
+fn a_test_writes_dates_as_the_app_it_launched_does() {
+    use crate::testing::{Device, run_tests, run_tests_on};
+    const SRC: &str = r#"fn day() -> Date {
+  Date(2026, month: 12, day: 25)
+}
+
+app Day {
+  state today = day()
+  view { Text(today.format(style: .long)) }
+}
+
+test "in French" {
+  let a = launch(Day(), locale: "fr")
+  expect(a.sees(day().format(style: .long)))
+}
+
+test "in the first language again" {
+  let a = launch(Day())
+  expect(a.sees(day().format(style: .long)))
+}
+"#;
+    /// A phone set to US English, showing the date as it writes it.
+    struct Phone;
+    impl Device for Phone {
+        fn drive(&mut self, args: &[&str]) -> Result<String, String> {
+            match args {
+                ["launch", ..] => Ok(String::new()),
+                ["locale"] => Ok("en-US\n".into()),
+                ["sees", "Friday, December 25, 2026"] => Ok(String::new()),
+                _ => Err(format!("{args:?}")),
+            }
+        }
+    }
+    let c = twila_types::check_single(SRC);
+    assert!(c.user_files().all(|(f, _)| c.diagnostics(f).is_empty()));
+    let module = std::rc::Rc::new(twila_vm::bytecode::compile(twila_mir::lower(&c)));
+    let failed = |r: Vec<crate::testing::TestResult>| -> Vec<String> {
+        r.into_iter().filter_map(|t| t.failure).collect()
+    };
+    assert_eq!(failed(run_tests(module.clone(), &[], None)), [""; 0]);
+    let on_phone = run_tests_on(module, &mut Phone, Some("first language"));
+    assert_eq!(failed(on_phone), [""; 0]);
+}

@@ -148,6 +148,8 @@ fn run(
             continue;
         }
         let start = Instant::now();
+        // The last test may have launched its app in another language.
+        vm.set_locale("en");
         let mut host = TestHost {
             module: module.clone(),
             natives: natives.to_vec(),
@@ -1104,6 +1106,12 @@ impl Host for TestHost<'_> {
                 if let Err(e) = d.drive(&cmd) {
                     return Some(Err(Crash::new(format!("the app didn't start: {e}"))));
                 }
+                // The test writes dates and numbers as the phone's app does.
+                if let Ok(l) = d.drive(&["locale"])
+                    && let Some(code) = l.split_whitespace().next()
+                {
+                    vm.set_locale(code);
+                }
                 self.launched += 1;
                 Some(Ok(Object::value(
                     "TestApp",
@@ -1129,6 +1137,7 @@ impl Host for TestHost<'_> {
                     h.rt.set_offline(true);
                 }
                 h.launch_at(at);
+                vm.set_locale(&h.rt.locale().code);
                 let crash = h.rt.crash.as_ref().map(|c| c.to_string());
                 self.apps.push(h);
                 if let Some(c) = crash {
